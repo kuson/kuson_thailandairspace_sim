@@ -1616,3 +1616,41 @@ Executed the full B5 + B6 playbook to completion (10 atomic commits) and first l
 - Tests at close: `node --test test/e2e/*.test.mjs` → **27/27** twice (66.0 s / 60.8 s flake probe, zero skips); `node --test test/pathHeatmap/*.test.js` → **31/31**; `node --test test/data/*.test.js` → **9/9**; `node --check` clean on `src/main.js`, `src/ground.js`, `src/terrain.js`, `src/debugOverlay.js`. **67/67 unique tests green.**
 - Files written: `test/e2e/{harness.mjs, README.md, boot.test.mjs, core.test.mjs, features.test.mjs, boot-clean.test.mjs, teleport-nan.test.mjs, debug-flag.test.mjs}`, `test/data/airspacesSchema.test.js`, `data/airspaces.schema.json`, `src/main.js`, `src/ground.js`, `src/terrain.js`, `src/debugOverlay.js`, `.gitignore`; docs: this block, `state_TODO.md` (frontmatter + §0h + §2 + §3), `README.md` Testing section, `docs/30-spec/SPEC.md` §6 row 73.
 - Open follow-ups added to `state_TODO.md`: §0h still-open rows (paused-freeze frame gate; `_drawMapUnderlay` NaN-center note).
+
+## 2026-10-20 (n) — Launch readiness audit (US$20 release decision) · STATUS: REPORT DELIVERED
+
+**Operator:** Claude Fable 5.1 (Claude Code, desktop app).
+**Start:** 07:58 ICT (Asia/Bangkok).
+**Objective:** Audit the app from five reviewer personas (student, gamer, airspace learner, pilot/ATC reviewer, developer), confirm the market gap, and recommend price and target markets before a US$20 launch.
+
+### Findings
+
+- Full report: `docs/LaunchAuditReport-2026-10-20.md`. Verdict: **not ready for a paid US$20 launch**; ready for a free beta after one fix wave; paid tier after the P0/P1 gates there.
+- Four flows strand the user (browser-verified): Explore first-run at the 100× preset (`src/drone.js:928`); End tour (user left at 40 000 ft, panel header stays "Airspace Tour · In flight" while `tourGuide.running === false`); game tutorial → Esc (lands in Explore with `game.state === "IDLE"` and no re-entry); wave Abort (no debrief, no Play entry; `game.start()` has one caller, `src/main.js:780`).
+- Panel hierarchy inverts product and settings: World (843 px, 23 controls) open by default; Info (Legend · Rules · Airspaces) collapsed and below the fold (y=1216 in a 779 px body).
+- Rules card (`src/ui.js:45-55`) states a 250 g registration threshold, which is not the Thai rule, and omits the 2025 UAS Portal per-flight registration, ฿1M insurance and the May 2026 Specific-category training requirement.
+- Licence exposure for a paid product: CARTO basemap (non-commercial key), airplanes.live / adsb.fi (non-commercial APIs), Nominatim periodic lookups, three.js from unpkg, public MIT repo, no privacy notice.
+- Market gap confirmed: no shipping product offers a learner-grade 3D flyable model of a country's real airspace; Thai substitutes (CAAT UAS Portal, DJI GeoZone) are 2D. Price comps: Endless ATC US$7.99, FPV sims US$10–23, EFBs US$110–390/yr.
+- Tests: `node --test test/data/*.test.js test/pathHeatmap/*.test.js` → 49/49 pass (includes the 9 uncommitted catalog-invariant tests). e2e not run (Playwright not on this Mac's module path). Console clean across all transitions.
+
+### Changes applied
+
+- `docs/LaunchAuditReport-2026-10-20.md` — new: the audit report (verdict, market gap, persona walkthroughs, flow audit, clutter audit, polish benchmark, SWOT, pricing, release gates, evidence).
+- `.claude/launch.json` — preview port 8080 → 8089 (8080 is held by another project's server on this Mac; the `runtimeArgs` port was hard-coded so the tool's auto-reassignment never reached the script).
+
+### Decisions
+
+- Committed only the report, this journal block and the launch config. The 7-week-old data-accuracy pass (journal (l), (m); `data/airspaces.json`, `scripts/build_airspaces.py`, `scripts/data/curated_prd.json`, `test/data/airspaces.test.js`, e2e harness, `STATUS.yaml`, `state_TODO.md`) stays uncommitted for the owner's decision — it should be committed and the 27 e2e tests re-run against the new catalog (report §10 P0-1).
+- Recommended pricing: free Explore tier + one-time Full unlock at ฿349 / US$9.99 at launch, education site licence ฿6 000–15 000/yr; US$14.99–19.99 only after P1, Thai UI and a visible data-refresh cadence.
+
+### Pending verification
+
+- [ ] Natural tour completion ("Welcome to Explore" stop) in a browser.
+- [ ] 27 e2e tests against the uncommitted catalog.
+- [ ] Realistic mode, gamepad, live ADS-B against a real feed, theme contrast on a projector, frame rate on a mid-range laptop.
+
+### Session close
+
+- TaskList: all closed.
+- Files written: `docs/LaunchAuditReport-2026-10-20.md`, `.claude/launch.json`, this block.
+- Open follow-ups: report §10 P0 items 1–5 are the next wave; `STATUS.yaml` health should move to yellow until P0-1 and P0-5 land (not edited here because it carries the prior session's uncommitted changes).
