@@ -3,10 +3,11 @@ import { geoToWorld } from "./coords.js";
 
 // P0-B1 (audit §5 "Start → Explore"): the Explore spawn. On the Chao Phraya
 // at Pak Nam, just outside the VTR1 circle (10 NM around 13.765/100.538),
-// at 120 m AMSL and looking at the VTR1 wall ~1 km ahead, so the first
+// at 75 m AMSL (under the Mavic's 90 m limit and clear of the advisor's 81 m
+// "approaching" band) looking at the VTR1 wall ~1 km ahead, so the first
 // frame shows the restricted-area hatching instead of starting inside it.
 export const EXPLORE_SPAWN = Object.freeze({
-  lat: 13.598, lon: 100.592, altM: 120,
+  lat: 13.598, lon: 100.592, altM: 75,
   lookAt: { lat: 13.765, lon: 100.53833 },   // VTR1 centre
 });
 

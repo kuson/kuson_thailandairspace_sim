@@ -109,7 +109,7 @@ First run only: three coach cards (Fly → Look → Identify) appear once per br
 | Panel → **🛸 Play — Sky Guardian** | Opens the Sky Guardian briefing from Explore at any time (same as **3** on the start screen). Cancel / `Esc` on the briefing returns to Explore; the debrief's **Back to Explore** does the same after a wave. |
 | **Skip stop** / **End tour** (overlay) | Advance or exit the tour. Ending a tour (button, `Esc` → End, or the finale) shows a **Tour ended** card: **Return to Bangkok** · **Explore here** (`Esc`) · **Play — Sky Guardian** |
 
-Explore starts as the **1× Mavic 3** on the Chao Phraya at Pak Nam (13.598°N 100.592°E, 120 m AMSL), just outside the VTR1 circle and looking at its wall. At 1× the Mavic cruises ~50 km/h; use the sim-speed buttons (up to 100×, the UFO) to cross the 300 km area faster, with `Shift` boost on top (capped per preset). A Sky Guardian wave switches to the UFO by itself and puts your preset back when you leave the game.
+Explore starts as the **1× Mavic 3** on the Chao Phraya at Pak Nam (13.598°N 100.592°E, 75 m AMSL), just outside the VTR1 circle and looking at its wall. At 1× the Mavic cruises ~50 km/h; use the sim-speed buttons (up to 100×, the UFO) to cross the 300 km area faster, with `Shift` boost on top (capped per preset). A Sky Guardian wave switches to the UFO by itself and puts your preset back when you leave the game.
 
 ## Drone systems (Realistic Mode)
 

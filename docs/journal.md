@@ -1949,7 +1949,7 @@ Executed the full B5 + B6 playbook to completion (10 atomic commits) and first l
 - Files written: `src/{geolocation,drone,main,ui,uiProfiles,inputGuard,tourGuide,appMode}.js`, `src/game/{gameMode,tutorial}.js`, `index.html`, `test/e2e/core.test.mjs`, `docs/30-spec/SPEC.md`, `README.md`, `docs/journal.md`.
 - Open follow-ups added to `state_TODO.md §3`: none — this session may only tick existing rows there and none match; the deferred minors above are the follow-up list.
 
-## 2026-12-08 (s) — P0 Streams B and C verified and merged to main · STATUS: MERGED (not pushed)
+## 2026-12-08 (s) — P0 Streams B and C verified and merged to main · STATUS: MERGED (pushed up to c53a8bb by the Stream 0 session; later commits not pushed)
 
 **Operator:** Claude Fable 5.1 (Claude Code, desktop app; planning session of block (o)).
 **Start:** 2026-12-08 (Asia/Bangkok), on the three stream sessions' hand-back.
@@ -1986,3 +1986,12 @@ Executed the full B5 + B6 playbook to completion (10 atomic commits) and first l
 
 - Files written: this block; merge commits above.
 - Open follow-ups: Stream A (licence keys, tier gates, unlock card, pricing page) per `docs/superpowers/plans/2026-12-07-p0-launch-wave.md`, proposed as a session card; owner actions in ADR-0002 Consequences.
+
+### Addendum (2026-12-08, later) — Strict CAAT at 90 m, Explore spawn 75 m
+
+- Owner ruling: clamp at 90 m. `99a5230` moved the geofence authorisation ceiling (`src/failures.js`) and the Mavic regulated band (`src/ceilings.js`) from 120 m to 90 m AGL, with `test/altitude/ceilings.test.js`; unit 84/84, e2e 32/32.
+- Side effect seen in the preview: the Explore spawn (120 m AMSL) booted under "OUT OF REGULATED RANGE — descend to 90 m AGL". Owner chose 75 m. Taken from Stream C's `b8e5f66` (60 m, its spawn unit case, and the browser case in `test/e2e/legal-text.test.mjs` that sees the drone held at 90 m in the Chiang Rai CTR) and set to 75 m AMSL: under the limit and clear of the advisor's 81 m "approaching" band. Stream C's branch `claude/epic-faraday-e3abdc` (60 m, plus its journal block (t)) is superseded and not merged.
+- Stream C's findings carried here, not acted on:
+  - [ ] Owner ruling: the Strict CAAT clamp applies only inside Class D CTRs and TMAs (one Class D in the catalog, Chiang Rai; TMAs start at 3,000 ft). Over the Bangkok CTR (Class C) with Strict CAAT on, the Mavic is not held at 90 m. Should it hold the drone at 90 m everywhere, as the rules card states the limit?
+  - [ ] With location allowed, the start height is the device's altitude or 200 m AMSL (`getStartLocation` in `src/geolocation.js`), so a GPS start can still open above the limit.
+  - [ ] A warp into a no-fly volume with Strict CAAT on bounces back but keeps the destination's ground height (`Drone._applyGeofence`, cached `_terrainFloor`).

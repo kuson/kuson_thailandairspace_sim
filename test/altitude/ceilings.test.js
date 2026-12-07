@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { DEFAULT_CEILINGS, getCeilings } from "../../src/ceilings.js";
 import { Geofence } from "../../src/failures.js";
+import { EXPLORE_SPAWN } from "../../src/geolocation.js";
 
 const CAAT_CEILING_AGL_M = 90;
 const TMA = [{ id: "VTBD-TMA", shortName: "Bangkok TMA" }];
@@ -43,5 +44,10 @@ describe("CAAT recreational ceiling (90 m AGL)", () => {
       ui.includes(`No higher than <strong>${CAAT_CEILING_AGL_M} m (300 ft) above ground</strong>`),
       "rules card ceiling text must state the same 90 m (300 ft) limit",
     );
+  });
+
+  it("leaves the Explore spawn below the height where the warning begins", () => {
+    // The advisor says "approaching" from 90 % of a ceiling.
+    assert.ok(EXPLORE_SPAWN.altM < 0.9 * CAAT_CEILING_AGL_M, `spawns at ${EXPLORE_SPAWN.altM} m`);
   });
 });
