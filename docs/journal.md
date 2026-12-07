@@ -1811,3 +1811,42 @@ Executed the full B5 + B6 playbook to completion (10 atomic commits) and first l
 - TaskList: all closed.
 - Files written: the two new docs above, the report edit, this block.
 - Open follow-ups: owner actions in ADR-0002 Consequences (checkout products, keypair, open-source stance, refund wording); session cards re-proposed for streams 0/B/C and A.
+
+---
+
+## 2026-12-07 (p) — P0 Stream 0: data-accuracy pass committed · STATUS: COMPLETE
+
+**Operator:** Claude Sonnet 5.5 (Claude Code, desktop app).
+**Start:** 2026-12-07 23:42 ICT (Asia/Bangkok).
+**Objective:** Execute Task 0.1 of the P0 launch-wave plan: commit the 2026-08-28/29 data pass (journal (l), (m)).
+
+### Findings
+
+- Catalog delta against `747b566` matches the claim: 144 → 144 volumes, 22 geometry changes, 55 vertical-limit changes.
+- Unit + data suites 49/49 before and after the commit; the run leaves `data/airspaces.json` byte-identical.
+- e2e 27/27 on the new catalog, with a Playwright 1.60.0 already on this Mac (nothing installed).
+- Two environment faults stopped the first e2e runs, neither caused by the data pass:
+  - `test/e2e/.cache/three/` had lost its `build/` folder, so `ensureThreeVendor()` failed with ENOTEMPTY renaming a fresh copy over the leftover. Moved the leftover aside; the harness re-downloaded three 0.170.0 from registry.npmjs.org.
+  - The plan's Step 2 `find … | head -1` returns a pnpm-store copy that cannot resolve `playwright-core`. Point `PLAYWRIGHT_LIB` at a project-local install (`…/node_modules/.pnpm/playwright@<version>/node_modules/playwright/index.mjs`) instead.
+
+### Changes applied
+
+- `1fb51f3` — the ten files listed in Task 0.1.
+- `docs/state_TODO.md:341-343` — VTR8, VTR62 and arc sampling ticked `[x] 2026-08-28`.
+- `STATUS.yaml` — `health: yellow` with a note pointing at the audit §10; `recent` entry for the data pass; the stale data-pass items (three todos, `next_action`, one `next_prompts` entry) updated so the file no longer asks for finished work. `kstat validate --strict`: valid.
+
+### Decisions
+
+- No `[?]` e2e-skip line in `state_TODO.md §2` — because the suite ran green.
+- Harness left as is for the partial-cache fault — because fixing it is outside Task 0.1.
+- No independent review of the data content — because Task 0.1 commits already-journalled work; the checks run here were the invariant tests, the change counts and e2e.
+
+### Pending verification
+
+- [ ] None new. The manual `[?]` rows in `state_TODO.md §2` are unchanged.
+
+### Session close
+
+- TaskList: all closed.
+- Files written: the Task 0.1 files and this block.
+- Open follow-ups: `ensureThreeVendor()` should clear a partial `.cache/three` before renaming; `main` is not pushed; proposed tag `data-accuracy-complete` on `1fb51f3` (not created).
