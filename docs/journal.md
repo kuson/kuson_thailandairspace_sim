@@ -1948,3 +1948,41 @@ Executed the full B5 + B6 playbook to completion (10 atomic commits) and first l
 - TaskList: all closed (B1–B8, review fix pass, journal).
 - Files written: `src/{geolocation,drone,main,ui,uiProfiles,inputGuard,tourGuide,appMode}.js`, `src/game/{gameMode,tutorial}.js`, `index.html`, `test/e2e/core.test.mjs`, `docs/30-spec/SPEC.md`, `README.md`, `docs/journal.md`.
 - Open follow-ups added to `state_TODO.md §3`: none — this session may only tick existing rows there and none match; the deferred minors above are the follow-up list.
+
+## 2026-12-08 (s) — P0 Streams B and C verified and merged to main · STATUS: MERGED (not pushed)
+
+**Operator:** Claude Fable 5.1 (Claude Code, desktop app; planning session of block (o)).
+**Start:** 2026-12-08 (Asia/Bangkok), on the three stream sessions' hand-back.
+**Objective:** Verify the Stream B and Stream C branches against the P0 plan, then merge them on the owner's say-so.
+
+### Findings
+
+- Stream 0 was already on `main` (`1fb51f3`, block (p)); tree clean.
+- Two independent read-only reviews checked each branch's diff against the plan's task criteria: B1–B6 and C1–C4 pass; B7/B8 and C5/C6 partial (see "Pending verification").
+- Stream B's branch carried one red browser test it could not see, because Playwright did not resolve in that session: `core.test.mjs` item 1 asserted the 1× boot preset after item 2 had already selected 100×. A test-order defect, not a code gap: the headless boot reaches 1× via `src/main.js` bootstrap. Fixed by the Stream B session in `3f4d78f` (assertion moved to item 8, right after the Explore click).
+- Playwright runs on this Mac with `PLAYWRIGHT_LIB` pointed at a pnpm copy of playwright 1.60.0 in another project (nothing installed; path recorded in the operator's memory, not in the repo).
+- A scratch merge of `main` + C + B conflicted only in `docs/journal.md` (both sides appended a block). On that merged tree: unit 81/81, e2e 32/32. `main`'s tree after the real merge is byte-identical to the scratch tree (`53e31d6`), so those results apply to `main` as merged.
+
+### Changes applied
+
+- `480db07` — merge `claude/epic-faraday-e3abdc` (Stream C, 8 commits), clean.
+- `1a1f219` — merge `claude/peaceful-spence-2a28cc` (Stream B, 11 commits); journal resolved as a union, blocks in order (p) Stream 0, (q) Stream C, (r) Stream B.
+- This block.
+
+### Decisions
+
+- Merged C before B (the plan said B then C) — because the code merges cleanly either way and this order keeps the journal letters chronological.
+- Journal conflict resolved by keeping both blocks rather than renumbering either — because each block is that session's record.
+- Not pushed — the owner pushes; push the merge commits before this `[skip ci]` block, or CI skips the whole push.
+
+### Pending verification
+
+- [ ] Owner ruling: Strict CAAT clamp 120 m vs the rules card's 90 m AGL (Stream C question).
+- [ ] `PRIVACY.md` contact placeholder must be filled before sale.
+- [ ] Province outlines: upstream shapefile publisher unconfirmed (MIT notice bundled).
+- [ ] Stream B deferred minors: Next tier offered after a lost wave; coach absent on the start-screen fallback path; help copy says Esc ends a tour where it opens a confirm first; a saved `kuson.panel.v1` keeps the old layout.
+
+### Session close
+
+- Files written: this block; merge commits above.
+- Open follow-ups: Stream A (licence keys, tier gates, unlock card, pricing page) per `docs/superpowers/plans/2026-12-07-p0-launch-wave.md`, proposed as a session card; owner actions in ADR-0002 Consequences.
