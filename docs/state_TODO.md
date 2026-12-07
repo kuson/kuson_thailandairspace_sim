@@ -4,7 +4,7 @@ title: Thai Airspace Sim — State & TODO (single source of truth)
 class: spec
 version: 1.0.0
 status: active
-updated: 2026-08-28
+updated: 2026-08-29
 owner: kuson
 applies_to: []
 supersedes: []
@@ -281,6 +281,22 @@ superseded_by: []
 
 ---
 
+## 1c. Catalog invariants — `test/data/airspaces.test.js` (2026-08-29, `node --test`)
+
+> Journal: 2026-08-29 (m). Locks what the 2026-08-28 (l) pass verified by hand and nothing enforced afterwards. Run `node --test test/data/*.test.js` after any change to `scripts/build_airspaces.py`, `scripts/data/*`, or `data/provinces.geojson`.
+
+- [x] `meta.volumeCount === airspaces.length === 144`; ids unique.
+- [x] Category split exact — CTR 33 · Class D 1 · Danger 71 · Prohibited 5 · Restricted 21 · TMA 13.
+- [x] Every polygon ≥ 3 points; every vertex and every circle centre inside the Thailand bounds `thailand_ok()` uses; every radius > 0.
+- [x] No bare `NaN` / `Infinity` in the emitted bytes (Python's `json.dumps` writes them unquoted, which breaks every consumer at parse time).
+- [x] `0 ≤ lowerFt < upperFt ≤ 60 000` on all 144.
+- [x] Exactly 23 of the 97 ENR 5.1 volumes sit at the `0/60000` UNL default — the canary for `parse_upper_lower()` silently falling back again.
+- [x] Self-intersecting polygons are exactly `{VTD20, VTR68}` — asserted as still-broken so fixing one is a visible change.
+- [x] 18 volumes carry a sampled arc leg, and the stated NM radius is recoverable from the drawn polygon to within 20% (circumcircle over consecutive samples — catches a leg that silently became a chord).
+- [x] `python3 scripts/build_airspaces.py` reproduces `data/airspaces.json` byte-for-byte.
+
+---
+
 ## 2. Browser-verification checklist (run after every code-touching session)
 
 Operator should walk through `spec.md §6` in a real browser. Until then these are `[?]`:
@@ -322,9 +338,9 @@ Operator should walk through `spec.md §6` in a real browser. Until then these a
 - [x] **2026-05-21 (b):** Tour dwell-orbit + UX upgrades: `U` units (metric↔aero), `M` map-primary swap, `+`/`-` map zoom, identify cards show distance to nearest point + sort nearest-first, highlight fill 0.52→0.18 (more transparent). See `journal.md` 2026-05-21 (b).
 - [x] **2026-05-21 (c):** Altitude reference tape with red 90 m drone limit + auto-zoom + Thai-aviation reference bands; 3rd-person chase cam (`V`) with per-preset aircraft models (Mavic 3, Cessna 172, Learjet, B777, F-16); tour mode now forces identify off. See `journal.md` 2026-05-21 (c).
 - [x] **2026-05-21 (d):** Telemetry layout (altitude tape docked to HUD at equal height + Altitude/Attitude/Pause toggle buttons); attitude-indicator (artificial horizon) center overlay; **airplane flight model** for Cessna/Learjet/B777 (no stop, no reverse, ailerons turn via bank→yaw); `P` Pause; 100× model swapped from F-16 to **UFO**; ground-detail quality presets in Settings (low/med/high/ultra/auto). See `journal.md` 2026-05-21 (d).
-- [ ] Re-verify VTR8 polygon against AIP ENR 5.1 DDMMSS source.
-- [ ] Trace true Thai-Cambodian border for VTR62 polygon (currently straight-line closes through Cambodia — overstates area on that side).
-- [ ] Sample arc segments for VTD34 / VTD58 / VTD17 instead of straight-line chord between endpoints.
+- [x] **2026-08-28:** Re-verify VTR8 polygon against AIP ENR 5.1 DDMMSS source.
+- [x] **2026-08-28:** Trace true Thai-Cambodian border for VTR62 polygon (was a straight-line close through Cambodia — overstated area on that side).
+- [x] **2026-08-28:** Sample arc segments for VTD34 / VTD58 / VTD17 instead of straight-line chord between endpoints.
 - [x] **2026-08-28:** Add a smoke-test rig (Playwright or Puppeteer) covering the verification checklist in §2 — DONE: headless Playwright-library rig under `test/e2e/` (harness + 6 spec files, 27 tests, zero network, no package.json). Run `node --test test/e2e/*.test.mjs`. See §0h + `journal.md` 2026-08-28 (k); remaining un-automated §2 rows are annotated inline in §2.
 - [x] **2026-07-02:** Execute **Betterment-11 Facelift** — DONE 2026-07-03, gates C1–C4 passed; see §0f + `journal.md` (h). Branch `betterment11-20260702` pushed; merge = user decision.
 - [x] **2026-08-28:** Root-cause the pre-existing `THREE PlaneGeometry computeBoundingSphere NaN` console errors fired by large teleports before terrain streams in — FIXED: NaN tile indices from teleports outside the Web-Mercator latitude domain (`latToTileY` → `Math.log` of a negative), plus `elevationAt`'s NaN-passing range guard once the grid loaded. Finite guards in `src/ground.js` `updateAround` + negated in-range check in `src/terrain.js`; regression spec `test/e2e/teleport-nan.test.mjs` covers both sides of the terrain-load gap. See §0h + `journal.md` 2026-08-28 (k).
@@ -365,8 +381,16 @@ Operator should walk through `spec.md §6` in a real browser. Until then these a
 - `lowerFt`/`upperFt` treated as metres above Y=0 regardless of ref tags.
 - OSM + Nominatim depend on network and third-party policy.
 - Wireframe-cage volumes trade solid fill for render stability — educational clarity preserved via ribs + optional labels.
-- 132 of 144 catalog volumes are approximate (parsed ENR 5.1 arcs/coast segments, airport CTR/TMA overlays). 69 entries reference RTAF/RTN military operations.
-- VTR62 EASTERN AREA (54 k km²) and VTD58 Surat Thani (35 k km²) are *correctly* parsed from the AIP — they are intentionally large training corridors. Their straight-line polygon closures (ignoring the Thai-Cambodian border / 30 NM arc segments) overstate area slightly; flagged `approximate: true`.
+- **`curated_prd.json` is now geometry-only in effect.** All 20 of its 22 entries that shadow a parsed volume agree with the corrected parser on `lowerFt`/`upperFt` — zero disagreements — and 18 of them duplicate its geometry too. They still earn their place: 16 carry `approximate: false` and a hand-verified source string the parser cannot assert. Only VTD20 (35-point hand-traced polygon vs the parser's 6) genuinely differs, and VTD17/VTD18 add volumes the parser does not produce at all.
+- **124 of 144** catalog volumes are approximate (parsed ENR 5.1 boundary/coast segments, airport CTR/TMA overlays); 20 are exact. 69 entries reference RTAF/RTN military operations. *(The long-standing "132 of 144" figure here was stale — the real count was 125 before the 2026-08-28 accuracy pass and 124 after VTR8 was verified exact.)*
+- Arc legs are **sampled**, not chorded (2026-08-28). 18 volumes carry at least one `then … along the N NM arc …` leg from ENR 5.1; each is walked at 5° per sample. The sweep radius is interpolated between the two published endpoint distances rather than held at the nominal radius — AIP endpoints sit 0–2 NM off nominal, and sampling a perfect circle spikes the ring back on itself. `radiusNM` is used only to sanity-check the leg (±20%); the drawn geometry is anchored on the published vertices.
+- **VTD58** is the one block whose AIP direction word ("clockwise") selects the *major* arc — 341.8° instead of 18.2°, which would cross the area's own western boundary. Any sweep > 180° is flipped to the minor arc and the volume's description says so. If a future AIRAC publishes a genuine reflex arc, this rule will silently shorten it.
+- **VTR62 EASTERN AREA is a border corridor, not a 54 k km² wedge.** Its closing leg ("then westward along the Thai-Cambodian border to the starting point") is now traced from `data/provinces.geojson` — the outer edge of the seven Cambodia-facing provinces (Trat, Chanthaburi, Sa Kaeo, Buri Ram, Surin, Si Sa Ket, Ubon Ratchathani), simplified to ~1 km. Area **54 400 → 14 300 km²**; the old figure was the straight-line chord slicing across Cambodia. The interior of the traced leg is within 1 km of the province border; the two joins to the AIP's published endpoints are ~1.8 km, because those endpoints themselves sit that far off the provincial line.
+- **VTD58 Surat Thani (34 k km²)** is *correctly* parsed — an intentionally large training corridor. Its 30 NM PUTT arc is now sampled, but its Thai-Myanmar leg ("then follow the boundary to the starting point") is still a straight line.
+- **13 volumes still close on a straight line** where the AIP says "follow the boundary" (coast / Thai-Myanmar) or "along the Thai-Laotian border": VTD16-2, VTD33-2, VTD35, VTD41, VTD42, VTD45, VTD46, VTD47, VTD58, VTD59-1, VTD63-1, VTD64, VTD64-S. Their descriptions say so. Only the Cambodian border is traced today — the province-edge method in `build_airspaces.py` generalises to the Laotian and Myanmar borders, but neither has been done or verified.
+- **VTD20 and VTR68 polygons self-intersect** (pre-dates the 2026-08-28 pass; VTD20 is hand-curated in `curated_prd.json`, VTR68 is parsed). Seven other self-intersections were removed by that pass. Not yet re-spec'd.
+- **Two stacked vertical strata are merged into one volume** (2026-08-29). VTD18-1, VTD18-2, VTD40-1 and VTD50 each publish two vertical-limits cells under one designator — VTD50 SONGKHLA is GND–6 000 ft for the RTN and 8 000 ft–UNL for the RTAF. The catalog carries one volume per area, so `parse_upper_lower()` takes the envelope and the description names the merged strata. The gap between them is not representable; erring inward would draw a volume smaller than the published hazard.
+- **`UNL` is drawn at 60 000 ft**, not at infinity. 23 of the 97 ENR 5.1 volumes are genuinely GND/UNL, so `0/60000` is a real published value as well as the no-cell fallback — the two are indistinguishable in `airspaces.json`. `test/data/airspaces.test.js` pins the count at 23 so a regression to silent fallback shows up as a rise.
 
 ---
 

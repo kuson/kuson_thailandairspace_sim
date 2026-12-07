@@ -4,7 +4,7 @@ title: Thai Airspace Sim — Journal (append-only)
 class: spec
 version: 1.0.0
 status: active
-updated: 2026-07-29
+updated: 2026-08-29
 owner: kuson
 applies_to: []
 supersedes: []
@@ -1616,6 +1616,130 @@ Executed the full B5 + B6 playbook to completion (10 atomic commits) and first l
 - Tests at close: `node --test test/e2e/*.test.mjs` → **27/27** twice (66.0 s / 60.8 s flake probe, zero skips); `node --test test/pathHeatmap/*.test.js` → **31/31**; `node --test test/data/*.test.js` → **9/9**; `node --check` clean on `src/main.js`, `src/ground.js`, `src/terrain.js`, `src/debugOverlay.js`. **67/67 unique tests green.**
 - Files written: `test/e2e/{harness.mjs, README.md, boot.test.mjs, core.test.mjs, features.test.mjs, boot-clean.test.mjs, teleport-nan.test.mjs, debug-flag.test.mjs}`, `test/data/airspacesSchema.test.js`, `data/airspaces.schema.json`, `src/main.js`, `src/ground.js`, `src/terrain.js`, `src/debugOverlay.js`, `.gitignore`; docs: this block, `state_TODO.md` (frontmatter + §0h + §2 + §3), `README.md` Testing section, `docs/30-spec/SPEC.md` §6 row 73.
 - Open follow-ups added to `state_TODO.md`: §0h still-open rows (paused-freeze frame gate; `_drawMapUnderlay` NaN-center note).
+## 2026-08-28 (l) — Airspace data accuracy pass: VTR8 re-verify, VTR62 border traverse, arc sampling · STATUS: COMPLETE
+
+**Operator:** Claude Opus 5 (Claude Code).
+**Start:** 21:28 ICT (Asia/Bangkok).
+**Objective:** Fix three known geometry approximations in `data/airspaces.json` — verify VTR8 against its DDMMSS source, replace VTR62's straight-line closure through Cambodia with the real Thai-Cambodian border, and sample arc segments instead of chording them.
+
+### Findings
+
+- **VTR8 was already correct.** All four corners match the ENR 5.1 block verbatim (125300N/1002000E, 125300N/1002500E, 123500N/1001700E, 123500N/1001130E), in published order, closing vertex correctly dropped, non-self-intersecting. The only defect was 5-dp rounding (~1.1 m). Its curated `upperFt: 7000` is right; the *parser* would have produced 60 000 — see the `parse_upper_lower()` gap below.
+- **VTR62 is a border corridor, not a wedge.** The AIP lists 9 vertices then "then westward along the Thai-Cambodian border to the starting point". Chording that leg sliced across Cambodia and inflated the area to 54 400 km². Both published endpoints sit 1.8 km from the provincial border line, confirming they are genuine border points.
+- **`data/provinces.geojson` is topologically clean** — every internal province boundary edge appears in exactly two provinces (11 549 shared vs 3 504 single). So an edge carried by only one province is on the national outline. No external data needed.
+- **The AIP publishes 23 resolvable arc legs across 18 volumes**, in five phrasings that defeat naive matching: `\barc\b` fails on `arcTAIRSPACE_VERTEX;…`, one form omits the trailing "to", one glues it (`to1709.0N`), one puts the direction word *after* the centre (VTD61), and one uses DDMM.m centre coordinates (UDN TACAN).
+- **The navaid centre was leaking into polygons as a vertex.** VTD17/VTD34/VTD41 and others carried the VOR/DME/TACAN centre — parenthesised in the arc directive — as a real polygon corner, producing bowties. `extract_coord_pairs()` also ran ARC_VERTEX_RE fully before COORD_PAIR_RE, so in mixed blocks late-matched vertices were appended out of published order (VTD41).
+- **`split_areas()` prepends the chunk preamble to every area.** For VTD64 that preamble is a complete South-Area definition (vertices *and* a 30 NM UDN arc), which bled into the unrelated Nakhon Phanom sub-areas — VTD64-1 was reported as 12 834 km² when the published Area 1 is 450 km².
+- **VTD58's direction word selects the major arc** (341.8° instead of 18.2°), which would cross the area's own western boundary. Checked all 23 legs: it is the only one.
+
+### Changes applied
+
+- `scripts/build_airspaces.py:53,64,93` — `ARC_DIRECTIVE_RE` / `ARC_RADIUS_RE` / direction-tail detection, arc + border tunables.
+- `scripts/build_airspaces.py:99,129` — `km_per_deg_lon` / `local_km` / `dist_km` / `bearing_deg` / `destination` / `sample_arc` (5° step, radius interpolated between measured endpoint distances, minor-arc override above 180°).
+- `scripts/build_airspaces.py:162` — `find_arc_directives()`.
+- `scripts/build_airspaces.py:182` — `rdp_simplify()` (Douglas–Peucker, single fixed lon scale at mean latitude).
+- `scripts/build_airspaces.py:224,304` — `thai_cambodian_border()` + `border_path_between()`: shared-edge elimination over `data/provinces.geojson`, chained across the seven Cambodia-facing provinces, simplified to 1 km.
+- `scripts/build_airspaces.py:379` — `extract_coord_hits()` replaces `extract_coord_pairs()` as the primitive: merges both vertex regexes **by source position** instead of running one after the other.
+- `scripts/build_airspaces.py:417` — `parse_vertices()` now masks arc-directive spans before the vertex scan, splices sampled arc legs (including a trailing arc that closes back to vertex 0), splices the border traverse, and returns `(points, notes)`.
+- `scripts/build_airspaces.py:762,690` — `split_areas()` returns the area body separately from the preamble-prefixed block; `parse_area_block()` reads geometry from the body and metadata from the block, falling back to the block when the body defines no geometry.
+- `scripts/build_airspaces.py:653` — new `describe()` centralises description assembly (dedupes repeated notes, drops the stray " . " left when a block has no "Type of restriction").
+- `scripts/data/curated_prd.json:72` — VTR8 to full DDMMSS precision, `approximate: false`, source and description record the verification.
+- `data/airspaces.json` — regenerated. **144 volumes, unchanged**; category split unchanged (CTR 33 · Class D 1 · TMA 13 · Danger 71 · Restricted 21 · Prohibited 5); military 69.
+- `docs/state_TODO.md §4` — caveats rewritten with real counts.
+
+### Result
+
+22 volumes changed geometry. VTR62 **54 437 → 14 309 km²** (9 → 72 points, the closing leg now tracing the real border). VTD64-1 **12 834 → 450 km²** and VTD64-2 **5 013 → 2 726 km²** (preamble contamination removed). VTD34-1/-2 **~3 600 → ~12 900 km²** (bowtie from the leaked PSL centre removed). 18 volumes gained sampled arc legs. Polygon vertices 379 → 650; `airspaces.json` 91 → 109 KB.
+
+### Decisions
+
+- **Sample arcs at an interpolated radius, not the nominal one** — because published endpoints sit 0–2 NM off nominal, and a perfect circle leaves the last sample short of the published vertex. VTD63-2 self-intersected exactly that way in an intermediate build. `radiusNM` is kept as a ±20% sanity gate only.
+- **Keep the AIP's published vertices authoritative** — arc sampling contributes interior points only; endpoints are never re-projected onto the circle.
+- **Flip any sweep > 180° to the minor arc** — rather than special-casing VTD58 — because the stated direction is demonstrably wrong there and no genuine reflex arc exists in this AIRAC. Recorded in `state_TODO.md §4` as a rule that could silently shorten a future reflex arc.
+- **Fix arcs generally, not only for the three named areas** — VTD34/VTD58/VTD17 share one mechanism with VTD18/VTD41/VTD50/VTD57/VTD59/VTD61/VTD63/VTD64/VTD77; special-casing three would have left the same bug in fifteen.
+- **Trace only the Cambodian border** — the method generalises to Laos and Myanmar, but those were not asked for and are not verified. Logged as a follow-up.
+- **`approximate: false` for VTR8** — its polygon is now the published corners verbatim, so the app's `AIP`/`approx` badge should say `AIP`.
+
+### Verification
+
+- `python3 scripts/build_airspaces.py` → `Wrote 144 airspaces`, category counts unchanged.
+- Structural diff vs the pre-pass JSON: id set identical, per-volume key sets identical, `center`/`radiusNM`/`lowerFt`/`upperFt`/`category`/`class`/`shape` unchanged on every volume, 0 vertices outside Thailand bounds.
+- Self-intersection sweep: **7 fixed, 0 introduced**. VTD20 and VTR68 still self-intersect — both pre-date this pass.
+- Arc audit over all 26 `then … arc` phrases in the source: 23 resolve with both endpoints on the stated circle; the rest reference an arc defined elsewhere in the block and are left as straight lines.
+- Border fidelity: all 63 traced points lie exactly on the province-derived border; max deviation of the drawn closing leg from the full 228-point border is **1.74 km**, and that worst case is the AIP's own endpoint offset, not simplification.
+- `node --test test/pathHeatmap/*.test.js` → **31/31 PASS**.
+- Browser (dev server :8080, Chrome): app boots with no new console errors; `window.__sim.layer.compiled.length === 144` matches `meta.volumeCount`; all 144 volumes compile to geometry with **0 NaN vertices** (VTR62's 72-point concave ring extrudes to 998 verts across 3 meshes). Rendered the changed polygons over `provinces.geojson` on a scratch canvas and confirmed VTR62 hugs the Dangrek range and the Sa Kaeo/Chanthaburi/Trat border down to Hat Lek.
+
+### Pending verification
+
+- [ ] Nothing blocking. The visual check was a scratch overlay, not the 3D scene; a tour pass over the eastern border would confirm the corridor reads correctly in-app.
+
+### Session close
+
+- **Files written:** `scripts/build_airspaces.py`, `scripts/data/curated_prd.json`, `data/airspaces.json`, `docs/state_TODO.md`, `docs/journal.md`.
+- **Open follow-ups added to `state_TODO.md §4`:** Laotian/Myanmar border traverses (13 volumes still chord them); VTD20 + VTR68 self-intersection; `parse_upper_lower()` missing token-mangled `ALT n nnn … ft` ceilings (silently falls back to UNL).
+- **Note on the brief:** it asked for `node --test test/data/*.test.js` and `test/e2e/*.test.mjs` to stay green, and for a boot spec asserting the in-app count matches the JSON. Neither directory exists in this repo — the only suite is `test/pathHeatmap/`. The count assertion was checked by hand in the browser instead (144 = 144). Writing those suites is unstarted work, not a regression.
+
+---
+
+## 2026-08-29 (m) — Airspace altitude accuracy pass: vertical-limits parser + catalog invariant suite · STATUS: COMPLETE
+
+**Operator:** Claude Opus 5 (Claude Code).
+**Start:** 00:20 ICT (Asia/Bangkok).
+**Objective:** Measure how far `parse_upper_lower()`'s token-mangling gap actually reaches, fix the forms that occur, reconcile the curated overrides against the corrected parser, and lock the (l) invariants in `node --test`.
+
+### Findings
+
+- **The gap is not an edge case — it is the rule. 72 of the 95 parsed ENR 5.1 volumes had wrong vertical limits**; 55 of those were live in `data/airspaces.json` (17 were masked by a `curated_prd.json` override). The 23 that were right were right *by accident*: `UNL` blocks landing on the `60000` fallback, plus the 7 of 87 cells the HTML dump happens to emit clean.
+- **All three branches failed, not just `ALT`.** The dump glues token-IDs into the vertical-limits cell in three places, and the unit can precede the value: `FLTAIRSPACE_VOLUME;UOM_DIST_VER_UPPER;124 240TAIRSPACE_VOLUME;VAL_…;124 / GNDTAIRSPACE_VOLUME;VAL_…;124` defeats `\bFL\s*(\d+)\b` exactly as `ALT 7 000TAIRSPACE…` defeats the `ALT` branch. `\bUNL\b` fails too — `UNLTAIRSPACE…` has no word boundary — but its failure is invisible because the fallback is also 60 000.
+- **A third failure mode the caveat did not name: the old regexes were unanchored and scraped the Remarks column.** VTD41 (published UNL) took a 20 000 ft ceiling from the note "Training aircraft at FL200 and above will be authorized by Bangkok ACC"; VTD50 took 6 000 ft from a second agency's stratum; VTD18/VTD34/VTD58 got plausible-looking ceilings from prose. These are worse than the UNL fallback — a wrong number that looks deliberate.
+- **The vertical-limits cell sits *after* the geometry it governs, and one cell can govern several areas.** VTD72 lists Area 1 and Area 2 and then a single `ALT 5 000 ft / GND`; VTD64's Nakhon Phanom sub-areas do the same. `split_areas()` prepends the chunk preamble to every area, so Area 1 was inheriting the preamble's cell (VTD64-1: UNL instead of 6 000 ft).
+- **Four areas publish two stacked strata under one designator.** VTD50 SONGKHLA is GND–6 000 ft for the RTN and 8 000 ft–UNL for the RTAF — two agencies, two rows, one lateral area. VTD18-1, VTD18-2 and VTD40-1 are the same shape.
+- **Zero disagreements between the corrected parser and the 20 curated overrides that shadow a parsed volume.** Every hand-verified `lowerFt`/`upperFt` in `curated_prd.json` matches what the corrected parser reads out of the AIP — independent corroboration, since those 20 were verified against the AIP by earlier sessions and the parser has never seen them.
+- **`declutterLayers` is out of scope in the render loop** (`src/main.js:1171` vs its `const` at `src/main.js:687`). B11.T9's declutter pass throws `ReferenceError` every frame and has never run in the live app; it verified green through `window.__sim.declutter` (`src/main.js:702`), which is a different path. Pre-existing, unrelated to this pass, filed as a follow-up.
+
+### Changes applied
+
+- `scripts/build_airspaces.py:505` — `VERT_TOKEN_RE` / `_LEVEL` / `VERT_LIMIT_RE` / `UNLIMITED_FT`. Deleting the token-IDs collapses all three mangled forms to the clean `<upper> / <lower>` cell, so one regex covers every form in the dump. The deletion stays local to this parser — the geometry regexes deliberately match *through* the same glue.
+- `scripts/build_airspaces.py:515,529,537` — `parse_level()` (UNL / GND / SFC / FL n / ALT n ft → feet), `vertical_rows()`, `parse_upper_lower()` rewritten to return the envelope of every cell. `VERT_LIMIT_RE` is anchored to the whole line, which is what stops the Remarks column being read as a limit.
+- `scripts/build_airspaces.py:552` — `vertical_note()`; the merged strata are named in the volume's description rather than left as an unexplained number.
+- `scripts/build_airspaces.py:739,814` — `parse_area_block()` takes a `limits` slice separate from `block`/`body`; `split_areas()` returns it, resolving each area to its own cell, else the next area's, else the chunk.
+- `scripts/build_airspaces.py:877` — the South-Area path takes the first cell *following* its geometry instead of the chunk's envelope, so VTD64-S is not polluted by the unrelated Nakhon Phanom cell.
+- `test/data/airspaces.test.js` — new, 9 tests, `node --test`.
+- `data/airspaces.json` — regenerated. **144 volumes, unchanged**; category split unchanged (CTR 33 · Class D 1 · Danger 71 · Prohibited 5 · Restricted 21 · TMA 13); military 69.
+- `docs/state_TODO.md` — new §1c (invariant suite); §4 `parse_upper_lower()` caveat removed and replaced by the two residual ones (stratum merging, UNL-as-60 000); new caveat recording that `curated_prd.json` is now geometry-and-provenance only.
+
+### Result
+
+**55 volumes changed vertical limits, and nothing else changed** — the structural diff shows zero movement in `id`, `points`, `center`, `radiusNM`, `category`, `class`, `shape` or `approximate` on any volume. Highlights: VTR68 60 000 → 15 000 ft; VTD71 60 000 → 30 000 ft; the 5 000/6 000 ft civil training areas (VTD67, VTD75, VTD76, VTD77, VTD72-1/-2) came down from UNL; VTD41 went the other way, 20 000 → 60 000, because its old ceiling was scraped from prose. Six volumes now have a **raised floor** for the first time in the catalog: VTD40-2 10 000–14 000, VTD45 3 000–UNL, VTD47 12 000–UNL, VTD49 2 000–UNL, VTD57-1 12 000–28 000, VTD57-2 12 000–UNL.
+
+### Decisions
+
+- **Merge stacked strata into their envelope, not into the first row** — because the catalog models one volume per lateral area, the gap between strata is not representable, and taking either row alone draws a volume smaller than the published hazard. The description names the merged strata so the number is not silently unexplainable.
+- **Anchor the cell regex to the whole line** rather than tightening the existing unanchored searches — the Remarks column contains `FL200`, `6 000 ft` and similar in prose, and no amount of tightening a search over the whole block distinguishes a table cell from a sentence about one.
+- **Normalise by deleting tokens instead of teaching each branch about mangling** — three branches × three glue positions is nine cases to get right and re-get-right per AIRAC; one deletion makes them one case. Kept local so the geometry parsers, which rely on the glue, are untouched.
+- **Keep all 22 curated overrides** even though 18 now duplicate the parser's limits *and* geometry — 16 of them carry `approximate: false` and a hand-verified source string, which is what drives the app's `AIP`/`approx` badge and the "124 of 144 approximate" figure. Recorded in §4 that they are geometry-and-provenance only now.
+- **Assert VTD20 and VTR68 as still self-intersecting** rather than skipping them — a known-bad list that is asserted fails loudly when someone fixes one, which is the point.
+- **Recover the arc radius from the finished polygon** rather than re-running the builder's own ±20% gate — the gate is a precondition of emitting the leg, so asserting it on output is tautological. A circumcircle over consecutive samples tests `sample_arc()`'s actual output and catches a leg that silently became a chord.
+- **Did not fix `declutterLayers`** — out of scope, not blocking this pass's criterion, filed instead.
+
+### Verification
+
+- Audit before any edit: 95 parsed volumes, 72 wrong, 55 live-wrong, 4 multi-stratum. The post-fix diff changed **exactly those 55** and no others.
+- `python3 scripts/build_airspaces.py` → `Wrote 144 airspaces`, category counts and military count unchanged from (l).
+- `node --test test/data/*.test.js` → **9/9 PASS**. Mutation-checked: injecting a regressed ceiling, an out-of-bounds vertex, a NaN vertex and a wrong stated arc radius each fails the intended test (4 of 5 tests fired; the NaN case fails at module load, as documented in the test, because bare `NaN` is not valid JSON).
+- `node --test test/pathHeatmap/*.test.js` → **31/31 PASS**.
+- Browser (dev server :8080, Chrome): app boots; `__sim.layer.compiled.length === 144 === meta.volumeCount`; 432 meshes / 70 362 vertices with **0 non-finite**; all six raised-floor volumes extrude at exactly their published altitudes (VTD57-1 12 000/28 000 ft → y 3 658/8 534 m, VTD40-2 10 000/14 000 → 3 048/4 267, and so on for VTD45/47/49/57-2). Console clean of anything attributable to this pass; the only errors are the pre-existing `declutterLayers` ReferenceError.
+
+### Pending verification
+
+- [ ] Nothing blocking. A visual pass over the six raised-floor Danger areas (VTD40-2, VTD45, VTD47, VTD49, VTD57-1, VTD57-2) would confirm the floating volumes read correctly in the 3D scene — they are the first parsed volumes in the catalog that do not sit on the ground.
+
+### Session close
+
+- **Files written:** `scripts/build_airspaces.py`, `data/airspaces.json`, `test/data/airspaces.test.js`, `docs/state_TODO.md`, `docs/journal.md`.
+- **Not written:** `scripts/data/curated_prd.json` — the reconciliation found nothing to change in it.
+- **Open follow-ups:** `declutterLayers` scope bug (`src/main.js:1171`); carried forward from (l): Laotian/Myanmar border traverses, VTD20 + VTR68 self-intersection.
 
 ## 2026-10-20 (n) — Launch readiness audit (US$20 release decision) · STATUS: REPORT DELIVERED
 

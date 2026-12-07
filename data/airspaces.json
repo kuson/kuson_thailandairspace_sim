@@ -705,7 +705,7 @@
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD16 Area 2. Coast/arc segments omitted — polygon approximate. . Verify against current AIP before flight.",
+      "description": "Danger area VTD16 Area 2. Remaining boundary/coast legs closed by straight lines — approximate. Verify against current AIP before flight.",
       "points": [
         [
           13.432158,
@@ -810,13 +810,13 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 6000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD17 Area 1. RTAF Flying Training. Verify against current AIP before flight.",
+      "description": "Danger area VTD17 Area 1. 45 NM arc segment sampled from its AIP centre. RTAF Flying Training. Verify against current AIP before flight.",
       "points": [
         [
           13.933333,
@@ -827,8 +827,20 @@
           99.825103
         ],
         [
-          13.893556,
-          100.596194
+          13.937953,
+          99.826258
+        ],
+        [
+          13.994223,
+          99.831746
+        ],
+        [
+          14.049924,
+          99.841538
+        ],
+        [
+          14.104744,
+          99.855579
         ],
         [
           14.158375,
@@ -847,13 +859,13 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 9000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD17 Area 2. . Verify against current AIP before flight.",
+      "description": "Danger area VTD17 Area 2. 45 NM arc segment sampled from its AIP centre. Verify against current AIP before flight.",
       "points": [
         [
           13.881433,
@@ -872,8 +884,20 @@
           99.873792
         ],
         [
-          13.893556,
-          100.596194
+          14.104744,
+          99.855579
+        ],
+        [
+          14.049924,
+          99.841538
+        ],
+        [
+          13.994223,
+          99.831746
+        ],
+        [
+          13.937953,
+          99.826258
         ]
       ]
     },
@@ -923,13 +947,13 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 20000,
+      "upperFt": 60000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD18 Area 1. RTAF Flying Training. Verify against current AIP before flight.",
+      "description": "Danger area VTD18 Area 1. 2 published vertical strata (0–6000 ft, 20000–60000 ft) merged into one volume. 45 NM arc segment sampled from its AIP centre. RTAF Flying Training. Verify against current AIP before flight.",
       "points": [
         [
           14.1,
@@ -940,8 +964,36 @@
           99.873792
         ],
         [
-          13.893556,
-          100.596194
+          14.212535,
+          99.897056
+        ],
+        [
+          14.264752,
+          99.924578
+        ],
+        [
+          14.314708,
+          99.956191
+        ],
+        [
+          14.362101,
+          99.991703
+        ],
+        [
+          14.406641,
+          100.0309
+        ],
+        [
+          14.448058,
+          100.073542
+        ],
+        [
+          14.486101,
+          100.11937
+        ],
+        [
+          14.520538,
+          100.168105
         ],
         [
           14.551161,
@@ -960,13 +1012,13 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 20000,
+      "upperFt": 60000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD18 Area 2. . Verify against current AIP before flight.",
+      "description": "Danger area VTD18 Area 2. 2 published vertical strata (0–8000 ft, 20000–60000 ft) merged into one volume. 45 NM arc segment sampled from its AIP centre. Verify against current AIP before flight.",
       "points": [
         [
           14.158375,
@@ -985,8 +1037,36 @@
           100.21945
         ],
         [
-          13.893556,
-          100.596194
+          14.520538,
+          100.168105
+        ],
+        [
+          14.486101,
+          100.11937
+        ],
+        [
+          14.448058,
+          100.073542
+        ],
+        [
+          14.406641,
+          100.0309
+        ],
+        [
+          14.362101,
+          99.991703
+        ],
+        [
+          14.314708,
+          99.956191
+        ],
+        [
+          14.264752,
+          99.924578
+        ],
+        [
+          14.212535,
+          99.897056
         ]
       ]
     },
@@ -1069,13 +1149,13 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 15000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD21 Area 2. . Verify against current AIP before flight.",
+      "description": "Danger area VTD21 Area 2. Verify against current AIP before flight.",
       "points": [
         [
           12.333333,
@@ -1102,13 +1182,13 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 15000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD21 Area 3. . Verify against current AIP before flight.",
+      "description": "Danger area VTD21 Area 3. Verify against current AIP before flight.",
       "points": [
         [
           12.333333,
@@ -1166,7 +1246,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 15000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -1199,7 +1279,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 6000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -1268,7 +1348,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 15000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -1301,7 +1381,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 8000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -1334,7 +1414,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 15000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -1428,7 +1508,7 @@
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD30 Area 2. . Verify against current AIP before flight.",
+      "description": "Danger area VTD30 Area 2. Verify against current AIP before flight.",
       "points": [
         [
           15.151583,
@@ -1455,7 +1535,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 5500,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -1488,7 +1568,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 5500,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "circle",
@@ -1508,7 +1588,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 24000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -1547,7 +1627,7 @@
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD33 Area 2. . Verify against current AIP before flight.",
+      "description": "Danger area VTD33 Area 2. Remaining boundary/coast legs closed by straight lines — approximate. Verify against current AIP before flight.",
       "points": [
         [
           16.61815,
@@ -1592,7 +1672,7 @@
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD34 Area 1. Coast/arc segments omitted — polygon approximate. RTAF Flying Training. Verify against current AIP before flight.",
+      "description": "Danger area VTD34 Area 1. 30 NM arc segment sampled from its AIP centre. RTAF Flying Training. Verify against current AIP before flight.",
       "points": [
         [
           15.218222,
@@ -1611,16 +1691,60 @@
           100.363361
         ],
         [
+          16.280281,
+          100.404673
+        ],
+        [
+          16.290684,
+          100.445251
+        ],
+        [
+          16.304212,
+          100.484833
+        ],
+        [
+          16.320775,
+          100.523162
+        ],
+        [
+          16.340266,
+          100.559989
+        ],
+        [
+          16.362559,
+          100.595075
+        ],
+        [
+          16.387508,
+          100.628191
+        ],
+        [
+          16.414952,
+          100.659122
+        ],
+        [
+          16.444711,
+          100.687666
+        ],
+        [
+          16.476592,
+          100.713638
+        ],
+        [
+          16.510388,
+          100.736868
+        ],
+        [
+          16.545879,
+          100.757205
+        ],
+        [
           16.582833,
           100.774514
         ],
         [
           16.534806,
           101.446556
-        ],
-        [
-          16.770372,
-          100.291306
         ]
       ]
     },
@@ -1637,7 +1761,7 @@
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD34 Area 2. Coast/arc segments omitted — polygon approximate. . Verify against current AIP before flight.",
+      "description": "Danger area VTD34 Area 2. 30 NM arc segment sampled from its AIP centre. Verify against current AIP before flight.",
       "points": [
         [
           15.218222,
@@ -1656,16 +1780,60 @@
           100.363361
         ],
         [
+          16.280281,
+          100.404673
+        ],
+        [
+          16.290684,
+          100.445251
+        ],
+        [
+          16.304212,
+          100.484833
+        ],
+        [
+          16.320775,
+          100.523162
+        ],
+        [
+          16.340266,
+          100.559989
+        ],
+        [
+          16.362559,
+          100.595075
+        ],
+        [
+          16.387508,
+          100.628191
+        ],
+        [
+          16.414952,
+          100.659122
+        ],
+        [
+          16.444711,
+          100.687666
+        ],
+        [
+          16.476592,
+          100.713638
+        ],
+        [
+          16.510388,
+          100.736868
+        ],
+        [
+          16.545879,
+          100.757205
+        ],
+        [
           16.582833,
           100.774514
         ],
         [
           16.534806,
           101.446556
-        ],
-        [
-          16.770372,
-          100.291306
         ]
       ]
     },
@@ -1676,13 +1844,13 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 6500,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD35. RTAF Flying Training. Verify against current AIP before flight.",
+      "description": "Danger area VTD35. Remaining boundary/coast legs closed by straight lines — approximate. RTAF Flying Training. Verify against current AIP before flight.",
       "points": [
         [
           12.05,
@@ -1721,13 +1889,13 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 5000,
+      "upperFt": 10000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD40 Area 1. RTAF Flying Training. Verify against current AIP before flight.",
+      "description": "Danger area VTD40 Area 1. 2 published vertical strata (5000–10000 ft, 0–5000 ft) merged into one volume. RTAF Flying Training. Verify against current AIP before flight.",
       "points": [
         [
           13.983333,
@@ -1753,8 +1921,8 @@
       "shortName": "VTD40-2",
       "category": "Danger",
       "class": "D",
-      "lowerFt": 0,
-      "upperFt": 60000,
+      "lowerFt": 10000,
+      "upperFt": 14000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -1787,13 +1955,13 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 20000,
+      "upperFt": 60000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD41. Coast/arc segments omitted — polygon approximate. RTAF Flying Training. Verify against current AIP before flight.",
+      "description": "Danger area VTD41. 10 NM arc segment sampled from its AIP centre. Remaining boundary/coast legs closed by straight lines — approximate. RTAF Flying Training. Verify against current AIP before flight.",
       "points": [
         [
           20.45,
@@ -1808,6 +1976,90 @@
           99.15
         ],
         [
+          18.797967,
+          99.14836
+        ],
+        [
+          18.81243,
+          99.145411
+        ],
+        [
+          18.826615,
+          99.141171
+        ],
+        [
+          18.840419,
+          99.135669
+        ],
+        [
+          18.853739,
+          99.128942
+        ],
+        [
+          18.866477,
+          99.121035
+        ],
+        [
+          18.878538,
+          99.112005
+        ],
+        [
+          18.889832,
+          99.101914
+        ],
+        [
+          18.900276,
+          99.090834
+        ],
+        [
+          18.90979,
+          99.078844
+        ],
+        [
+          18.918303,
+          99.06603
+        ],
+        [
+          18.92575,
+          99.052483
+        ],
+        [
+          18.932074,
+          99.038301
+        ],
+        [
+          18.937228,
+          99.023586
+        ],
+        [
+          18.941169,
+          99.008446
+        ],
+        [
+          18.943867,
+          98.99299
+        ],
+        [
+          18.9453,
+          98.977331
+        ],
+        [
+          18.945453,
+          98.961582
+        ],
+        [
+          18.944322,
+          98.94586
+        ],
+        [
+          18.941914,
+          98.93028
+        ],
+        [
+          18.938243,
+          98.914955
+        ],
+        [
           18.933333,
           98.9
         ],
@@ -1818,10 +2070,6 @@
         [
           19.766667,
           98.7
-        ],
-        [
-          18.77,
-          98.97
         ]
       ]
     },
@@ -1838,7 +2086,7 @@
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD42. RTAF Flying Training. Verify against current AIP before flight.",
+      "description": "Danger area VTD42. Remaining boundary/coast legs closed by straight lines — approximate. RTAF Flying Training. Verify against current AIP before flight.",
       "points": [
         [
           18.783333,
@@ -1869,7 +2117,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 35000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -1902,7 +2150,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 20000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -1930,14 +2178,14 @@
       "shortName": "VTD45",
       "category": "Danger",
       "class": "D",
-      "lowerFt": 0,
+      "lowerFt": 3000,
       "upperFt": 60000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD45. RTAF Flying Training. Verify against current AIP before flight.",
+      "description": "Danger area VTD45. Remaining boundary/coast legs closed by straight lines — approximate. RTAF Flying Training. Verify against current AIP before flight.",
       "points": [
         [
           14.966667,
@@ -1968,13 +2216,13 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 20000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD46. RTAF Flying Training. Verify against current AIP before flight.",
+      "description": "Danger area VTD46. Remaining boundary/coast legs closed by straight lines — approximate. RTAF Flying Training. Verify against current AIP before flight.",
       "points": [
         [
           14.6,
@@ -2008,14 +2256,14 @@
       "shortName": "VTD47",
       "category": "Danger",
       "class": "D",
-      "lowerFt": 0,
+      "lowerFt": 12000,
       "upperFt": 60000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD47. Coast/arc segments omitted — polygon approximate. RTAF Flying Training. Verify against current AIP before flight.",
+      "description": "Danger area VTD47. Remaining boundary/coast legs closed by straight lines — approximate. RTAF Flying Training. Verify against current AIP before flight.",
       "points": [
         [
           13.783333,
@@ -2082,7 +2330,7 @@
       "shortName": "VTD49",
       "category": "Danger",
       "class": "D",
-      "lowerFt": 0,
+      "lowerFt": 2000,
       "upperFt": 60000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
@@ -2120,13 +2368,13 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 6000,
+      "upperFt": 60000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD50. Coast/arc segments omitted — polygon approximate. RTAF Flying Training. Verify against current AIP before flight.",
+      "description": "Danger area VTD50. 2 published vertical strata (8000–60000 ft, 0–6000 ft) merged into one volume. 60 NM arc segment sampled from its AIP centre. RTAF Flying Training. Verify against current AIP before flight.",
       "points": [
         [
           6.933333,
@@ -2141,6 +2389,62 @@
           100.65
         ],
         [
+          7.874239,
+          100.733441
+        ],
+        [
+          7.841301,
+          100.814369
+        ],
+        [
+          7.801427,
+          100.892165
+        ],
+        [
+          7.754909,
+          100.966231
+        ],
+        [
+          7.702091,
+          101.036
+        ],
+        [
+          7.643366,
+          101.100934
+        ],
+        [
+          7.579171,
+          101.160534
+        ],
+        [
+          7.509986,
+          101.214339
+        ],
+        [
+          7.436328,
+          101.261933
+        ],
+        [
+          7.358752,
+          101.302947
+        ],
+        [
+          7.277841,
+          101.337061
+        ],
+        [
+          7.194204,
+          101.364009
+        ],
+        [
+          7.108473,
+          101.383576
+        ],
+        [
+          7.021296,
+          101.395607
+        ],
+        [
           6.933333,
           101.4
         ]
@@ -2153,7 +2457,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 6500,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -2263,14 +2567,14 @@
       "shortName": "VTD57-1",
       "category": "Danger",
       "class": "D",
-      "lowerFt": 0,
-      "upperFt": 60000,
+      "lowerFt": 12000,
+      "upperFt": 28000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD57 Area 1. Coast/arc segments omitted — polygon approximate. RTAF Flying Training. Verify against current AIP before flight.",
+      "description": "Danger area VTD57 Area 1. 30 NM arc segment sampled from its AIP centre. RTAF Flying Training. Verify against current AIP before flight.",
       "points": [
         [
           15.401528,
@@ -2293,6 +2597,54 @@
           100.774514
         ],
         [
+          16.545879,
+          100.757205
+        ],
+        [
+          16.510388,
+          100.736868
+        ],
+        [
+          16.476592,
+          100.713638
+        ],
+        [
+          16.444711,
+          100.687666
+        ],
+        [
+          16.414952,
+          100.659122
+        ],
+        [
+          16.387508,
+          100.628191
+        ],
+        [
+          16.362559,
+          100.595075
+        ],
+        [
+          16.340266,
+          100.559989
+        ],
+        [
+          16.320775,
+          100.523162
+        ],
+        [
+          16.304212,
+          100.484833
+        ],
+        [
+          16.290684,
+          100.445251
+        ],
+        [
+          16.280281,
+          100.404673
+        ],
+        [
           16.273069,
           100.363361
         ]
@@ -2304,14 +2656,14 @@
       "shortName": "VTD57-2",
       "category": "Danger",
       "class": "D",
-      "lowerFt": 0,
+      "lowerFt": 12000,
       "upperFt": 60000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD57 Area 2. Coast/arc segments omitted — polygon approximate. . Verify against current AIP before flight.",
+      "description": "Danger area VTD57 Area 2. 30 NM arc segment sampled from its AIP centre. Verify against current AIP before flight.",
       "points": [
         [
           15.539628,
@@ -2328,6 +2680,54 @@
         [
           16.582833,
           100.774514
+        ],
+        [
+          16.545879,
+          100.757205
+        ],
+        [
+          16.510388,
+          100.736868
+        ],
+        [
+          16.476592,
+          100.713638
+        ],
+        [
+          16.444711,
+          100.687666
+        ],
+        [
+          16.414952,
+          100.659122
+        ],
+        [
+          16.387508,
+          100.628191
+        ],
+        [
+          16.362559,
+          100.595075
+        ],
+        [
+          16.340266,
+          100.559989
+        ],
+        [
+          16.320775,
+          100.523162
+        ],
+        [
+          16.304212,
+          100.484833
+        ],
+        [
+          16.290684,
+          100.445251
+        ],
+        [
+          16.280281,
+          100.404673
         ],
         [
           16.273069,
@@ -2348,7 +2748,7 @@
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD58. Coast/arc segments omitted — polygon approximate. RTAF Flying Training. Verify against current AIP before flight.",
+      "description": "Danger area VTD58. 30 NM arc segment sampled from its AIP centre (minor arc — the AIP direction word points the long way round). Remaining boundary/coast legs closed by straight lines — approximate. RTAF Flying Training. Verify against current AIP before flight.",
       "points": [
         [
           11.431756,
@@ -2365,6 +2765,18 @@
         [
           8.550339,
           98.558764
+        ],
+        [
+          8.568973,
+          98.523194
+        ],
+        [
+          8.584726,
+          98.486246
+        ],
+        [
+          8.597499,
+          98.448154
         ],
         [
           8.607211,
@@ -2401,7 +2813,7 @@
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD59 Area 1. Coast/arc segments omitted — polygon approximate. RTAF Flying Training. Verify against current AIP before flight.",
+      "description": "Danger area VTD59 Area 1. 25 NM arc segment sampled from its AIP centre. 30 NM arc segment sampled from its AIP centre. Remaining boundary/coast legs closed by straight lines — approximate. RTAF Flying Training. Verify against current AIP before flight.",
       "points": [
         [
           10.966667,
@@ -2416,12 +2828,152 @@
           99.183333
         ],
         [
+          9.55181,
+          99.147168
+        ],
+        [
+          9.550562,
+          99.111044
+        ],
+        [
+          9.546276,
+          99.075224
+        ],
+        [
+          9.538993,
+          99.039966
+        ],
+        [
+          9.528778,
+          99.005523
+        ],
+        [
+          9.515716,
+          98.972142
+        ],
+        [
+          9.49991,
+          98.940061
+        ],
+        [
+          9.481485,
+          98.909507
+        ],
+        [
+          9.460585,
+          98.880696
+        ],
+        [
+          9.437369,
+          98.853829
+        ],
+        [
+          9.412015,
+          98.829095
+        ],
+        [
+          9.384713,
+          98.806665
+        ],
+        [
+          9.355668,
+          98.786691
+        ],
+        [
+          9.325097,
+          98.769309
+        ],
+        [
+          9.293226,
+          98.754635
+        ],
+        [
+          9.260292,
+          98.742764
+        ],
+        [
+          9.226535,
+          98.733772
+        ],
+        [
+          9.192204,
+          98.727713
+        ],
+        [
+          9.157549,
+          98.724618
+        ],
+        [
+          9.122822,
+          98.7245
+        ],
+        [
+          9.088274,
+          98.727346
+        ],
+        [
+          9.054154,
+          98.733125
+        ],
+        [
+          9.020709,
+          98.741784
+        ],
+        [
+          8.988176,
+          98.753248
+        ],
+        [
+          8.956788,
+          98.767424
+        ],
+        [
+          8.926768,
+          98.784198
+        ],
+        [
+          8.898328,
+          98.80344
+        ],
+        [
           8.871667,
           98.825
         ],
         [
           8.55,
           98.558333
+        ],
+        [
+          8.568532,
+          98.521427
+        ],
+        [
+          8.583966,
+          98.483166
+        ],
+        [
+          8.596206,
+          98.443813
+        ],
+        [
+          8.605179,
+          98.403635
+        ],
+        [
+          8.610832,
+          98.362906
+        ],
+        [
+          8.613136,
+          98.321901
+        ],
+        [
+          8.612085,
+          98.280897
+        ],
+        [
+          8.607693,
+          98.240173
         ],
         [
           8.6,
@@ -2452,13 +3004,13 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 12000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD59 Area 2. Coast/arc segments omitted — polygon approximate. . Verify against current AIP before flight.",
+      "description": "Danger area VTD59 Area 2. 30 NM arc segment sampled from its AIP centre. Verify against current AIP before flight.",
       "points": [
         [
           9.483333,
@@ -2467,6 +3019,46 @@
         [
           8.6,
           98.2
+        ],
+        [
+          8.58976,
+          98.160512
+        ],
+        [
+          8.576334,
+          98.121996
+        ],
+        [
+          8.559811,
+          98.08471
+        ],
+        [
+          8.540301,
+          98.048906
+        ],
+        [
+          8.517935,
+          98.014823
+        ],
+        [
+          8.492862,
+          97.982692
+        ],
+        [
+          8.46525,
+          97.952728
+        ],
+        [
+          8.435283,
+          97.925134
+        ],
+        [
+          8.403163,
+          97.900094
+        ],
+        [
+          8.369103,
+          97.877777
         ],
         [
           8.333333,
@@ -2567,13 +3159,13 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 7000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD61. Coast/arc segments omitted — polygon approximate. RTAF Flying Training. Verify against current AIP before flight.",
+      "description": "Danger area VTD61. 25 NM arc segment sampled from its AIP centre. RTAF Flying Training. Verify against current AIP before flight.",
       "points": [
         [
           8.75,
@@ -2594,6 +3186,42 @@
         [
           8.761667,
           98.953333
+        ],
+        [
+          8.747294,
+          98.984409
+        ],
+        [
+          8.735517,
+          99.016632
+        ],
+        [
+          8.726427,
+          99.049783
+        ],
+        [
+          8.720095,
+          99.083637
+        ],
+        [
+          8.716576,
+          99.117961
+        ],
+        [
+          8.715903,
+          99.152519
+        ],
+        [
+          8.718091,
+          99.187074
+        ],
+        [
+          8.723134,
+          99.221386
+        ],
+        [
+          8.731008,
+          99.255218
         ],
         [
           8.741667,
@@ -2618,11 +3246,103 @@
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD63 Area 1. Coast/arc segments omitted — polygon approximate. RTAF Flying Training. Verify against current AIP before flight.",
+      "description": "Danger area VTD63 Area 1. 30 NM arc segment sampled from its AIP centre. Remaining boundary/coast legs closed by straight lines — approximate. RTAF Flying Training. Verify against current AIP before flight.",
       "points": [
         [
           17.846667,
           102.591667
+        ],
+        [
+          17.827697,
+          102.55161
+        ],
+        [
+          17.805558,
+          102.513398
+        ],
+        [
+          17.780411,
+          102.477302
+        ],
+        [
+          17.75244,
+          102.443579
+        ],
+        [
+          17.721849,
+          102.412467
+        ],
+        [
+          17.68886,
+          102.384187
+        ],
+        [
+          17.653712,
+          102.358936
+        ],
+        [
+          17.616659,
+          102.336891
+        ],
+        [
+          17.577969,
+          102.318206
+        ],
+        [
+          17.537921,
+          102.303009
+        ],
+        [
+          17.496802,
+          102.291405
+        ],
+        [
+          17.45491,
+          102.28347
+        ],
+        [
+          17.412543,
+          102.279256
+        ],
+        [
+          17.370007,
+          102.278786
+        ],
+        [
+          17.327606,
+          102.28206
+        ],
+        [
+          17.285643,
+          102.289046
+        ],
+        [
+          17.244418,
+          102.299691
+        ],
+        [
+          17.204226,
+          102.313911
+        ],
+        [
+          17.165352,
+          102.3316
+        ],
+        [
+          17.128074,
+          102.352626
+        ],
+        [
+          17.092657,
+          102.376833
+        ],
+        [
+          17.059351,
+          102.404045
+        ],
+        [
+          17.028392,
+          102.434063
         ],
         [
           17.0,
@@ -2645,21 +3365,93 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 10000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD63 Area 2. Coast/arc segments omitted — polygon approximate. . Verify against current AIP before flight.",
+      "description": "Danger area VTD63 Area 2. 30 NM arc segment sampled from its AIP centre. Verify against current AIP before flight.",
       "points": [
         [
           17.0,
           102.466667
         ],
         [
+          16.980263,
+          102.503378
+        ],
+        [
+          16.963698,
+          102.541189
+        ],
+        [
+          16.950348,
+          102.57981
+        ],
+        [
+          16.940228,
+          102.618954
+        ],
+        [
           16.933333,
           102.658333
+        ],
+        [
+          16.921589,
+          102.618449
+        ],
+        [
+          16.906713,
+          102.579719
+        ],
+        [
+          16.888806,
+          102.542406
+        ],
+        [
+          16.867993,
+          102.506767
+        ],
+        [
+          16.844416,
+          102.473044
+        ],
+        [
+          16.818238,
+          102.441467
+        ],
+        [
+          16.789638,
+          102.41225
+        ],
+        [
+          16.758813,
+          102.385593
+        ],
+        [
+          16.725974,
+          102.361677
+        ],
+        [
+          16.691346,
+          102.340662
+        ],
+        [
+          16.655166,
+          102.322691
+        ],
+        [
+          16.617681,
+          102.307885
+        ],
+        [
+          16.579149,
+          102.296343
+        ],
+        [
+          16.539832,
+          102.288141
         ],
         [
           16.5,
@@ -2688,7 +3480,7 @@
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD64. Coast/arc segments omitted — polygon approximate. RTAF Flying Training. Verify against current AIP before flight.",
+      "description": "Danger area VTD64. Remaining boundary/coast legs closed by straight lines — approximate. RTAF Flying Training. Verify against current AIP before flight.",
       "points": [
         [
           17.916667,
@@ -2711,38 +3503,14 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 6000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area UDON, NONG KHAI (S Area 1. Coast/arc segments omitted — polygon approximate. RTAF Flying TrainingNature of hazard/activity : High speed combat manoeuvringTime of activity : MON - FRI, 2200-1700Inflight information : OSCAR Control freq. 127.0 MHzZ or 331.3 MHzZ, if unable contact Udon Approach freq. 126.2 MHzZ or 265.9 MHzZ Pilots are advised to contact prior to entering.Contact agency : Wing 23 Air Traffic Control branch, Tel. +662 534 6000 ext 45512, 45502. Verify against current AIP before flight.",
+      "description": "Danger area UDON, NONG KHAI (S Area 1. RTAF Flying TrainingNature of hazard/activity : High speed combat manoeuvringTime of activity : MON - FRI, 2200-1700Inflight information : OSCAR Control freq. 127.0 MHzZ or 331.3 MHzZ, if unable contact Udon Approach freq. 126.2 MHzZ or 265.9 MHzZ Pilots are advised to contact prior to entering.Contact agency : Wing 23 Air Traffic Control branch, Tel. +662 534 6000 ext 45512, 45502. Verify against current AIP before flight.",
       "points": [
-        [
-          17.4255,
-          103.3225
-        ],
-        [
-          17.381667,
-          102.801667
-        ],
-        [
-          17.15,
-          103.263333
-        ],
-        [
-          16.5,
-          104.153333
-        ],
-        [
-          16.5,
-          104.666667
-        ],
-        [
-          17.532333,
-          104.689333
-        ],
         [
           17.466667,
           104.25
@@ -2768,38 +3536,14 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 6000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area UDON, NONG KHAI (S Area 2. Coast/arc segments omitted — polygon approximate. RTAF Flying TrainingNature of hazard/activity : High speed combat manoeuvringTime of activity : MON - FRI, 2200-1700Inflight information : OSCAR Control freq. 127.0 MHzZ or 331.3 MHzZ, if unable contact Udon Approach freq. 126.2 MHzZ or 265.9 MHzZ Pilots are advised to contact prior to entering.Contact agency : Wing 23 Air Traffic Control branch, Tel. +662 534 6000 ext 45512, 45502. Verify against current AIP before flight.",
+      "description": "Danger area UDON, NONG KHAI (S Area 2. RTAF Flying TrainingNature of hazard/activity : High speed combat manoeuvringTime of activity : MON - FRI, 2200-1700Inflight information : OSCAR Control freq. 127.0 MHzZ or 331.3 MHzZ, if unable contact Udon Approach freq. 126.2 MHzZ or 265.9 MHzZ Pilots are advised to contact prior to entering.Contact agency : Wing 23 Air Traffic Control branch, Tel. +662 534 6000 ext 45512, 45502. Verify against current AIP before flight.",
       "points": [
-        [
-          17.4255,
-          103.3225
-        ],
-        [
-          17.381667,
-          102.801667
-        ],
-        [
-          17.15,
-          103.263333
-        ],
-        [
-          16.5,
-          104.153333
-        ],
-        [
-          16.5,
-          104.666667
-        ],
-        [
-          17.532333,
-          104.689333
-        ],
         [
           16.5,
           104.25
@@ -2839,15 +3583,35 @@
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area UDON, NONG KHAI (S South Area. Coast/arc segments omitted — polygon approximate. . Verify against current AIP before flight.",
+      "description": "Danger area UDON, NONG KHAI (S South Area. 30 NM arc segment sampled from its AIP centre. Remaining boundary/coast legs closed by straight lines — approximate. Verify against current AIP before flight.",
       "points": [
         [
           17.4255,
           103.3225
         ],
         [
-          17.381667,
-          102.801667
+          17.384768,
+          103.324189
+        ],
+        [
+          17.344052,
+          103.322434
+        ],
+        [
+          17.303621,
+          103.31725
+        ],
+        [
+          17.263741,
+          103.308677
+        ],
+        [
+          17.224674,
+          103.296775
+        ],
+        [
+          17.186677,
+          103.281625
         ],
         [
           17.15,
@@ -2874,7 +3638,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 15000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "circle",
@@ -2894,7 +3658,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 6000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -2935,7 +3699,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 15000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -2968,7 +3732,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 30000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -3001,13 +3765,13 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 5000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD72 Area 1. . Verify against current AIP before flight.",
+      "description": "Danger area VTD72 Area 1. Verify against current AIP before flight.",
       "points": [
         [
           14.305661,
@@ -3034,7 +3798,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 5000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -3067,7 +3831,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 15000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -3100,13 +3864,13 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 9000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD74 Area 2. . Verify against current AIP before flight.",
+      "description": "Danger area VTD74 Area 2. Verify against current AIP before flight.",
       "points": [
         [
           9.0,
@@ -3133,13 +3897,13 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 8000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD74 Area 3. . Verify against current AIP before flight.",
+      "description": "Danger area VTD74 Area 3. Verify against current AIP before flight.",
       "points": [
         [
           8.55,
@@ -3166,7 +3930,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 6000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -3195,7 +3959,7 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 6000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -3228,13 +3992,13 @@
       "category": "Danger",
       "class": "D",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 6000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Danger area VTD77. Civil Flight Training Area. Verify against current AIP before flight.",
+      "description": "Danger area VTD77. 30 NM arc segment sampled from its AIP centre. Civil Flight Training Area. Verify against current AIP before flight.",
       "points": [
         [
           16.0,
@@ -3243,6 +4007,74 @@
         [
           15.770833,
           103.408333
+        ],
+        [
+          15.802523,
+          103.378634
+        ],
+        [
+          15.836588,
+          103.351866
+        ],
+        [
+          15.872773,
+          103.328231
+        ],
+        [
+          15.910809,
+          103.30791
+        ],
+        [
+          15.95041,
+          103.291057
+        ],
+        [
+          15.991281,
+          103.2778
+        ],
+        [
+          16.033115,
+          103.268243
+        ],
+        [
+          16.075598,
+          103.262461
+        ],
+        [
+          16.118412,
+          103.260498
+        ],
+        [
+          16.161237,
+          103.262375
+        ],
+        [
+          16.203749,
+          103.268079
+        ],
+        [
+          16.245631,
+          103.277571
+        ],
+        [
+          16.286568,
+          103.290783
+        ],
+        [
+          16.326251,
+          103.307618
+        ],
+        [
+          16.364382,
+          103.327954
+        ],
+        [
+          16.400675,
+          103.351639
+        ],
+        [
+          16.434856,
+          103.378499
         ],
         [
           16.466667,
@@ -3297,7 +4129,7 @@
       "category": "Prohibited",
       "class": "P",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 5000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -3461,7 +4293,7 @@
       "category": "Restricted",
       "class": "R",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 8000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -3552,7 +4384,7 @@
       "category": "Restricted",
       "class": "R",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 5000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -3585,7 +4417,7 @@
       "category": "Restricted",
       "class": "R",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 8000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -3636,13 +4468,13 @@
       "category": "Restricted",
       "class": "R",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 13000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
       "approximate": true,
       "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — parsed",
-      "description": "Restricted area VTR62. RTN Area. Verify against current AIP before flight.",
+      "description": "Restricted area VTR62. Closing leg follows the Thai-Cambodian border, traced from the outer edge of the Cambodia-facing provinces in provinces.geojson and simplified to ~1 km. RTN Area. Verify against current AIP before flight.",
       "points": [
         [
           11.633333,
@@ -3679,6 +4511,258 @@
         [
           14.4,
           104.85
+        ],
+        [
+          14.411757,
+          104.83141
+        ],
+        [
+          14.439869,
+          104.771672
+        ],
+        [
+          14.406848,
+          104.712864
+        ],
+        [
+          14.433978,
+          104.692865
+        ],
+        [
+          14.409638,
+          104.66837
+        ],
+        [
+          14.418966,
+          104.610441
+        ],
+        [
+          14.360391,
+          104.542848
+        ],
+        [
+          14.374007,
+          104.492619
+        ],
+        [
+          14.356928,
+          104.452621
+        ],
+        [
+          14.401086,
+          104.247466
+        ],
+        [
+          14.377987,
+          104.201267
+        ],
+        [
+          14.404212,
+          104.177031
+        ],
+        [
+          14.365998,
+          104.140909
+        ],
+        [
+          14.380441,
+          104.110213
+        ],
+        [
+          14.345069,
+          104.001383
+        ],
+        [
+          14.36729,
+          103.973994
+        ],
+        [
+          14.364577,
+          103.919837
+        ],
+        [
+          14.340418,
+          103.885162
+        ],
+        [
+          14.368039,
+          103.824029
+        ],
+        [
+          14.386487,
+          103.674891
+        ],
+        [
+          14.42956,
+          103.67148
+        ],
+        [
+          14.443977,
+          103.647192
+        ],
+        [
+          14.404342,
+          103.596136
+        ],
+        [
+          14.419069,
+          103.533401
+        ],
+        [
+          14.371579,
+          103.449685
+        ],
+        [
+          14.384834,
+          103.422503
+        ],
+        [
+          14.353466,
+          103.362869
+        ],
+        [
+          14.351063,
+          103.273675
+        ],
+        [
+          14.313236,
+          103.118026
+        ],
+        [
+          14.228771,
+          103.004854
+        ],
+        [
+          14.185492,
+          102.918606
+        ],
+        [
+          14.020618,
+          102.869772
+        ],
+        [
+          13.936076,
+          102.772827
+        ],
+        [
+          13.761797,
+          102.69862
+        ],
+        [
+          13.669709,
+          102.54235
+        ],
+        [
+          13.6486,
+          102.541058
+        ],
+        [
+          13.60545,
+          102.597747
+        ],
+        [
+          13.567157,
+          102.513205
+        ],
+        [
+          13.5646,
+          102.332234
+        ],
+        [
+          13.541009,
+          102.313424
+        ],
+        [
+          13.496361,
+          102.330115
+        ],
+        [
+          13.27516,
+          102.328203
+        ],
+        [
+          13.136615,
+          102.38205
+        ],
+        [
+          12.996081,
+          102.490157
+        ],
+        [
+          12.969468,
+          102.467213
+        ],
+        [
+          12.953629,
+          102.478892
+        ],
+        [
+          12.927532,
+          102.464836
+        ],
+        [
+          12.787515,
+          102.506642
+        ],
+        [
+          12.719638,
+          102.477961
+        ],
+        [
+          12.677108,
+          102.479253
+        ],
+        [
+          12.649772,
+          102.501784
+        ],
+        [
+          12.609826,
+          102.588549
+        ],
+        [
+          12.513087,
+          102.696759
+        ],
+        [
+          12.465907,
+          102.718412
+        ],
+        [
+          12.43609,
+          102.762078
+        ],
+        [
+          12.416349,
+          102.765127
+        ],
+        [
+          12.36121,
+          102.720066
+        ],
+        [
+          12.178483,
+          102.692212
+        ],
+        [
+          12.138743,
+          102.699963
+        ],
+        [
+          12.037354,
+          102.77107
+        ],
+        [
+          11.866047,
+          102.843004
+        ],
+        [
+          11.765536,
+          102.9138
+        ],
+        [
+          11.668695,
+          102.928787
         ]
       ]
     },
@@ -3689,7 +4773,7 @@
       "category": "Restricted",
       "class": "R",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 6000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "circle",
@@ -3709,7 +4793,7 @@
       "category": "Restricted",
       "class": "R",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 15000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "polygon",
@@ -3742,7 +4826,7 @@
       "category": "Restricted",
       "class": "R",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 6000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "circle",
@@ -3766,25 +4850,25 @@
       "shape": "polygon",
       "points": [
         [
-          12.88333,
-          100.33333
+          12.883333,
+          100.333333
         ],
         [
-          12.88333,
-          100.41667
+          12.883333,
+          100.416667
         ],
         [
-          12.58333,
-          100.28333
+          12.583333,
+          100.283333
         ],
         [
-          12.58333,
-          100.19167
+          12.583333,
+          100.191667
         ]
       ],
-      "approximate": true,
-      "source": "AIP ENR 5.1",
-      "description": "RTAF jettison area near Kamphaeng Saen, H24."
+      "approximate": false,
+      "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — vertices verified against DDMMSS source block",
+      "description": "RTAF jettison area near Kamphaeng Saen, H24. Polygon is the four published DDMMSS corners verbatim (125300N/1002000E, 125300N/1002500E, 123500N/1001700E, 123500N/1001130E)."
     },
     {
       "id": "VTR80",
@@ -3811,7 +4895,7 @@
       "category": "Restricted",
       "class": "R",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 6000,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "circle",
@@ -3871,7 +4955,7 @@
       "category": "Restricted",
       "class": "R",
       "lowerFt": 0,
-      "upperFt": 60000,
+      "upperFt": 7500,
       "lowerRef": "GND",
       "upperRef": "AMSL",
       "shape": "circle",

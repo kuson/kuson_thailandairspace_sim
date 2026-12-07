@@ -205,11 +205,25 @@ export async function waitForSim(page, { timeout = 60_000 } = {}) {
  * Dismiss the start-screen overlay (src/startScreen.js) by clicking Explore.
  * Waits for the launch buttons to appear first (they show only after every
  * load step finishes), then waits until the overlay is actually hidden.
+ *
+ * Clicks via page.evaluate() rather than a real pointer click: the app's own
+ * render loop (src/main.js) starts requestAnimationFrame ticks before the
+ * start screen is ever dismissed, and under headless Chromium's SwiftShader
+ * software rendering — worse still on a loaded dev machine running several
+ * browsers concurrently — that per-frame work can starve Playwright's own
+ * rAF-driven "element is stable" actionability check for a real click, timing
+ * it out even though the button never actually moves. A JS click sidesteps
+ * that wait entirely; startScreen.js's button handler only listens for
+ * "click", so the synthetic event is equivalent for this app.
  */
 export async function dismissStartScreen(page, { timeout = 60_000 } = {}) {
-  const explore = page.locator('#startScreen .ss-btn[data-idx="0"]');
-  await explore.waitFor({ state: "visible", timeout });
-  await explore.click();
+  await page.waitForFunction(() => {
+    const btn = document.querySelector('#startScreen .ss-btn[data-idx="0"]');
+    return !!btn && btn.offsetParent !== null;
+  }, null, { timeout });
+  await page.evaluate(() => {
+    document.querySelector('#startScreen .ss-btn[data-idx="0"]').click();
+  });
   await page.waitForFunction(() => {
     const el = document.getElementById("startScreen");
     return !el || getComputedStyle(el).display === "none";

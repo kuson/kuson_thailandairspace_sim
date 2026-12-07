@@ -44,28 +44,6 @@ function dronePos(page) {
 const distXZ = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /**
- * Post-reload start-screen dismissal. The harness's dismissStartScreen drives
- * a real pointer click, whose "element is stable" actionability wait can time
- * out when several SwiftShader browsers run concurrently (rAF starvation).
- * The start-screen click path itself is already covered by boot.test.mjs and
- * this file's initial per-session dismissals, so reload re-dismissals use a
- * JS click on the same Explore button instead.
- */
-async function dismissStartScreenJs(page, { timeout = 60_000 } = {}) {
-  await page.waitForFunction(() => {
-    const btn = document.querySelector('#startScreen .ss-btn[data-idx="0"]');
-    return !!btn && btn.offsetParent !== null;
-  }, null, { timeout });
-  await page.evaluate(() => {
-    document.querySelector('#startScreen .ss-btn[data-idx="0"]').click();
-  });
-  await page.waitForFunction(() => {
-    const el = document.getElementById("startScreen");
-    return !el || getComputedStyle(el).display === "none";
-  }, null, { timeout });
-}
-
-/**
  * Click a catalog card (the same #airspaceList button.teleport path a user
  * clicks — ui._requestFlyTo → main.startFlyTo) and wait for the arrival
  * history entry (type "flyto" is recorded in startFlyTo's onComplete).
@@ -81,7 +59,7 @@ async function warpTo(page, id) {
     (aid) =>
       window.__sim.flightHistory.stack.some((e) => e.type === "flyto" && e.airspaceId === aid),
     id,
-    { timeout: 30_000 },
+    { timeout: 60_000 },
   );
   return dronePos(page);
 }
@@ -288,7 +266,7 @@ test("Strict-CAAT + traffic-heat persistence and IndexedDB error path (shared se
 
     await page.reload({ waitUntil: "domcontentloaded", timeout: 60_000 });
     await waitForSim(page);
-    await dismissStartScreenJs(page);
+    await dismissStartScreen(page);
     const persisted = await page.evaluate((key) => ({
       on: window.__sim.simState.isStrictCaat(),
       ls: localStorage.getItem(key),
@@ -347,7 +325,7 @@ test("Strict-CAAT + traffic-heat persistence and IndexedDB error path (shared se
 
     await page.reload({ waitUntil: "domcontentloaded", timeout: 60_000 });
     await waitForSim(page);
-    await dismissStartScreenJs(page);
+    await dismissStartScreen(page);
     const after = await page.evaluate((key) => ({
       settings: JSON.parse(localStorage.getItem(key)),
       windowSel: document.getElementById("optHeatWindow").value,

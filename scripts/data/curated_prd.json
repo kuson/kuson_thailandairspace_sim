@@ -69,10 +69,10 @@
     "lowerFt": 0,
     "upperFt": 7000,
     "shape": "polygon",
-    "points": [[12.88333, 100.33333], [12.88333, 100.41667], [12.58333, 100.28333], [12.58333, 100.19167]],
-    "approximate": true,
-    "source": "AIP ENR 5.1",
-    "description": "RTAF jettison area near Kamphaeng Saen, H24."
+    "points": [[12.883333, 100.333333], [12.883333, 100.416667], [12.583333, 100.283333], [12.583333, 100.191667]],
+    "approximate": false,
+    "source": "AIP ENR 5.1 (2025-08-07 AIRAC) — vertices verified against DDMMSS source block",
+    "description": "RTAF jettison area near Kamphaeng Saen, H24. Polygon is the four published DDMMSS corners verbatim (125300N/1002000E, 125300N/1002500E, 123500N/1001700E, 123500N/1001130E)."
   },
   {
     "id": "VTR11",

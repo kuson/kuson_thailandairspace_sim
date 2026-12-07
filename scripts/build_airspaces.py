@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build data/airspaces.json from AIP ENR 5.1 + ENR 2.1 airport CTR/TMA tables."""
 import json
+import math
 import re
 from pathlib import Path
 
@@ -8,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ENR51 = ROOT / "scripts" / "data" / "enr51_aip.txt"
 if not ENR51.exists():
     ENR51 = Path("/Users/sintusingha/.cursor/projects/Volumes-ExtremeProApple-dev-2026-kuson-thailandairspace-sim/agent-tools/8e77f254-8420-4613-ad3b-eeb692644ffb.txt")
+PROVINCES = ROOT / "data" / "provinces.geojson"
 OUT = ROOT / "data" / "airspaces.json"
 
 CAT_MAP = {"VTP": "Prohibited", "VTR": "Restricted", "VTD": "Danger"}
@@ -47,6 +49,270 @@ PAREN_COORD_RE = re.compile(
     r"(\d{4,9}(?:\.\d+)?)([EW])(?:TAIRSPACE|TNAVAID|[^\d]|$)",
     re.I,
 )
+
+# An arc leg between two listed vertices. All four AIP phrasings resolve here:
+#   "then clockwise along 45<tok>NM<tok> arc<tok> radius centred on BKK … (…) to"
+#   "then counter clockwise along 45 NM arc radius centred on BKK … (…) to"
+#   "then follow the arc 30 NM counter clockwise from PSL … (…) to"
+#   "then follow the arc 30 NM clockwise from\n\nPUTT … (…) to"
+#   "then follow the arc 10 NM counter clockwise from CHM … (…)"   ← no "to"
+# "arc" is matched without word boundaries on purpose: the HTML dump glues
+# token-IDs on ("arcTAIRSPACE_VERTEX;…"), which kills \barc\b, and the token
+# names themselves ("VAL_RADIUS_ARC") sit inside the same directive anyway.
+# The navaid coordinate lives in parentheses and must be masked out before the
+# vertex scan runs, or the VOR/DME centre lands in the polygon as a vertex.
+ARC_DIRECTIVE_RE = re.compile(
+    r"\bthen\b(?:(?!\bthen\b).){0,400}?arc(?:(?!\bthen\b).){0,400}?"
+    r"\((\d{4,8}(?:\.\d+)?)\s*([NS])(?:[A-Z][A-Z_;0-9]*)?\s*"
+    r"(\d{5,9}(?:\.\d+)?)\s*([EW])(?:[A-Z][A-Z_;0-9]*)?\)(?:\s*to\b)?",
+    re.I | re.S,
+)
+
+# Most blocks put the direction word before the centre ("…30 NM clockwise from
+# PSL … (…) to"), but VTD61 puts it after ("…arc 25 NM from STN … (…) counter
+# clockwise to"), so the tail has to be inspected too.
+ARC_TAIL_CHARS = 48
+DIRECTION_RE = re.compile(r"counter[\s-]*clockwise", re.I)
+
+# Same "real value sits before NM-or-token" trick parse_circle() uses.
+ARC_RADIUS_RE = re.compile(r"(\d+(?:\.\d+)?)(?=\s*(?:NM\b|TAIRSPACE))", re.I)
+
+NM_TO_KM = 1.852
+KM_PER_DEG_LAT = 110.574
+# One sample every 5° of sweep: at the widest arc in the catalog (45 NM) the
+# chord sags ~80 m off the true arc, far below the AIP's own vertex precision.
+ARC_STEP_DEG = 5.0
+# An arc leg is only trusted when both bracketing vertices actually sit on the
+# stated circle. Published endpoints run up to ~7% off nominal (VTD63-2), so the
+# gate is loose — it exists to reject legs whose bracketing vertex belongs to a
+# different area (VTD64's South-Area preamble bleeds a 108 NM "endpoint" in).
+ARC_ENDPOINT_TOLERANCE = 0.20
+# Douglas–Peucker tolerance for the province-derived border traverse.
+BORDER_SIMPLIFY_KM = 1.0
+
+CAMBODIA_FACING_PROVINCES = (
+    "Trat", "Chanthaburi", "Sa Kaeo", "Buri Ram",
+    "Surin", "Si Sa Ket", "Ubon Ratchathani",
+)
+
+
+def km_per_deg_lon(lat):
+    return 111.320 * math.cos(math.radians(lat))
+
+
+def local_km(origin, pt):
+    """(east, north) km of pt relative to origin on a tangent plane at origin."""
+    return (
+        (pt[1] - origin[1]) * km_per_deg_lon((origin[0] + pt[0]) / 2.0),
+        (pt[0] - origin[0]) * KM_PER_DEG_LAT,
+    )
+
+
+def dist_km(a, b):
+    east, north = local_km(a, b)
+    return math.hypot(east, north)
+
+
+def bearing_deg(center, pt):
+    east, north = local_km(center, pt)
+    return math.degrees(math.atan2(east, north)) % 360.0
+
+
+def destination(center, bearing, radius_km):
+    north = radius_km * math.cos(math.radians(bearing))
+    east = radius_km * math.sin(math.radians(bearing))
+    lat = center[0] + north / KM_PER_DEG_LAT
+    lon = center[1] + east / km_per_deg_lon((center[0] + lat) / 2.0)
+    return [round(lat, 6), round(lon, 6)]
+
+
+def sample_arc(center, radius_nm, start_pt, end_pt, ccw):
+    """Interior points of the arc leg from start_pt to end_pt around center.
+
+    Endpoints are omitted — the AIP's own listed vertices stay authoritative.
+    They sit 0–2 NM off the nominal radius, so the sweep is walked at a radius
+    interpolated between the two measured endpoint distances rather than at the
+    nominal one: sampling a perfect `radius_nm` circle leaves the last sample
+    short of the published vertex and spikes the ring back on itself (VTD63-2
+    self-intersected that way). `radius_nm` is kept only to sanity-check the
+    leg; the drawn geometry is anchored on the published vertices.
+    """
+    r0 = dist_km(center, start_pt)
+    r1 = dist_km(center, end_pt)
+    b0 = bearing_deg(center, start_pt)
+    b1 = bearing_deg(center, end_pt)
+    sweep = (b0 - b1) % 360.0 if ccw else (b1 - b0) % 360.0
+    flipped = False
+    if sweep > 180.0:
+        # VTD58 is the one AIP block whose direction word points the long way
+        # round (341.8° instead of 18.2°); the major arc there would cross the
+        # area's own western boundary. Take the minor arc and record it.
+        ccw = not ccw
+        sweep = 360.0 - sweep
+        flipped = True
+    steps = max(3, int(math.ceil(sweep / ARC_STEP_DEG)))
+    pts = []
+    for i in range(1, steps):
+        t = i / steps
+        b = (b0 - sweep * t) % 360.0 if ccw else (b0 + sweep * t) % 360.0
+        pts.append(destination(center, b, r0 + (r1 - r0) * t))
+    return pts, flipped
+
+
+def find_arc_directives(block):
+    """Ordered arc legs in a block: span in the source text + arc geometry."""
+    out = []
+    for m in ARC_DIRECTIVE_RE.finditer(block):
+        body = block[m.start():m.end()]
+        radius = ARC_RADIUS_RE.search(body)
+        lat = parse_coord_value(m.group(1), m.group(2))
+        lon = parse_coord_value(m.group(3), m.group(4))
+        if not radius or not thailand_ok(lat, lon):
+            continue
+        tail = block[m.end():m.end() + ARC_TAIL_CHARS]
+        out.append({
+            "span": (m.start(), m.end()),
+            "radiusNM": float(radius.group(1)),
+            "center": [lat, lon],
+            "ccw": bool(DIRECTION_RE.search(body) or DIRECTION_RE.search(tail)),
+        })
+    return out
+
+
+def rdp_simplify(pts, tolerance_km):
+    """Douglas–Peucker on a [lat, lon] polyline, tolerance in km.
+
+    Projected with one fixed lon scale taken at the polyline's mean latitude —
+    local_km()'s per-point cos(lat) is fine for a single distance but is not an
+    affine map, so over the 600 km border traverse it bends straight lines and
+    the tolerance stops meaning km.
+    """
+    if len(pts) < 3:
+        return list(pts)
+    kx = km_per_deg_lon(sum(p[0] for p in pts) / len(pts))
+    xy = [(p[1] * kx, p[0] * KM_PER_DEG_LAT) for p in pts]
+    keep = [False] * len(pts)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        i, j = stack.pop()
+        if j <= i + 1:
+            continue
+        x1, y1 = xy[i]
+        x2, y2 = xy[j]
+        dx, dy = x2 - x1, y2 - y1
+        span = math.hypot(dx, dy)
+        worst, worst_i = -1.0, -1
+        for k in range(i + 1, j):
+            x0, y0 = xy[k]
+            if span:
+                d = abs(dy * x0 - dx * y0 + x2 * y1 - y2 * x1) / span
+            else:
+                d = math.hypot(x0 - x1, y0 - y1)
+            if d > worst:
+                worst, worst_i = d, k
+        if worst > tolerance_km:
+            keep[worst_i] = True
+            stack.append((i, worst_i))
+            stack.append((worst_i, j))
+    return [p for p, k in zip(pts, keep) if k]
+
+
+_BORDER_CACHE = {}
+
+
+def thai_cambodian_border():
+    """Ordered [lat, lon] polyline of Thailand's south-eastern national outline.
+
+    Derived from data/provinces.geojson — no external data. The province rings
+    are topologically clean (every internal boundary edge appears in exactly
+    two provinces), so an edge carried by only one province is on the national
+    outline. Collecting those edges for the seven Cambodia-facing provinces and
+    chaining them yields one open polyline running from the Rayong/Chanthaburi
+    coast, east along the Gulf shore to Hat Lek, then north-east along the
+    Thai-Cambodian land border to the Laos tripoint.
+    """
+    if "chain" in _BORDER_CACHE:
+        return _BORDER_CACHE["chain"]
+    if not PROVINCES.exists():
+        _BORDER_CACHE["chain"] = []
+        return []
+
+    features = json.loads(PROVINCES.read_text(encoding="utf-8"))["features"]
+
+    def rings(feature):
+        geom = feature["geometry"]
+        if geom["type"] == "Polygon":
+            return geom["coordinates"]
+        return [ring for poly in geom["coordinates"] for ring in poly]
+
+    def vkey(pt):
+        return (round(pt[0], 6), round(pt[1], 6))
+
+    shared = {}
+    for feature in features:
+        for ring in rings(feature):
+            for a, b in zip(ring, ring[1:]):
+                ka, kb = vkey(a), vkey(b)
+                if ka == kb:
+                    continue
+                edge = (ka, kb) if ka < kb else (kb, ka)
+                shared[edge] = shared.get(edge, 0) + 1
+
+    adjacency = {}
+    for feature in features:
+        if feature["properties"].get("name") not in CAMBODIA_FACING_PROVINCES:
+            continue
+        for ring in rings(feature):
+            for a, b in zip(ring, ring[1:]):
+                ka, kb = vkey(a), vkey(b)
+                if ka == kb:
+                    continue
+                edge = (ka, kb) if ka < kb else (kb, ka)
+                if shared.get(edge) != 1:
+                    continue
+                adjacency.setdefault(ka, set()).add(kb)
+                adjacency.setdefault(kb, set()).add(ka)
+
+    def walk(start):
+        path = [start]
+        used = set()
+        cur = start
+        while True:
+            nxt = sorted(n for n in adjacency[cur]
+                         if (min(cur, n), max(cur, n)) not in used)
+            if not nxt:
+                return path
+            n = nxt[0]
+            used.add((min(cur, n), max(cur, n)))
+            path.append(n)
+            cur = n
+
+    # Degree-1 nodes are the two loose ends of the mainland outline; the closed
+    # rings left over are Trat's offshore islands (Ko Chang, Ko Kut).
+    ends = sorted(k for k, v in adjacency.items() if len(v) == 1)
+    chain = []
+    for end in ends:
+        candidate = walk(end)
+        if len(candidate) > len(chain):
+            chain = candidate
+    result = [[lat, lon] for lon, lat in chain]
+    _BORDER_CACHE["chain"] = result
+    return result
+
+
+def border_path_between(start, end):
+    """Interior border vertices from start to end, simplified, ordered."""
+    chain = thai_cambodian_border()
+    if len(chain) < 2:
+        return []
+    i = min(range(len(chain)), key=lambda k: dist_km(chain[k], start))
+    j = min(range(len(chain)), key=lambda k: dist_km(chain[k], end))
+    if i == j:
+        return []
+    segment = chain[i:j + 1] if i < j else chain[j:i + 1][::-1]
+    simplified = rdp_simplify(segment, BORDER_SIMPLIFY_KM)
+    return simplified[1:-1]
 
 
 def parse_coord_value(raw, hemi):
@@ -110,47 +376,186 @@ def parse_coord_value(raw, hemi):
     return round(v, 6)
 
 
-def extract_coord_pairs(text):
-    pts = []
-    seen = set()
-    # ARC first so token-prefixed vertices ("TAIRSPACE_VERTEX;VAL_RADIUS_ARC;1164151305.60N …")
-    # are stripped of the token-ID and consumed before COORD_PAIR_RE can grab
-    # the prefix into the digit run.
-    for regex in (ARC_VERTEX_RE, COORD_PAIR_RE):
+def extract_coord_hits(text):
+    """Vertices in source order, as (start, end, [lat, lon]).
+
+    ARC_VERTEX_RE outranks COORD_PAIR_RE on overlap so token-prefixed vertices
+    ("TAIRSPACE_VERTEX;VAL_RADIUS_ARC;1164151305.60N …") are stripped of the
+    token-ID rather than having the prefix eaten into the digit run — but the
+    two regexes are merged by position, not run one after the other, so a block
+    that mixes both forms keeps its published vertex order.
+    """
+    hits = []
+    for rank, regex in enumerate((ARC_VERTEX_RE, COORD_PAIR_RE)):
         for m in regex.finditer(text):
             lat = parse_coord_value(m.group(1), m.group(2))
             lon = parse_coord_value(m.group(3), m.group(4))
             if not thailand_ok(lat, lon):
                 continue
-            key = (round(lat, 5), round(lon, 5))
-            if key in seen:
-                continue
-            seen.add(key)
-            pts.append([lat, lon])
-    return pts
+            hits.append((m.start(), rank, m.end(), lat, lon))
+    hits.sort()
+
+    out = []
+    seen = set()
+    last_end = -1
+    for start, _rank, end, lat, lon in hits:
+        if start < last_end:
+            continue
+        last_end = end
+        key = (round(lat, 5), round(lon, 5))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append((start, end, [lat, lon]))
+    return out
+
+
+def extract_coord_pairs(text):
+    return [p for _s, _e, p in extract_coord_hits(text)]
 
 
 def parse_vertices(block):
-    pts = extract_coord_pairs(block)
+    """Ordered polygon vertices plus the notes describing how they were built.
+
+    Arc legs ("then clockwise along the 45 NM arc …") and the one border
+    traverse ("then westward along the Thai-Cambodian border …") used to be
+    dropped, leaving a straight chord across the real boundary. Both are now
+    materialised as sampled points.
+    """
+    arcs = find_arc_directives(block)
+    masked = block
+    for arc in arcs:
+        start, end = arc["span"]
+        masked = masked[:start] + ("\x00" * (end - start)) + masked[end:]
+
+    hits = extract_coord_hits(masked)
+    if len(hits) < 2:
+        return None
+
+    notes = []
+
+    def on_circle(arc, pt):
+        nominal = arc["radiusNM"] * NM_TO_KM
+        return abs(dist_km(arc["center"], pt) - nominal) <= nominal * ARC_ENDPOINT_TOLERANCE
+
+    def leg(arc, from_pt, to_pt):
+        if not (on_circle(arc, from_pt) and on_circle(arc, to_pt)):
+            return []
+        samples, flipped = sample_arc(
+            arc["center"], arc["radiusNM"], from_pt, to_pt, arc["ccw"]
+        )
+        notes.append(
+            f"{arc['radiusNM']:g} NM arc segment sampled from its AIP centre"
+            + (" (minor arc — the AIP direction word points the long way round)"
+               if flipped else "")
+            + "."
+        )
+        return samples
+
+    pts = [hits[0][2]]
+    for (_prev_start, prev_end, prev_pt), (start, _end, pt) in zip(hits, hits[1:]):
+        for arc in arcs:
+            a_start, a_end = arc["span"]
+            if prev_end <= a_start and a_end <= start:
+                pts.extend(leg(arc, prev_pt, pt))
+                break
+        pts.append(pt)
+
     if len(pts) > 1 and pts[0] == pts[-1]:
         pts.pop()
-    return pts if len(pts) >= 3 else None
+    if len(pts) < 3:
+        return None
+
+    # A trailing arc ("… then counter clockwise along the 45 NM arc to
+    # <first vertex>") has no vertex after it: extract_coord_hits already
+    # dropped the repeated target as a duplicate. Close the ring on it.
+    last_end = hits[-1][1]
+    for arc in arcs:
+        if arc["span"][0] >= last_end:
+            pts.extend(leg(arc, pts[-1], pts[0]))
+            break
+
+    if re.search(r"Thai[-\s]?Cambodian border", block, re.I):
+        traverse = border_path_between(pts[-1], pts[0])
+        if traverse:
+            pts.extend(traverse)
+            notes.append(
+                "Closing leg follows the Thai-Cambodian border, traced from the "
+                "outer edge of the Cambodia-facing provinces in provinces.geojson "
+                f"and simplified to ~{BORDER_SIMPLIFY_KM:g} km."
+            )
+        else:
+            notes.append("Thai-Cambodian border leg closed by a straight line.")
+
+    if re.search(r"Thai[-\s]?Laotian border|follow the boundary|coast line", block, re.I):
+        notes.append("Remaining boundary/coast legs closed by straight lines — approximate.")
+
+    return pts, notes
+
+
+# The eAIP publishes one "<upper> / <lower>" cell per volume. Every form the
+# 2025-08-07 dump produces is that same cell with internal token-IDs glued in
+# at up to three points:
+#   "FLTAIRSPACE_VOLUME;UOM_DIST_VER_UPPER;124 240TAIRSPACE_VOLUME;VAL_…;124 / GNDTAIRSPACE_VOLUME;VAL_…;124"
+#   "ALT 7 000TAIRSPACE_VOLUME;VAL_…;136 ftTAIRSPACE_VOLUME;UOM_…;136FT / GNDTAIRSPACE_VOLUME;VAL_…;136"
+#   "ALT 6 000 ftFT / GND"                                (7 of 87 arrive clean)
+# Deleting the tokens collapses all three to the clean cell, so one regex
+# covers the lot. The deletion stays local to this parser on purpose — the
+# geometry regexes above deliberately match *through* the same glue.
+VERT_TOKEN_RE = re.compile(r"T(?:AIRSPACE|NAVAID)[A-Z_]*;[A-Z_]+;\d+")
+_LEVEL = r"(?:UNL|GND|SFC|FL\s*\d+|ALT\s*\d[\d\s]*\s*ft\s*[A-Z]*)"
+# Anchored to the whole line: an unanchored search picks prose out of the
+# Remarks column ("Training aircraft at FL200 and above will be authorized…"
+# gave VTD41 a 20 000 ft ceiling against a published UNL).
+VERT_LIMIT_RE = re.compile(rf"^\s*({_LEVEL})\s*/\s*({_LEVEL})\s*$", re.I | re.M)
+# "Unlimited" is drawn at the catalog's ceiling rather than at infinity.
+UNLIMITED_FT = 60000
+
+
+def parse_level(token):
+    """One side of a vertical-limits cell → feet."""
+    token = token.strip()
+    if re.match(r"UNL", token, re.I):
+        return UNLIMITED_FT
+    if re.match(r"(?:GND|SFC)", token, re.I):
+        return 0
+    fl = re.match(r"FL\s*(\d+)", token, re.I)
+    if fl:
+        return int(fl.group(1)) * 100
+    alt = re.match(r"ALT\s*([\d\s]+?)\s*ft", token, re.I)
+    return int(re.sub(r"\s", "", alt.group(1)))
+
+
+def vertical_rows(text):
+    """[(lowerFt, upperFt)] for every vertical-limits cell in `text`, in order."""
+    return [
+        (parse_level(lower), parse_level(upper))
+        for upper, lower in VERT_LIMIT_RE.findall(VERT_TOKEN_RE.sub("", text))
+    ]
 
 
 def parse_upper_lower(block):
-    upper = 60000
-    lower = 0
-    if re.search(r"\bUNL\b", block, re.I):
-        upper = 60000
-    fl = re.search(r"\bFL\s*(\d+)\b", block, re.I)
-    if fl:
-        upper = int(fl.group(1)) * 100
-    alt_u = re.search(r"ALT\s*([\d\s]+)\s*ft", block, re.I)
-    if alt_u:
-        upper = int(re.sub(r"\s", "", alt_u.group(1)))
-    if re.search(r"/\s*GND|GND\s*/", block, re.I):
-        lower = 0
-    return lower, upper
+    """Envelope of every vertical-limits cell in `block`.
+
+    Five areas publish two stacked strata under one designator — VTD50 SONGKHLA
+    is GND–6 000 ft for the RTN and 8 000 ft–UNL for the RTAF. The catalog
+    carries one volume per area, so the strata merge into their envelope: the
+    gap between them is not representable, and erring inward would draw a
+    volume smaller than the published hazard.
+    """
+    rows = vertical_rows(block)
+    if not rows:
+        return 0, UNLIMITED_FT
+    return min(r[0] for r in rows), max(r[1] for r in rows)
+
+
+def vertical_note(block):
+    """Description note naming the strata that were merged, or '' for one row."""
+    rows = vertical_rows(block)
+    if len(rows) < 2:
+        return ""
+    strata = ", ".join(f"{lo}–{up} ft" for lo, up in rows)
+    return f"{len(rows)} published vertical strata ({strata}) merged into one volume."
 
 
 def thailand_ok(lat, lon):
@@ -294,11 +699,24 @@ def restriction_hint(block):
     return ""
 
 
-def make_volume(vol_id, name, cat, lower, upper, shape, restriction, **extra):
-    desc = f"{cat} area {name}."
+def describe(cat, name, restriction, notes=()):
+    """Sentence-join the description parts, skipping the empty ones.
+
+    Call sites used to interpolate `{note} {restriction}.` directly, which left
+    a stray " . " whenever the block had no "Type of restriction" line — and an
+    area with two arc legs repeated the same note verbatim.
+    """
+    parts = [f"{cat} area {name}."]
+    for note in dict.fromkeys(n.strip() for n in notes if n and n.strip()):
+        parts.append(note)
     if restriction:
-        desc += f" {restriction}."
-    desc += " Verify against current AIP before flight."
+        parts.append(f"{restriction.rstrip('.')}.")
+    parts.append("Verify against current AIP before flight.")
+    return " ".join(parts)
+
+
+def make_volume(vol_id, name, cat, lower, upper, shape, restriction, **extra):
+    desc = describe(cat, name, restriction)
     base = {
         "id": vol_id,
         "name": name,
@@ -318,16 +736,32 @@ def make_volume(vol_id, name, cat, lower, upper, shape, restriction, **extra):
     return base
 
 
-def parse_area_block(vol_id, name, cat, block):
-    lower, upper = parse_upper_lower(block)
-    restriction = restriction_hint(block)
+def parse_area_block(vol_id, name, cat, block, body=None, limits=None):
+    """Build one volume. `block` carries the shared metadata (restriction type)
+    that lives in the chunk preamble; `body`, when given, is the slice that
+    holds *this* area's own geometry; `limits` is the slice that holds the
+    vertical-limits cell governing this area (see split_areas).
 
-    circle = parse_circle(block)
+    `block` and `body` differ because split_areas() prepends the preamble to
+    every area — but VTD64's preamble is a complete South-Area definition
+    (vertices and a 30 NM UDN arc), which otherwise bleeds into the unrelated
+    Nakhon Phanom sub-areas that follow it. Geometry is read from `body` first
+    and only falls back to the whole block when the body defines none.
+    """
+    lower, upper = parse_upper_lower(block if limits is None else limits)
+    limit_note = vertical_note(block if limits is None else limits)
+    restriction = restriction_hint(block)
+    if body is None:
+        body = block
+    elif not (parse_circle(body) or parse_vertices(body) or parse_tacan_training_circle(body)):
+        body = block
+
+    circle = parse_circle(body)
     if circle:
         radius, center = circle
-        note = ""
+        notes = [limit_note]
         if re.search(r"semi-circle", block, re.I):
-            note = " Semi-circle approximated as full circle."
+            notes.append("Semi-circle approximated as full circle.")
         return make_volume(
             vol_id,
             name,
@@ -338,14 +772,13 @@ def parse_area_block(vol_id, name, cat, block):
             restriction,
             center=center,
             radiusNM=radius,
-            description=f"{cat} area {name}.{note} {restriction}. Verify against current AIP before flight.",
+            description=describe(cat, name, restriction, notes),
         )
 
-    pts = parse_vertices(block)
-    if pts:
-        note = ""
-        if re.search(r"follow.*arc|coast line", block, re.I):
-            note = " Coast/arc segments omitted — polygon approximate."
+    parsed = parse_vertices(body)
+    if parsed:
+        pts, notes = parsed
+        notes = [limit_note] + notes
         return make_volume(
             vol_id,
             name,
@@ -355,10 +788,10 @@ def parse_area_block(vol_id, name, cat, block):
             "polygon",
             restriction,
             points=pts,
-            description=f"{cat} area {name}.{note} {restriction}. Verify against current AIP before flight.",
+            description=describe(cat, name, restriction, notes),
         )
 
-    tacan = parse_tacan_training_circle(block)
+    tacan = parse_tacan_training_circle(body)
     if tacan:
         radius, center = tacan
         return make_volume(
@@ -371,25 +804,44 @@ def parse_area_block(vol_id, name, cat, block):
             restriction,
             center=center,
             radiusNM=radius,
-            description=f"{cat} area {name}. TACAN arc approximated as circle. {restriction}. Verify against current AIP before flight.",
+            description=describe(cat, name, restriction,
+                                 [limit_note, "TACAN arc approximated as circle."]),
         )
 
     return None
 
 
 def split_areas(chunk, base_id, base_name):
+    """(vol_id, name, block, body, limits) per area. `body` is the area's own
+    text; `block` is that text with the shared preamble prepended for metadata;
+    `limits` is the text holding the vertical-limits cell that governs the area.
+
+    The cell sits *after* the geometry it belongs to, and one cell can govern
+    several areas — VTD72 lists Area 1 and Area 2 and then a single
+    "ALT 5 000 ft / GND". So an area takes its own cell when it declares one and
+    otherwise borrows the next area's; only when no area declares one at all
+    does it fall back to the whole chunk.
+    """
     parts = re.split(r"\bArea\s*(\d+)\b", chunk, flags=re.I)
     if len(parts) <= 1:
-        return [(base_id, base_name, chunk)]
+        return [(base_id, base_name, chunk, chunk, chunk)]
+
+    preamble = parts[0]
+    bodies = [
+        (parts[i], f"Area {parts[i]}" + (parts[i + 1] if i + 1 < len(parts) else ""))
+        for i in range(1, len(parts), 2)
+    ]
 
     out = []
-    preamble = parts[0]
-    for i in range(1, len(parts), 2):
-        area_num = parts[i]
-        area_body = parts[i + 1] if i + 1 < len(parts) else ""
-        vol_id = f"{base_id}-{area_num}"
-        name = f"{base_name} Area {area_num}"
-        out.append((vol_id, name, preamble + f"Area {area_num}" + area_body))
+    for idx, (area_num, body) in enumerate(bodies):
+        limits = next((b for _, b in bodies[idx:] if vertical_rows(b)), chunk)
+        out.append((
+            f"{base_id}-{area_num}",
+            f"{base_name} Area {area_num}",
+            preamble + body,
+            body,
+            limits,
+        ))
     return out
 
 
@@ -410,8 +862,8 @@ def parse_enr51(text):
         cat = CAT_MAP[prefix]
         base_name = parse_name(chunk, prefix, num)
 
-        for vol_id, name, area_block in split_areas(chunk, base_id, base_name):
-            vol = parse_area_block(vol_id, name, cat, area_block)
+        for vol_id, name, area_block, area_body, area_limits in split_areas(chunk, base_id, base_name):
+            vol = parse_area_block(vol_id, name, cat, area_block, area_body, area_limits)
             if vol:
                 items.append(vol)
 
@@ -422,11 +874,17 @@ def parse_enr51(text):
         )
         if south:
             vol_id = f"{base_id}-S"
+            # The South Area's own match stops at the blank line before its
+            # vertical-limits cell, and the chunk carries a second cell for the
+            # unrelated Nakhon Phanom sub-areas — so take the first cell that
+            # follows the South Area geometry, not the chunk's envelope.
+            tail = VERT_LIMIT_RE.search(VERT_TOKEN_RE.sub("", chunk[south.end():]))
             vol = parse_area_block(
                 vol_id,
                 f"{base_name} South Area",
                 cat,
                 south.group(0),
+                limits=tail.group(0) if tail else chunk,
             )
             if vol and not any(x["id"] == vol_id for x in items):
                 items.append(vol)
