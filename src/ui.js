@@ -336,7 +336,7 @@ export class UI {
   _buildSpeedControls() {
     if (!this.speedControls) return;
     this.speedControls.innerHTML = SPEED_PRESETS.map((p) =>
-      `<button type="button" class="speed-btn${p.id === "100x" ? " active" : ""}" data-preset="${p.id}" title="${p.kmh} km/h">${p.label}</button>`
+      `<button type="button" class="speed-btn${p.id === "1x" ? " active" : ""}" data-preset="${p.id}" title="${p.kmh} km/h">${p.label}</button>`
     ).join("");
     this.speedControls.querySelectorAll(".speed-btn").forEach((btn) => {
       btn.addEventListener("click", () => {

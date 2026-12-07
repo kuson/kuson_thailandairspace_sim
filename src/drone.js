@@ -920,13 +920,13 @@ export class Drone {
     // inner model is swapped on setSpeedPreset(). Hidden in 1st-person view.
     this.mesh = new THREE.Group();
     this._currentModel = null;
-    this._buildModelForPreset("100x");
+    this._buildModelForPreset("1x");
 
     this.keys = new Set();
     this.hover = false;
     this.locked = false;
-    this.speedPresetId = "100x";
-    this.cruiseSpeedMs = presetById("100x").kmh * KMH_TO_MS;
+    this.speedPresetId = "1x";   // P0-B1: Mavic by default (was the 100× UFO)
+    this.cruiseSpeedMs = presetById("1x").kmh * KMH_TO_MS;
     this.currentSpeed = 0;
     this.flightLocked = false;
 
@@ -935,9 +935,9 @@ export class Drone {
      * Mode, so this is HOVERCRAFT by default until the user presses M.
      * Dispatch lives in update() below.
      */
-    this.flightMode = resolveMode("100x");
+    this.flightMode = resolveMode("1x");
     /** Smoothed forward airspeed (m/s) for airplane mode. */
-    this.airspeedMs = presetById("100x").kmh * KMH_TO_MS;
+    this.airspeedMs = presetById("1x").kmh * KMH_TO_MS;
     /** Target roll (rad) commanded by A/D in airplane mode. */
     this._targetRoll = 0;
     /** Global pause flag — `P` key / Pause button. Freezes everything except UI. */

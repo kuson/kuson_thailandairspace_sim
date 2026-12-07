@@ -102,7 +102,7 @@ Aircraft also drift in a **wind field** (Realistic mode only); the minimap draws
 | Panel → **Full country tour (~22 min)** | Nationwide rotorcraft-relevant volumes (major airports, royal zones, islands, training areas, rules recap). |
 | **Skip stop** / **End tour** (overlay) | Advance or exit the tour |
 
-At 1× the Mavic cruises ~50 km/h; use the sim-speed buttons (up to 100×, the UFO) to cross the 300 km area faster, with `Shift` boost on top (capped per preset).
+Explore starts as the **1× Mavic 3** on the Chao Phraya at Pak Nam (13.598°N 100.592°E, 120 m AMSL), just outside the VTR1 circle and looking at its wall. At 1× the Mavic cruises ~50 km/h; use the sim-speed buttons (up to 100×, the UFO) to cross the 300 km area faster, with `Shift` boost on top (capped per preset). A Sky Guardian wave switches to the UFO by itself and puts your preset back when you leave the game.
 
 ## Drone systems (Realistic Mode)
 

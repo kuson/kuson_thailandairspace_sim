@@ -209,7 +209,7 @@ test("core interaction checklist", { timeout: 180_000 }, async (t) => {
       }));
 
     const initial = await snapshot();
-    assert.equal(initial.preset, "100x", "boot preset is 100× (main.js setSpeedPreset('100x'))");
+    assert.equal(initial.preset, "1x", "boot preset is 1× Mavic (P0-B1: main.js setSpeedPreset('1x'))");
 
     // Key 2 → Cessna 172. SPEED_PRESETS[1] = { id: 'cessna172', kmh: 226 }.
     await pressKey(page, "2");

@@ -35,7 +35,7 @@ Not a flight planner. Not a real-time avionics product. The data resolution and 
 | Browser support | Desktop only (Chromium, Firefox, Safari with ESM + WebGL2) |
 | Build step | None — `index.html` + ES modules + Three.js from CDN via importmap |
 | Hosting | Local `python3 -m http.server` or any static HTTP server (file:// blocked by browser security) |
-| Startup position | Browser GPS when permitted and inside Thailand bounds; else Bangkok at 200 m AMSL |
+| Startup position | Browser GPS when permitted and inside Thailand bounds; else the Explore spawn (P0-B1, 2026-12-07): the Chao Phraya at Pak Nam, **13.598°N 100.592°E**, 120 m AMSL, heading ≈343° at the VTR1 wall ~1 km ahead (`EXPLORE_SPAWN` in `src/geolocation.js`) |
 
 Out-of-scope for Phase 1: terrain, weather, NOTAMs, real-time tracking, mobile/touch, multi-user, persistence, sub-metre boundary fidelity for arc/coast segments.
 
@@ -95,7 +95,7 @@ Nationwide airport CTR/TMA overlays (including RTAF bases Takhli, Khorat, Kampha
   | `learjet` | Learjet | 850 km/h |
   | `b777` | Boeing 777 | 920 km/h |
   | `100x` | 100× | 10 000 km/h |
-- Default preset on load: **100×** (10 000 km/h).
+- Default preset on load: **1×** Mavic 3 (50 km/h) — P0-B1, 2026-12-07; was 100×. A Sky Guardian wave switches to 100× itself and restores the player's preset on exit.
 - With `Shift`: an additional **3× boost** while held.
 - Sim-speed buttons live in the HUD under **SIM SPEED**; the active preset name and target km/h are echoed in the SPD line.
 - **Camera view modes** (press the same arrow again to return to front view):
@@ -488,7 +488,7 @@ A reviewer should be able to verify Phase 1 by:
 14. Press `Reset` → drone returns to Bangkok center at 200 m AMSL; history cleared.
 15. Window resize → renderer/camera adapts.
 16. Alt+Tab while holding `W`, switch back → drone does **not** keep flying forward.
-17. Click sim-speed presets → SPD line shows preset name and target km/h; **100×** default is visibly fast.
+17. Click sim-speed presets → SPD line shows preset name and target km/h; **1×** is the default since P0-B1 (100× is visibly fast when selected).
 18. HDG slip compass: large cyan N/E/S/W, bottom lubber triangle (no centerline), inertial tape lag; digital degrees update immediately.
 19. Toggle **3D airspace labels** → sprite labels appear at volume centroids; floor/ceiling toggle updates label text.
 20. Toggle **Map underlay** on radar → OSM tiles appear beneath airspace polygons (on by default).
@@ -547,6 +547,7 @@ A reviewer should be able to verify Phase 1 by:
 71. **Night showcase frame budget:** with Night mode active, city-light carpet + ~1200-star dome + moon + gated bloom all rendering together, per-frame cost is ≤ 4 ms over the equivalent Day-mode frame (orchestrator-measured); toggling Night → Day removes all four effects with no residual geometry or program leak.
 72. **§0.4 repros pass:** all repro cases catalogued for T14 (district-label staleness on position jump, daynight select/setMode desync, alert-stack/TARGET-strip overlap, placeLabel/controls-pill overlap) are re-run against B11 HEAD and each shows the fixed behavior with no regression to its surrounding feature.
 73. **Automated e2e coverage (2026-08-28):** headless-browser specs under `test/e2e/` (`node --test test/e2e/*.test.mjs`, zero network — see `test/e2e/README.md`) now automate a subset of this section against the real app: presets/movement/pause/units/map-primary/identify/view + HUD sanity (`core.test.mjs`), catalog warp + undo/redo + express-tour lock/end + Strict-CAAT persistence + Traffic-heat record/error/reload (`features.test.mjs`), clean-boot console (`boot-clean.test.mjs`), teleport-NaN regression (`teleport-nan.test.mjs`) and the `?debug=1` frame logger (`debug-flag.test.mjs`); the remaining criteria stay manual — coverage per row is tracked in `state_TODO.md §2` and journal 2026-08-28 (k).
+74. **P0-B1 Explore spawn + 1× default (2026-12-07):** start screen → Explore lands on the Chao Phraya at Pak Nam (13.598°N 100.592°E) at 120 m AMSL with the VTR1 wall ahead, the HUD preset row shows **1×** active, `window.__sim.drone.speedPresetId === "1x"`, and one tap of `W` reads ≤ 50 km/h on the SPD line; Play → Begin switches the drone to 100× for the wave and Esc → Abort (or End on the debrief) puts the pre-game preset back (browser-verified at 1440×900; e2e `[?]` — Playwright does not resolve on the build Mac).
 
 ---
 

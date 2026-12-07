@@ -15,6 +15,8 @@
 //   alerts      — AlertQueue singleton (optional; wired in B7.T8).
 //   AlertTier   — frozen tier object (optional; wired in B7.T8).
 //   tutorial    — Tutorial instance (optional; wired in B8.T7).
+//   drone       — Drone instance (optional; P0-B1 — a wave flies the 100×
+//                 UFO preset and the player's own preset is restored on exit).
 
 import { ScrambleWave, DIFFICULTY_TIERS } from "./scramble.js";
 import { InterceptWave } from "./intercept.js";
@@ -49,12 +51,15 @@ export class GameMode {
    *   weapons?: object,
    *   aim?: object,
    *   getUi?: Function,
+   *   drone?: object,
    * }} deps
    */
-  constructor({ layer, startFlyTo, getDronePos, atc, ufos, crawlers, typing, alerts, AlertTier, audio, tutorial, weapons, aim, getUi }) {
+  constructor({ layer, startFlyTo, getDronePos, atc, ufos, crawlers, typing, alerts, AlertTier, audio, tutorial, weapons, aim, getUi, drone }) {
     this.layer       = layer;
     this.startFlyTo  = startFlyTo;
     this.getDronePos = getDronePos;
+    this.drone       = drone      ?? null;
+    this._prevPresetId = null;
     this.atc         = atc        ?? null;
     this.ufos        = ufos       ?? null;
     this.crawlers    = crawlers   ?? null;
@@ -177,6 +182,7 @@ export class GameMode {
     // Reset session counters for a fresh run.
     this._waveIndex    = 1;
     this._sessionTotal = 0;
+    this._prevPresetId = this.drone?.speedPresetId ?? null;
     this._showBriefing();
     return true;
   }
@@ -194,6 +200,7 @@ export class GameMode {
     // Reset session state cleanly.
     this._waveIndex    = 1;
     this._sessionTotal = 0;
+    this._restorePreset();
     this.state = "IDLE";
     this._emit("state", "IDLE");
     this._notifyState("IDLE");
@@ -460,6 +467,13 @@ export class GameMode {
     this._hideBriefing();
     this._hideDebrief();
     if (!this._enter("WAVE")) return;
+    // P0-B1: Explore now starts as the 1× Mavic; a wave needs the UFO's
+    // speed to reach contacts hundreds of nm out. Switch here; every IDLE
+    // exit puts the player's own preset back (_restorePreset).
+    if (this.drone && this.drone.speedPresetId !== "100x") {
+      this.drone.setSpeedPreset("100x");
+      this.getUi()?.syncSpeedButtons?.();
+    }
     this._score = new GameScore();
     // Resolve difficulty tier + mode from persistence.
     const stats2   = getGameStats();
@@ -769,6 +783,17 @@ export class GameMode {
     this._hideDebrief();
     this._waveIndex    = 1;
     this._sessionTotal = 0;
+    this._restorePreset();
     this._enter("IDLE");
+  }
+
+  /** P0-B1: put the drone back on the preset it had before start(). */
+  _restorePreset() {
+    const id = this._prevPresetId;
+    this._prevPresetId = null;
+    if (id && this.drone && this.drone.speedPresetId !== id) {
+      this.drone.setSpeedPreset(id);
+      this.getUi()?.syncSpeedButtons?.();
+    }
   }
 }

@@ -319,7 +319,7 @@ const aim    = new AimMode({ camera, drone });
 // B9.T6: Weapons singleton — provider starts as stub; InterceptWave swaps it.
 const weapons  = new Weapons({ scene, camera, audio, getTargets: () => [] });
 const game   = new GameMode({
-  layer, startFlyTo, getDronePos: () => drone.position,
+  layer, startFlyTo, drone, getDronePos: () => drone.position,
   atc, ufos, crawlers, typing, alerts, AlertTier, audio, tutorial,
   weapons, aim,
   getUi: () => window.__sim.ui,
@@ -712,8 +712,8 @@ async function bootstrap() {
   const start = await getStartLocation();
   startScreen.tick("Locating start position…");
   const w = geoToWorld(start.lat, start.lon);
-  drone.teleport(w.x, start.altM ?? 200, w.z, 0, -0.05);
-  drone.setSpeedPreset("100x");
+  drone.teleport(w.x, start.altM ?? 200, w.z, start.yaw ?? 0, -0.05);
+  drone.setSpeedPreset("1x");   // P0-B1: Explore starts as the 1× Mavic, not the 100× UFO
   ui.syncSpeedButtons();
   ui.setRadarMapDefault(true);
   ui.setRadarCenterDefault(true);
