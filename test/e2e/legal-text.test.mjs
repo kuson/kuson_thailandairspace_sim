@@ -34,3 +34,20 @@ test("rules card is dated and sourced; footer names the AIP issue", { timeout: 1
   assert.ok(footer.includes(`AIP data: ${catalog.meta.sourceAIRAC}`), footer);
   assert.ok(footer.includes(DISCLAIMER), footer);
 });
+
+test("footer privacy link opens the notice", { timeout: 180_000 }, async (t) => {
+  const sim = await launchSim();
+  t.after(() => sim.close());
+  const { page } = sim;
+  await waitForSim(page);
+
+  const link = await page.evaluate(() => {
+    const a = document.querySelector('#footer a[href="privacy.html"]');
+    return a && { pointerEvents: getComputedStyle(a).pointerEvents };
+  });
+  assert.deepEqual(link, { pointerEvents: "auto" });   // the footer itself ignores the mouse
+
+  const doc = await sim.browser.newPage();
+  await doc.goto(`${sim.baseURL}/privacy.html`);
+  await doc.waitForFunction(() => document.body.textContent.includes("What leaves your browser"), null, { timeout: 30_000 });
+});

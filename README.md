@@ -247,6 +247,10 @@ kuson_thailandairspace_sim/
 
 Built for a Bangkok-based hobbyist or teenager learning what those colored shapes on aeronautical charts actually mean, and what CAAT drone rules feel like in practice. English UI. Focused on Bangkok and the ~300 km around it; terrain coverage extends nationwide.
 
+## Privacy
+
+No accounts, analytics or cookies, and nothing is sent anywhere unless you turn on a map or traffic service. Details: [PRIVACY.md](PRIVACY.md).
+
 ## Disclaimer
 
 **Educational visualization only. Not for flight planning. Data may be approximate or out of date. Consult CAAT and current AIP Thailand.**
