@@ -5,7 +5,7 @@
 
 schema: kstat/1
 project: kuson_thailandairspace_sim
-updated: 2026-12-08T08:30:00+07:00
+updated: 2026-12-08T13:40:00+07:00
 updated_by: claude-code        # claude-code | cursor | human
 
 status: active                 # active | paused | blocked | shipped | archived | incubating
@@ -15,7 +15,7 @@ one_liner: "Thai Airspace Sim — no-build Three.js app for flying a virtual air
 # progress_pct omitted — open-ended betterment project, no defined end state
 
 next_action:
-  desc: "Review and merge P0 Stream A (branch claude/nervous-clarke-5686a3: licence keys, tier gates, unlock card, pricing page), then the owner actions in ADR-0002 Consequences: generate the Ed25519 keypair and embed LICENCE_PUBKEY_HEX, create the THB/USD checkout products (CHECKOUT in src/tier.js), confirm refund wording and open-source stance, fill the education contact in docs/PRICING.md; also still open: tag data-accuracy-complete and merge betterment11-20260702 + tag betterment11-complete"
+  desc: "Merge P0 Stream A (branch claude/nervous-clarke-5686a3: licence keys, tier gates, unlock card, pricing page; Opus-reviewed, fix-first findings fixed in 7d7f0d9 + 140fc01, unit 124/124, e2e 50/50), then the owner actions in ADR-0002 Consequences: generate the Ed25519 keypair and embed LICENCE_PUBKEY_HEX, create the THB/USD checkout products (CHECKOUT in src/tier.js), confirm refund wording and open-source stance, fill the education contact in docs/PRICING.md; also still open: tag data-accuracy-complete and merge betterment11-20260702 + tag betterment11-complete"
   owner: human                 # human | agent
   since: 2026-12-08
 
@@ -28,7 +28,7 @@ blockers: []                   # empty list when unblocked
 
 recent:                        # newest first, keep last ~5
   - date: 2026-12-08
-    summary: "P0 Stream A on branch claude/nervous-clarke-5686a3 (not merged, not pushed): Ed25519 licence keys (TAS1, offline WebCrypto verify), issuer CLI + runbook, tier state (kuson.licence.v1, ?licence=), six gate points with Full badges, Unlock Full card + footer chip, docs/PRICING.md + README/SPEC §16; unit 115/115, e2e licence suite green"
+    summary: "P0 Stream A on branch claude/nervous-clarke-5686a3 (not merged, not pushed): Ed25519 licence keys (TAS1, offline WebCrypto verify), issuer CLI + runbook, tier state (kuson.licence.v1, ?licence=), six gate points with Full badges, Unlock Full card + footer chip, docs/PRICING.md + README/SPEC §16; Opus review fix-first → fixed (reload persistence, unsupported-browser line, gamepad gate on use); unit 124/124, e2e 50/50"
   - date: 2026-12-07
     summary: "Airspace data-accuracy pass (done 2026-08-28/29) committed to main: 22 geometries and 55 vertical limits corrected, VTR8 verified exact, VTR62 traced along the Cambodian border, AIP arcs sampled, catalog invariant tests added; 49/49 unit+data tests green"
   - date: 2026-08-28
