@@ -51,6 +51,8 @@ Aircraft also drift in a **wind field** (Realistic mode only); the minimap draws
 
 ## Controls
 
+First run only: three coach cards (Fly → Look → Identify) appear once per browser when you first enter Explore — **Next (Enter)** / **Skip (Esc)**. Clear `localStorage` key `kuson.coach.v1` to see them again.
+
 | Input | Action |
 |---|---|
 | Click on the scene | Capture mouse (pointer-lock) |
@@ -71,7 +73,8 @@ Aircraft also drift in a **wind field** (Realistic mode only); the minimap draws
 | `U` | Toggle units (metric ↔ aeronautical kt/ft/NM) |
 | `M` | Toggle map-primary view (orthographic radar fills viewport; 3D scene becomes a small inset) |
 | `+` / `-` | Zoom the radar in/out (alongside mouse scroll) |
-| `T` / `C` | Toggle the info panel / the controls hint (both routed through the View registry) |
+| `T` | Toggle the info panel (routed through the View registry) |
+| `?` / `C` | Open / close the grouped help card (Fly · Look · Instruments · Modes · Tour and Play); `Esc` closes it. It opens for 5 s after the start screen, hides during a tour and under identify cards. The View registry's **Controls hint** checkbox removes the `?` pill entirely |
 | `F` | **Focus mode** — dim every airspace volume except the ones you're inside plus the current fly-to/tour/game target. Session-only; exits on mode change |
 | `` ` `` (backquote) | Debug overlay (renderer stats + frame time) |
 | `Esc` | One step at a time: dismiss confirm card → typing challenge → abort-mission confirm (wave) → close briefing/debrief → end-tour confirm. On a confirm card the buttons say what the keys do: **Continue (Esc)** / **Abort (Enter)** (or **End (Enter)** for a tour) |

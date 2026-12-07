@@ -903,6 +903,39 @@
       width: 22px; height: 22px; line-height: 18px; text-align: center;
       cursor: pointer; font-size: 11px;
     }
+    /* P0-B7: grouped help card — one line per group, label in accent. */
+    #controlsHint .hintGroup { line-height: 1.6; margin: 2px 0; }
+    #controlsHint .hintGroup strong {
+      display: inline-block; min-width: 96px; color: var(--accent);
+      text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px;
+    }
+    #controlsHint .hintFoot { margin-top: 6px; color: var(--muted); font-size: 11px; }
+    /* P0-B7: yields to identify cards (same bottom-center slot). */
+    #controlsHint.identifyUp { display: none; }
+
+    /* P0-B7: first-run coach — three cards once per browser (kuson.coach.v1). */
+    #coachCard {
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: 120px;
+      width: min(460px, calc(100vw - 40px));
+      padding: 14px 18px 12px;
+      background: rgba(20, 32, 48, 0.94);
+      border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+      border-radius: 10px; color: #d8f8ee;
+      font-family: var(--mono); font-size: 13px; line-height: 1.6;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      z-index: 60;
+    }
+    #coachCard[hidden] { display: none; }
+    #coachCard .coach-step {
+      font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 4px;
+    }
+    #coachCard kbd {
+      display: inline-block; padding: 1px 6px; border-radius: 4px;
+      background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18);
+      border-bottom-width: 2px; font-family: var(--mono); font-size: 11px; margin: 0 1px;
+    }
+    #coachCard .gc-btns { margin-top: 10px; }
 
     /* Mobile fallback */
     #mobileNotice {
@@ -1577,29 +1610,26 @@
   <div id="controlsHint">
     <div id="controlsToggle">?</div>
     <div id="controlsHintBody">
-      <strong>Fly the drone:</strong> click the screen to capture the mouse, then —
-      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move ·
-      <kbd>Q</kbd>/<kbd>E</kbd> down/up ·
-      <kbd>Shift</kbd> boost (3× on top of sim speed) ·
-      <kbd>Ctrl</kbd> precision (÷3 for fine positioning, Hovercraft only) ·
-      <kbd>Space</kbd> hover toggle ·
-      <kbd>↓</kbd> down view (toggle back to front) ·
-      <kbd>←</kbd> left view ·
-      <kbd>→</kbd> right view ·
-      <kbd>I</kbd> identify mode ·
-      <kbd>U</kbd> units (metric ↔ aeronautical kt/ft/NM) ·
-      <kbd>M</kbd> map-primary view ·
-      <kbd>+</kbd>/<kbd>-</kbd> map zoom ·
-      <kbd>V</kbd> third-person chase cam (aircraft model swaps with sim-speed preset: Mavic 3 / Cessna / Learjet / 777 / UFO) ·
-      <kbd>P</kbd> pause flight ·
-      <kbd>K</kbd> toggle Easy Mode (Hovercraft) ↔ Realistic ·
-      <kbd>J</kbd> toggle altitude tape · <kbd>H</kbd> toggle horizon ·
-      <kbd>1</kbd>–<kbd>5</kbd> switch aircraft (1 Mavic 3, 2 Cessna 172, 3 Learjet, 4 B777, 5 UFO) ·
-      <strong>Airplane mode</strong> (Cessna / Learjet / 777): <kbd>A</kbd>/<kbd>D</kbd> bank (ailerons), <kbd>W</kbd>/<kbd>S</kbd> throttle (no stop / no reverse below stall+10%), <kbd>Q</kbd>/<kbd>E</kbd> pitch ·
-      speed presets in HUD (1× = 50 km/h … 100× = 10 000 km/h) ·
-      <strong>Airspace tour</strong> in the panel (5 min express or full country — orbits each stop) ·
-      mouse to look. <kbd>Esc</kbd> releases the pointer.
-      Radar: <strong>Center aircraft</strong> on by default, scroll zoom, drag pan when off.
+      <!-- P0-B7: grouped help card. Keep every key here in sync with README "Controls". -->
+      <div class="hintGroup"><strong>Fly</strong>
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Q</kbd>/<kbd>E</kbd> down/up ·
+        <kbd>Shift</kbd> boost · <kbd>Ctrl</kbd> precision · <kbd>Space</kbd> hover · <kbd>P</kbd> pause ·
+        <kbd>R</kbd> return-to-home · <kbd>1</kbd>–<kbd>5</kbd> aircraft (Mavic 3 · Cessna 172 · Learjet · B777 · UFO) ·
+        <kbd>K</kbd> Easy ↔ Realistic</div>
+      <div class="hintGroup"><strong>Look</strong>
+        click the scene to capture the mouse · <kbd>Esc</kbd> releases it ·
+        <kbd>↓</kbd> down view · <kbd>←</kbd>/<kbd>→</kbd> side views · <kbd>V</kbd> chase cam · <kbd>F</kbd> focus mode</div>
+      <div class="hintGroup"><strong>Instruments</strong>
+        <kbd>I</kbd> identify · <kbd>J</kbd> altitude tape · <kbd>H</kbd> horizon · <kbd>U</kbd> units ·
+        <kbd>M</kbd> map-primary · <kbd>+</kbd>/<kbd>-</kbd> map zoom · <kbd>T</kbd> panel ·
+        radar: scroll zooms, drag pans when Center aircraft is off</div>
+      <div class="hintGroup"><strong>Modes</strong>
+        Airplane (Cessna / Learjet / 777): <kbd>A</kbd>/<kbd>D</kbd> bank · <kbd>W</kbd>/<kbd>S</kbd> throttle · <kbd>Q</kbd>/<kbd>E</kbd> pitch ·
+        speed presets in the HUD (1× = 50 km/h … 100× = 10 000 km/h)</div>
+      <div class="hintGroup"><strong>Tour and Play</strong>
+        Express / full tour from the panel · <kbd>Esc</kbd> ends a tour ·
+        Play — Sky Guardian from the panel · <kbd>Enter</kbd> begins a wave · <kbd>Esc</kbd> aborts</div>
+      <div class="hintFoot"><kbd>?</kbd> or <kbd>C</kbd> opens / closes this card · <kbd>Esc</kbd> closes it</div>
     </div>
   </div>
 

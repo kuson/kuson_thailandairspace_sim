@@ -784,11 +784,15 @@ async function bootstrap() {
   ui.getFocusTargetId = _currentTargetId;
 
   // B7.T9: hand off to the start-screen for mode selection.
+  // P0-B7: every hand-off starts the help-card collapse timer; Explore also
+  // offers the first-run coach (tour/game entries get it on their first
+  // return to freestyle — see the appMode.onChange hook below).
   startScreen.ready({
-    onExplore: () => { audio.unlock(); },
-    onTour:    () => { audio.unlock(); ui.startTour("short"); },   // P0-B5: via ui so the panel enters its tour state
-    onPlay:    playGame,
+    onExplore: () => { audio.unlock(); ui.startScreenDismissed(); ui.maybeShowCoach(); },
+    onTour:    () => { audio.unlock(); ui.startScreenDismissed(); ui.startTour("short"); },   // P0-B5: via ui so the panel enters its tour state
+    onPlay:    () => { ui.startScreenDismissed(); playGame(); },
   });
+  if (startScreen.dismissed) ui.startScreenDismissed();   // no overlay (construction failed): don't leave the card open forever
 }
 
 // P6.T3: on touch-only devices (no fine pointer) the sim is unusable —
@@ -976,6 +980,13 @@ function toggleFocus() {
 // an actual change (see appMode.js _transition), so this never runs on a
 // no-op tick.
 appMode.onChange(() => setFocusOn(false));
+
+// P0-B7: the first-run coach shows on the first entry to Explore and gets out
+// of the way the moment a tour or game starts.
+appMode.onChange((_prev, next) => {
+  if (next.mode === "freestyle") ui?.maybeShowCoach?.();
+  else ui?.hideCoach?.();
+});
 
 /**
  * B11.T10 — current fly-to/tour/game target airspace id, or null. Three

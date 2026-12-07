@@ -201,9 +201,16 @@ Nationwide airport CTR/TMA overlays (including RTAF bases Takhli, Khorat, Kampha
 - **View mode badge** (`#viewModeBadge`): prompts to press the same arrow again for front view (down / left / right).
 - **Identify panel** (`#identifyPanel`): bottom-center stacked cards when identify mode hits volumes — each card shows **name**, **radius** (NM or approximate max extent), **base/ceiling** (ft AMSL), and category badge; background tint matches airspace category (CTR/TMA/Class D/P/R/D).
 
-### 3.9 Controls hint (bottom-center)
-- Shows full keyboard cheatsheet for 5 seconds, then auto-collapses to a `?` button.
-- Click to re-expand.
+### 3.9 Help card (bottom-center) — P0-B7, 2026-12-07
+- `#controlsHint` is a grouped key card: **Fly · Look · Instruments · Modes · Tour and Play**, plus a footer naming its own keys.
+- It is open when the start screen hands off (Explore / Tour / Play) and collapses to the `?` pill 5 s later — the timer starts at `ui.startScreenDismissed()`, not at UI construction, so the 5 s no longer burn behind the start screen.
+- `?` or `C` toggles it, the pill click toggles it, `Esc` closes it (without `preventDefault`, so pointer-lock / follow-cam release still happen).
+- Hidden while a tour runs (uiProfiles `learning` profile hides `controlsHint` through the session layer) and while identify cards are up (`#controlsHint.identifyUp`, toggled by `ui.updateIdentifyPanel`).
+- The View registry's **Controls hint** checkbox still decides whether the pill exists at all; `C` no longer toggles that registry entry (it was the only key that persisted a visibility change as a side effect).
+
+#### 3.9.1 First-run coach (P0-B7)
+- Three cards, once per browser: `localStorage` `kuson.coach.v1` = `"1"`, written when the first card shows, so a second load never sees it (private mode: once per session). Copy: **Fly: W A S D move · Q / E down and up** → **Look: click the scene to capture the mouse · Esc releases it** → **Identify: press I inside a volume to read its card**. Buttons **Next (Enter)** / **Skip (Esc)**; the last card's primary reads **Done (Enter)** and has no Skip.
+- Shown on the first entry to Explore: the start screen's Explore pick, or the first `appMode` transition back to `freestyle` after a tour or game (`ui.maybeShowCoach()`); hidden when a tour or game starts (`ui.hideCoach()` on any non-freestyle transition). While the coach is up the help card is collapsed.
 
 ### 3.10 Mobile fallback
 - `matchMedia("(pointer: coarse)") && !matchMedia("(pointer: fine)")` → show "Desktop required" notice.
@@ -555,6 +562,8 @@ A reviewer should be able to verify Phase 1 by:
 77. **P0-B4 Play from the panel (2026-12-07):** in Explore, panel TOUR → **🛸 Play — Sky Guardian** opens the briefing (`game.state === "BRIEFING"`); **Cancel (Esc)** returns to Explore (IDLE, panel visible); clicking Play again opens the briefing again without a reload; the button is disabled while a tour runs (browser-verified at 1440×900; e2e `[?]`).
 78. **P0-B5 tour-ended card + title reset (2026-12-07):** Express tour → **End tour** shows the TOUR ENDED card (Return to Bangkok (Enter) · Explore here (Esc) · Play — Sky Guardian), `window.__sim.tourGuide.running === false` and the panel title is no longer "Airspace Tour · In flight"; **Return to Bangkok** lands at the Reset position; the natural finale (after "Welcome to Explore") shows the same card titled TOUR COMPLETE with Explore here as the primary; Reset during a tour shows no card (browser-verified at 1440×900, finale reached by advancing `tourGuide.index`; e2e `[?]`).
 79. **P0-B6 confirm-card keys match labels (2026-12-07):** during a wave `Esc` opens "ABORT MISSION?" with **Continue (Esc)** / **Abort (Enter)**; `Esc` closes it and the wave timer keeps running; `Enter` aborts to the ABORTED debrief (row 76). During a tour `Esc` opens "END TOUR?" with **Continue (Esc)** / **End (Enter)**; `Enter` ends the tour to the TOUR ENDED card (row 78). Enter is ignored while the typing modal is open (browser-verified at 1440×900; e2e `[?]`).
+80. **P0-B7 first-run coach (2026-12-07):** with `localStorage["kuson.coach.v1"]` absent, start screen → Explore shows `#coachCard` reading "Fly: W A S D move · Q / E down and up" with Skip (Esc) / Next (Enter); `Enter` → "Look: click the scene to capture the mouse · Esc releases it" → `Enter` → "Identify: press I inside a volume to read its card" with Done (Enter) only; `Enter` hides the card and `localStorage["kuson.coach.v1"] === "1"`; a reload → Explore shows no coach. `Esc` on any card hides it. [x] 2026-12-08 browser 1440×900.
+81. **P0-B7 grouped help card (2026-12-07):** after Explore `#controlsHint` is open (no `collapsed` class) with the groups Fly · Look · Instruments · Modes · Tour and Play and collapses ~5 s after the start screen hand-off; `?` opens it, `Esc` closes it, `C` toggles it; during an Express tour `#controlsHint` carries `uiHidden`; with identify cards up it carries `identifyUp` and `getComputedStyle` reports `display: none`; the View panel's Controls hint row shows no key hint. [x] 2026-12-08 browser 1440×900.
 
 ---
 

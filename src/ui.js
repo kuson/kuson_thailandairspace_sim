@@ -55,7 +55,9 @@ const DRONE_RULES_HTML = `
 
 // B11.T2 — View panel: key hints, registry-group display order, and which
 // ids get the ⚠ prefix. See uiPrefs.js UI_ELEMENTS for the registry itself.
-const VIEW_KEY_HINTS = { altTape: "J", attitude: "H", panel: "T", controlsHint: "C", debugOverlay: "`" };
+// P0-B7: `C` (and `?`) now opens/closes the help card itself, not the registry
+// entry, so the View row carries no key hint for controlsHint any more.
+const VIEW_KEY_HINTS = { altTape: "J", attitude: "H", panel: "T", debugOverlay: "`" };
 const VIEW_GROUP_ORDER = ["FLIGHT", "NAV", "INFO", "ALERTS", "HELP"];
 const VIEW_ALERT_IDS = new Set(["alertBanner", "alertChips"]);
 
@@ -282,7 +284,8 @@ export class UI {
     this._initPanelGroups();
     this._bindRadar();
     this._bind();
-    this._scheduleHintCollapse();
+    // P0-B7: the help-card collapse timer starts at startScreenDismissed(),
+    // not here — the 5 s used to burn while the start screen was still up.
     this._initEasyModeIntro();
     this._initHudMode();
     this._initTourEndedCard();
@@ -1257,9 +1260,7 @@ export class UI {
     this.panelToggle.addEventListener("click", () => {
       this.panel.classList.toggle("collapsed");
     });
-    this.controlsToggle.addEventListener("click", () => {
-      this.controlsHint.classList.toggle("collapsed");
-    });
+    this.controlsToggle.addEventListener("click", () => this.toggleHelpCard());
     this.playBtn?.addEventListener("click", () => { this._hideTourEndedCard(); this.onPlay?.(); });
     this.resetBtn.addEventListener("click", () => this._doReset());
     this.undoBtn?.addEventListener("click", () => { if (inputAllowed("historyUndo")) this.onUndo?.(); });
@@ -1310,10 +1311,16 @@ export class UI {
         if (!inputAllowed("viewToggles")) return;
         uiPrefs.toggle("panel");
         e.preventDefault();
-      } else if (k === "c") {
+      } else if (k === "c" || k === "?") {
+        // P0-B7: open/close the grouped help card (the View registry's
+        // "Controls hint" checkbox still decides whether the pill exists).
         if (!inputAllowed("viewToggles")) return;
-        uiPrefs.toggle("controlsHint");
+        this.toggleHelpCard();
         e.preventDefault();
+      } else if (e.key === "Escape") {
+        // P0-B7: Esc closes an open help card. No preventDefault /
+        // stopPropagation — pointer-lock and follow-cam release still fire.
+        this.closeHelpCard();
       } else if (e.key === "`" || e.code === "Backquote") {
         if (!inputAllowed("viewToggles")) return;
         uiPrefs.toggle("debugOverlay");
@@ -1701,6 +1708,8 @@ export class UI {
   updateIdentifyPanel(entries) {
     const panel = this.identifyPanel;
     if (!panel) return;
+    // P0-B7: the help card yields to identify cards (both sit bottom-center).
+    this.controlsHint?.classList.toggle("identifyUp", !!entries?.length);
     if (!entries?.length) {
       panel.classList.remove("visible", "expanded");
       panel.innerHTML = "";
@@ -2449,8 +2458,96 @@ export class UI {
     this._refreshAirspaceList();
   }
 
-  _scheduleHintCollapse() {
-    setTimeout(() => this.controlsHint.classList.add("collapsed"), 5000);
+  /**
+   * P0-B7: called by main.js once the start screen hands off (Explore /
+   * Tour / Play). Starts the 5 s help-card collapse; idempotent.
+   */
+  startScreenDismissed() {
+    if (this._hintCollapseScheduled) return;
+    this._hintCollapseScheduled = true;
+    setTimeout(() => this.controlsHint?.classList.add("collapsed"), 5000);
+  }
+
+  toggleHelpCard() { this.controlsHint?.classList.toggle("collapsed"); }
+  closeHelpCard()  { this.controlsHint?.classList.add("collapsed"); }
+
+  // ── P0-B7: first-run coach ───────────────────────────────────────────
+  // Three cards, once per browser (kuson.coach.v1 = "1", written when the
+  // first card shows so a second load never sees it). Shown on the first
+  // entry to Explore (start-screen Explore, or the first return to
+  // freestyle after a tour/game); hidden when a tour or game starts.
+  static COACH_KEY = "kuson.coach.v1";
+  static COACH_STEPS = [
+    { title: "Fly",      html: "<strong>Fly:</strong> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move · <kbd>Q</kbd> / <kbd>E</kbd> down and up" },
+    { title: "Look",     html: "<strong>Look:</strong> click the scene to capture the mouse · <kbd>Esc</kbd> releases it" },
+    { title: "Identify", html: "<strong>Identify:</strong> press <kbd>I</kbd> inside a volume to read its card" },
+  ];
+
+  /** Show the coach if this browser has not seen it; returns true when shown. */
+  maybeShowCoach() {
+    let seen = true;
+    try { seen = localStorage.getItem(UI.COACH_KEY) === "1"; } catch { /* private mode: show once per session */ seen = this._coachShownThisSession; }
+    if (seen) return false;
+    try { localStorage.setItem(UI.COACH_KEY, "1"); } catch { /* private mode */ }
+    this._coachShownThisSession = true;
+    if (!this._coachEl) this._buildCoach();
+    this._coachStep = 0;
+    this._renderCoachStep();
+    this._coachEl.hidden = false;
+    this.closeHelpCard();   // the coach replaces the 5 s help-card flash on a first run
+    return true;
+  }
+
+  hideCoach() {
+    if (this._coachEl) this._coachEl.hidden = true;
+  }
+
+  _buildCoach() {
+    const el = document.createElement("div");
+    el.id = "coachCard";
+    el.hidden = true;
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", "First-run coach");
+    el.innerHTML = `
+      <div class="coach-step" id="coachStep"></div>
+      <div class="coach-body" id="coachBody"></div>
+      <div class="gc-btns">
+        <button type="button" class="gc-btn-secondary" id="coachSkipBtn">Skip (Esc)</button>
+        <button type="button" class="gc-btn-primary" id="coachNextBtn">Next (Enter)</button>
+      </div>`;
+    document.body.appendChild(el);
+    el.querySelector("#coachNextBtn").addEventListener("click", () => this._coachNext());
+    el.querySelector("#coachSkipBtn").addEventListener("click", () => this.hideCoach());
+    window.addEventListener("keydown", (e) => {
+      if (!this._coachEl || this._coachEl.hidden || e.repeat) return;
+      const tag = (e.target?.tagName || "").toUpperCase();
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation();
+        this._coachNext();
+      } else if (e.key === "Escape") {
+        this.hideCoach();   // falls through: pointer-lock release etc. still happen
+      }
+    });
+    this._coachEl = el;
+  }
+
+  _renderCoachStep() {
+    const steps = UI.COACH_STEPS;
+    const i = this._coachStep;
+    const el = this._coachEl;
+    el.querySelector("#coachStep").textContent = `${steps[i].title} · ${i + 1} / ${steps.length}`;
+    el.querySelector("#coachBody").innerHTML = steps[i].html;
+    const last = i === steps.length - 1;
+    el.querySelector("#coachNextBtn").textContent = last ? "Done (Enter)" : "Next (Enter)";
+    el.querySelector("#coachSkipBtn").hidden = last;
+  }
+
+  _coachNext() {
+    if (this._coachStep >= UI.COACH_STEPS.length - 1) { this.hideCoach(); return; }
+    this._coachStep += 1;
+    this._renderCoachStep();
   }
 
   _initEasyModeIntro() {
