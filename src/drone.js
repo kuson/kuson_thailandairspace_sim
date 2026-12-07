@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { FlightMode, EasyMode, resolveMode } from "./modes.js";
 import { tier, GATED } from "./tier.js";
 import { QuadrotorModel, FixedWingModel } from "./physics.js";
-import { getInputSettings, pollGamepad } from "./input.js";
+import { getInputSettings, pollGamepad, gamepadActive } from "./input.js";
 import { currentWind, DEFAULT_WIND } from "./wind.js";
 import { BatterySystem, ReturnToHome, RadioLink, Geofence } from "./failures.js";
 import { isMilitaryAirspace } from "./airspace.js";
@@ -1348,10 +1348,12 @@ export class Drone {
     // unchanged when no pad is present.
     this._padState = pollGamepad(this._inputSettings);
     // A4: gamepad control is Full. The snapshot is dropped while free; the
-    // first pad seen in a session gets one toast + the unlock card.
+    // first *use* of a pad in a session (a stick, button or trigger, not a
+    // pad merely plugged in) gets one toast + the unlock card.
     if (this._padState && tier.gated(GATED.realistic)) {
+      const used = gamepadActive(this._padState);
       this._padState = null;
-      if (!this._gamepadGateShown) { this._gamepadGateShown = true; this.onGamepadGated?.(); }
+      if (used && !this._gamepadGateShown) { this._gamepadGateShown = true; this.onGamepadGated?.(); }
     }
 
     let realistic = false;

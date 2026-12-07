@@ -80,6 +80,11 @@ function apply(result) {
   if (prev !== tier.current) emit();
 }
 
+/** localStorage, or null where the property itself throws (a sandboxed iframe) or is absent (Node). */
+function defaultStorage() {
+  try { return globalThis.localStorage ?? null; } catch { return null; }
+}
+
 export const tier = {
   /** "free" | "full" | "edu" */
   current: "free",
@@ -103,8 +108,8 @@ export const tier = {
    * Boot: a ?licence= key wins (and is persisted), else the stored key; both
    * are verified afresh. Never throws, even with no storage or location.
    */
-  async load({ storage = globalThis.localStorage, location = globalThis.location, history = globalThis.history } = {}) {
-    tier._storage = storage;
+  async load({ storage, location = globalThis.location, history = globalThis.history } = {}) {
+    tier._storage = storage === undefined ? defaultStorage() : storage;
     const urlKey = takeUrlKey(location, history);
     if (urlKey !== null) {
       const r = await tier.unlock(urlKey);

@@ -125,3 +125,23 @@ describe("tier", () => {
     assert.equal(tier.current, "edu");
   });
 });
+
+// Final review fix: a sandboxed iframe (third-party storage blocked) throws
+// on the localStorage property itself. Every other module guards that read;
+// tier.load() must too, or boot stops at "Checking licence…".
+describe("tier.load() without reachable storage", () => {
+  it("survives a localStorage getter that throws and still unlocks for the session", async () => {
+    tier._reset();
+    tier._verify = verifyStub({ GOOD: FULL });
+    const desc = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, get() { throw new Error("SecurityError: access denied"); } });
+    try {
+      const t = await tier.load({ location: fakeLocation("?licence=GOOD"), history: fakeHistory() });
+      assert.equal(t, "full");
+      assert.equal(tier.current, "full");
+    } finally {
+      if (desc) Object.defineProperty(globalThis, "localStorage", desc); else delete globalThis.localStorage;
+      tier._reset();
+    }
+  });
+});

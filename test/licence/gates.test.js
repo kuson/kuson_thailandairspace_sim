@@ -50,3 +50,25 @@ describe("Sky Guardian gates", () => {
     for (const [k, v] of Object.entries(mod)) assert.equal(typeof v, "function", k);
   });
 });
+
+// Final review fix: the gamepad gate must fire on use, not on connection.
+// A pad left plugged in while the keyboard flies is not a Full feature
+// being used, so it earns neither the toast nor the unlock card.
+import { gamepadActive } from "../../src/input.js";
+
+describe("gamepad gate trigger", () => {
+  const idle = { id: "pad", connected: true, yaw: 0, pitch: 0, roll: 0, throttle: 0, a: false, b: false, x: false, y: false, lb: false, rb: false, lt: 0, rt: 0 };
+
+  it("a connected but untouched pad is not input", () => {
+    assert.equal(gamepadActive(idle), false);
+    assert.equal(gamepadActive({ ...idle, rt: 0.02 }), false, "trigger noise at rest");
+    assert.equal(gamepadActive(null), false);
+  });
+
+  it("a stick off centre, a button down or a trigger pulled is input", () => {
+    assert.equal(gamepadActive({ ...idle, yaw: 0.3 }), true);
+    assert.equal(gamepadActive({ ...idle, throttle: -1 }), true);
+    assert.equal(gamepadActive({ ...idle, a: true }), true);
+    assert.equal(gamepadActive({ ...idle, rt: 0.5 }), true);
+  });
+});

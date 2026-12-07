@@ -141,3 +141,16 @@ export function pollGamepad(settings) {
     rt: buttons[7]?.value ?? 0,
   };
 }
+
+/**
+ * True when a pad snapshot carries real input: a shaped axis off centre, a
+ * button down or a trigger pulled past rest noise. A pad that is merely
+ * connected is not input; the Full gate in drone.js keys off this so a
+ * controller left plugged in never triggers the unlock card by itself.
+ */
+export function gamepadActive(state) {
+  if (!state) return false;
+  if (state.yaw || state.pitch || state.roll || state.throttle) return true;
+  if (state.a || state.b || state.x || state.y || state.lb || state.rb) return true;
+  return (state.lt ?? 0) > 0.05 || (state.rt ?? 0) > 0.05;
+}
