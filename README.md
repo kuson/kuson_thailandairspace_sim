@@ -74,7 +74,7 @@ Aircraft also drift in a **wind field** (Realistic mode only); the minimap draws
 | `T` / `C` | Toggle the info panel / the controls hint (both routed through the View registry) |
 | `F` | **Focus mode** — dim every airspace volume except the ones you're inside plus the current fly-to/tour/game target. Session-only; exits on mode change |
 | `` ` `` (backquote) | Debug overlay (renderer stats + frame time) |
-| `Esc` | One step at a time: dismiss confirm card → typing challenge → abort-mission confirm (wave) → close briefing/debrief → end-tour confirm |
+| `Esc` | One step at a time: dismiss confirm card → typing challenge → abort-mission confirm (wave) → close briefing/debrief → end-tour confirm. On a confirm card the buttons say what the keys do: **Continue (Esc)** / **Abort (Enter)** (or **End (Enter)** for a tour) |
 | HUD 1× / … / 100× | Sim-speed multiplier — and the aircraft-preset row doubles as the `1`–`5` selector |
 
 > **Note on key choices:** the standard drone convention `R` = Return-to-Home is used (the playbook's draft `H` was already the horizon toggle), and `K` toggles Easy↔Realistic (`M` was already map-primary). Both are shown in the in-app help.
