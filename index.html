@@ -777,6 +777,10 @@
     }
     .panel-group-head.expanded::before { transform: rotate(90deg); }
     .panel-group-body.collapsed { display: none; }
+    /* P0-B8: nested groups inside ADVANCED — indented, tighter rhythm. */
+    .panel-group-body > .panel-group { margin-left: 10px; }
+    .panel-group-body > .panel-group .panel-group-head { margin-top: 8px; font-size: 10px; }
+    .panel-group-body > .panel-group:first-child .panel-group-head { margin-top: 2px; }
     /* B11.T4 review fix: the demoted inner View header (kept in the DOM for
        id stability; no JS references it since the group head owns collapse)
        would render a duplicate "VIEW" right under the group head — hide it. */
@@ -1521,10 +1525,26 @@
     </div>
     <div class="panel-body">
       <!-- B11.T4: panel information architecture — move-only restructure into
-           collapsible groups (TOUR/VIEW/WORLD/TRAFFIC/FLIGHT/INFO). Every
+           collapsible groups. P0-B8 order: INFO (open) / TOUR (open) / VIEW /
+           ADVANCED (WORLD, TRAFFIC, FLIGHT nested, collapsed). Every
            control below keeps its existing id + handlers; only the grouping
            wrapper is new. Collapse state persists per group in
            kuson.panel.v1 (src/ui.js _initPanelGroups). -->
+
+      <div class="panel-group" data-group="INFO">
+        <h3 class="panel-group-head" data-panel-group-toggle="INFO">Info</h3>
+        <div class="panel-group-body" data-panel-group-body="INFO">
+          <h3>Legend</h3>
+          <div id="legend"></div>
+          <h3 class="collapsible-head" id="droneRulesToggle">Thailand drone rules</h3>
+          <div id="droneRules" class="collapsible-body collapsed"></div>
+          <h3>Airspaces (click to warp to overview)</h3>
+          <div id="airspaceGroups" class="asgroups"></div>
+          <div id="quickWarpChips"></div>
+          <input type="search" id="airspaceFilter" placeholder="Filter airspaces…" autocomplete="off" />
+          <ul id="airspaceList"></ul>
+        </div>
+      </div>
 
       <div class="panel-group" data-group="TOUR">
         <h3 class="panel-group-head" data-panel-group-toggle="TOUR">Tour</h3>
@@ -1554,6 +1574,11 @@
         </div>
       </div>
 
+      <!-- P0-B8: World / Traffic / Flight are enthusiast settings — nested
+           under one collapsed ADVANCED group (audit §6). -->
+      <div class="panel-group panel-group--advanced" data-group="ADVANCED">
+        <h3 class="panel-group-head" data-panel-group-toggle="ADVANCED">Advanced</h3>
+        <div class="panel-group-body" data-panel-group-body="ADVANCED">
       <div class="panel-group" data-group="WORLD">
         <h3 class="panel-group-head" data-panel-group-toggle="WORLD">World</h3>
         <div class="panel-group-body" data-panel-group-body="WORLD">
@@ -1584,19 +1609,6 @@
           <div id="altLimits" class="collapsible-body collapsed"></div>
         </div>
       </div>
-
-      <div class="panel-group" data-group="INFO">
-        <h3 class="panel-group-head" data-panel-group-toggle="INFO">Info</h3>
-        <div class="panel-group-body" data-panel-group-body="INFO">
-          <h3>Legend</h3>
-          <div id="legend"></div>
-          <h3 class="collapsible-head" id="droneRulesToggle">Thailand drone rules</h3>
-          <div id="droneRules" class="collapsible-body collapsed"></div>
-          <h3>Airspaces (click to warp to overview)</h3>
-          <div id="airspaceGroups" class="asgroups"></div>
-          <div id="quickWarpChips"></div>
-          <input type="search" id="airspaceFilter" placeholder="Filter airspaces…" autocomplete="off" />
-          <ul id="airspaceList"></ul>
         </div>
       </div>
     </div>

@@ -99,11 +99,13 @@ export function setHudSettings(patch) {
 // #panel groups (TOUR/VIEW/WORLD/TRAFFIC/FLIGHT/INFO). Sparse {groupId: bool}
 // object under kuson.panel.v1 — mirrors the get/set-patch shape used by
 // src/groundSettings.js (kuson.grounddetail.v1) and getHudSettings above.
-// Fresh default (no stored key, or a group missing from the stored object):
-// TOUR + WORLD expanded, everything else collapsed.
+// Fresh default (no stored key, or a group missing from the stored object),
+// P0-B8 order: INFO + TOUR expanded; VIEW collapsed; ADVANCED (the nested
+// WORLD / TRAFFIC / FLIGHT) collapsed. A stored kuson.panel.v1 keeps every
+// group the user has clicked; groups it never named take these defaults.
 const PANEL_KEY = "kuson.panel.v1";
-const PANEL_GROUP_DEFAULTS = { TOUR: false, VIEW: true, WORLD: false, TRAFFIC: true, FLIGHT: true, INFO: true };
-// ^ value = collapsed. TOUR/WORLD start expanded (false); rest start collapsed (true).
+const PANEL_GROUP_DEFAULTS = { INFO: false, TOUR: false, VIEW: true, ADVANCED: true, WORLD: true, TRAFFIC: true, FLIGHT: true };
+// ^ value = collapsed. INFO/TOUR start expanded (false); rest start collapsed (true).
 
 export function getPanelGroupSettings() {
   try {
@@ -3438,8 +3440,8 @@ export class UI {
   // ── B11.T4: panel information architecture — group collapse ───────────────
 
   /**
-   * Wire the six #panel group headers (TOUR/VIEW/WORLD/TRAFFIC/FLIGHT/INFO,
-   * static markup in index.html) to collapse/expand their bodies, restoring
+   * Wire the #panel group headers (INFO/TOUR/VIEW/ADVANCED and the nested
+   * WORLD/TRAFFIC/FLIGHT — static markup in index.html) to collapse/expand their bodies, restoring
    * persisted state from kuson.panel.v1 (getPanelGroupSettings, module-level
    * above) and writing back through setPanelGroupSettings on every click.
    * Same apply()/addEventListener idiom as _initHistoryCollapse /
