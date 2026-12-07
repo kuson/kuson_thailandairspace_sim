@@ -1322,9 +1322,11 @@
     /* Button row */
     .gc-btns {
       display: flex;
+      flex-wrap: wrap;          /* P0-B3: the debrief has up to four buttons */
       gap: 10px;
       justify-content: flex-end;
     }
+    .gc-btns button[hidden] { display: none; }
     .gc-btn-primary {
       background: color-mix(in srgb, var(--accent) 14%, transparent);
       border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);

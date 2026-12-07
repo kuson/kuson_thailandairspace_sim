@@ -187,9 +187,18 @@ export class GameMode {
     return true;
   }
 
-  /** Return to IDLE from any non-IDLE state; emits "abort" first. */
+  /**
+   * Return to IDLE from BRIEFING/DEBRIEF; emits "abort" first. From WAVE
+   * (P0-B3, audit §5 "Wave → Abort") the wave is torn down but the game
+   * goes to DEBRIEF instead, so the player gets Retry / Next tier / Back
+   * to Explore rather than a silent drop into Explore with no way back.
+   */
   abort() {
     if (this.state === "IDLE") return;
+    if (this.state === "WAVE" && this._wave) {
+      this._enterDebrief({ aborted: true });
+      return;
+    }
     // Clean up wave if active.
     this._wave?.dispose();
     this._wave = null;
@@ -521,10 +530,29 @@ export class GameMode {
     }
   }
 
-  _enterDebrief() {
-    const summary = this._wave?.summary() ?? { contacts: [], total: 0, identified: 0, lost: 0 };
+  _enterDebrief({ aborted = false } = {}) {
+    let summary = this._wave?.summary() ?? { contacts: [], total: 0, identified: 0, lost: 0 };
+    if (aborted) {
+      // P0-B3: tear the wave down here (abort() used to), keep the "abort"
+      // event for symmetry, and show what was resolved so far — unresolved
+      // contacts read as LOST, nothing is scored or persisted.
+      this._wave?.dispose();
+      this._emit("abort", "WAVE");
+      const contacts = (summary.contacts ?? []).map((c) => (c.lost || c.points > 0) ? c : { ...c, lost: true });
+      summary = { ...summary, contacts, total: 0,
+        identified: contacts.filter((c) => !c.lost).length,
+        lost:       contacts.filter((c) =>  c.lost).length };
+    }
     this._wave = null;
     if (!this._enter("DEBRIEF")) return;
+    this._lastAborted   = aborted;
+    this._lastWaveTotal = summary.total;
+    if (aborted) {
+      const best = getGameStats().bestScore ?? 0;
+      if (this._lastMode === "intercept") this._showDebriefIntercept(summary, best);
+      else this._showDebrief(summary, best);
+      return;
+    }
     // Accumulate session running total.
     this._sessionTotal += summary.total;
 
@@ -557,7 +585,7 @@ export class GameMode {
     if (!this._debriefCard) this._buildDebriefCard();
     // Update title: WAVE {n} — {TIER}.
     const titleEl = this._debriefCard.querySelector("#gameDebriefTitle");
-    if (titleEl) titleEl.textContent = `WAVE ${this._waveIndex} — ${this._lastTierLabel ?? "CADET"}`;
+    if (titleEl) titleEl.textContent = `WAVE ${this._waveIndex} — ${this._lastTierLabel ?? "CADET"}${this._lastAborted ? " — ABORTED" : ""}`;
     this._populateDebrief(summary, bestScore);
     // Sync button labels to match multi-wave UI.
     this._refreshDebriefButtons();
@@ -570,7 +598,7 @@ export class GameMode {
         if (e.key === "Enter") {
           e.preventDefault();
           e.stopImmediatePropagation();
-          this._nextWaveDebrief();
+          this._debriefPrimary();
         // Escape is handled by inputGuard.js's unified ladder (B11.T7),
         // which calls _endDebrief() directly — see src/inputGuard.js.
         }
@@ -614,6 +642,23 @@ export class GameMode {
     const btns = document.createElement("div");
     btns.className = "gc-btns";
 
+    // P0-B3: Retry wave · Next tier (only when earned) · Next wave · Back
+    // to Explore. Labels and visibility are set per show in
+    // _refreshDebriefButtons (abort vs completion, tier earned or not).
+    const retryBtn = document.createElement("button");
+    retryBtn.type = "button";
+    retryBtn.className = "gc-btn-secondary";
+    retryBtn.id = "gameDebriefRetryBtn";
+    retryBtn.textContent = "Retry wave";
+    retryBtn.addEventListener("click", () => this._retryWave());
+
+    const tierBtn = document.createElement("button");
+    tierBtn.type = "button";
+    tierBtn.className = "gc-btn-secondary";
+    tierBtn.id = "gameDebriefTierBtn";
+    tierBtn.textContent = "Next tier";
+    tierBtn.addEventListener("click", () => this._nextTier());
+
     const nextBtn = document.createElement("button");
     nextBtn.type = "button";
     nextBtn.className = "gc-btn-primary";
@@ -625,9 +670,11 @@ export class GameMode {
     endBtn.type = "button";
     endBtn.className = "gc-btn-secondary";
     endBtn.id = "gameDebriefEndBtn";
-    endBtn.textContent = "End (Esc)";
+    endBtn.textContent = "Back to Explore (Esc)";
     endBtn.addEventListener("click", () => this._endDebrief());
 
+    btns.appendChild(retryBtn);
+    btns.appendChild(tierBtn);
     btns.appendChild(nextBtn);
     btns.appendChild(endBtn);
 
@@ -687,7 +734,7 @@ export class GameMode {
   _showDebriefIntercept(summary, bestScore) {
     if (!this._debriefCard) this._buildDebriefCard();
     const titleEl = this._debriefCard.querySelector("#gameDebriefTitle");
-    const outcome = summary.outcome === "WON" ? "WON" : "BASE OVERRUN";
+    const outcome = this._lastAborted ? "ABORTED" : (summary.outcome === "WON" ? "WON" : "BASE OVERRUN");
     if (titleEl) titleEl.textContent = `WAVE ${this._waveIndex} — ${this._lastTierLabel ?? "CADET"} — ${outcome}`;
     this._populateDebriefIntercept(summary, bestScore);
     this._refreshDebriefButtons();
@@ -700,7 +747,7 @@ export class GameMode {
         if (e.key === "Enter") {
           e.preventDefault();
           e.stopImmediatePropagation();
-          this._nextWaveDebrief();
+          this._debriefPrimary();
         // Escape is handled by inputGuard.js's unified ladder (B11.T7),
         // which calls _endDebrief() directly — see src/inputGuard.js.
         }
@@ -770,18 +817,67 @@ export class GameMode {
     footer.appendChild(bestLine);
   }
 
-  /** Refresh button label text (called each time debrief is shown). */
+  /**
+   * Refresh button labels/visibility (called each time debrief is shown).
+   * P0-B3: an aborted wave offers Retry (Enter) and Back to Explore only;
+   * a completed one offers Next wave (Enter), Retry, Back to Explore and —
+   * when a higher tier exists — "Next tier → …". (A4 hooks the tier
+   * button's data-tier for the Full badge.)
+   */
   _refreshDebriefButtons() {
-    const nextBtn = this._debriefCard?.querySelector("#gameDebriefNextBtn");
-    const endBtn  = this._debriefCard?.querySelector("#gameDebriefEndBtn");
-    if (nextBtn) nextBtn.textContent = "Next wave (Enter)";
-    if (endBtn)  endBtn.textContent  = "End (Esc)";
+    const q = (id) => this._debriefCard?.querySelector(id);
+    const nextBtn = q("#gameDebriefNextBtn"), retryBtn = q("#gameDebriefRetryBtn");
+    const tierBtn = q("#gameDebriefTierBtn"), endBtn   = q("#gameDebriefEndBtn");
+    const aborted  = !!this._lastAborted;
+    const nextTier = aborted ? null : this._nextTierAfter(getGameStats().difficulty ?? "cadet");
+    if (nextBtn) { nextBtn.textContent = "Next wave (Enter)"; nextBtn.hidden = aborted; }
+    if (retryBtn) {
+      retryBtn.textContent = aborted ? "Retry wave (Enter)" : "Retry wave";
+      retryBtn.classList.toggle("gc-btn-primary", aborted);
+      retryBtn.classList.toggle("gc-btn-secondary", !aborted);
+    }
+    if (tierBtn) {
+      tierBtn.hidden = !nextTier;
+      if (nextTier) { tierBtn.textContent = `Next tier → ${nextTier.label}`; tierBtn.dataset.tier = nextTier.key; }
+    }
+    if (endBtn) endBtn.textContent = "Back to Explore (Esc)";
+  }
+
+  /** The tier after `key` in DIFFICULTY_TIERS order, or null at the top. */
+  _nextTierAfter(key) {
+    const order = Object.values(DIFFICULTY_TIERS);
+    const i = order.findIndex((t) => t.key === key);
+    return (i >= 0 && i + 1 < order.length) ? order[i + 1] : null;
+  }
+
+  /** Enter on the debrief: Retry after an abort, Next wave after a completion. */
+  _debriefPrimary() {
+    if (this._lastAborted) this._retryWave();
+    else this._nextWaveDebrief();
   }
 
   /** "Next wave" handler: advance wave index and begin the next wave. */
   _nextWaveDebrief() {
     this._hideDebrief();
     this._waveIndex++;
+    this._beginWave();
+  }
+
+  /** P0-B3 "Retry wave": same wave index; a scored wave is not counted twice. */
+  _retryWave() {
+    this._hideDebrief();
+    if (!this._lastAborted) this._sessionTotal -= (this._lastWaveTotal ?? 0);
+    this._beginWave();
+  }
+
+  /** P0-B3 "Next tier": persist the next difficulty and start its wave 1. */
+  _nextTier() {
+    const next = this._nextTierAfter(getGameStats().difficulty ?? "cadet");
+    if (!next) return;
+    this._hideDebrief();
+    setGameStats({ difficulty: next.key });
+    this._waveIndex    = 1;
+    this._sessionTotal = 0;
     this._beginWave();
   }
 
