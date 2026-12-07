@@ -1,0 +1,3 @@
+three@0.170.0, unmodified, from https://registry.npmjs.org/three/-/three-0.170.0.tgz
+integrity sha512-FQK+LEpYc0fBD+J8g6oSEyyNzjp+Q7Ks1C568WWaoMRLW+TkNNWmenWeGgJjV105Gd+p/2ql1ZcjYvNiPZBhuQ==
+Only the files the importmap reaches, plus LICENSE. A new three/addons import needs its files added here.

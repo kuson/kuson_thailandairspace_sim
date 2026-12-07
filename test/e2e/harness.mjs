@@ -8,21 +8,17 @@
 //   await sim.close();
 //
 // The browser gets NO real network: a catch-all abort route blocks every
-// non-localhost request, then three@0.170.0 CDN URLs are fulfilled from a
-// vendored copy of the npm package (test/e2e/.cache/three/). The repo root is
+// non-localhost request (three.js is vendored under vendor/). The repo root is
 // served by a throwaway node:http server on an ephemeral port so concurrent
 // runs never collide.
 
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
-import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const E2E_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(E2E_DIR, "..", "..");
-const VENDOR_DIR = path.join(E2E_DIR, ".cache", "three");
-const THREE_TGZ_URL = "https://registry.npmjs.org/three/-/three-0.170.0.tgz";
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -51,52 +47,6 @@ export async function loadPlaywright() {
   const fallback =
     process.env.PLAYWRIGHT_LIB || "/opt/node22/lib/node_modules/playwright/index.mjs";
   return import(fallback);
-}
-
-/**
- * Ensure test/e2e/.cache/three/ holds the npm three@0.170.0 package, pruned
- * to build/ + examples/jsm/ (all the importmap ever asks for). Idempotent and
- * atomic: work happens in a per-process temp dir that is rename()d into place,
- * so concurrent test runs can race safely — first rename wins, losers reuse it.
- * Returns the vendor dir path.
- */
-export async function ensureThreeVendor() {
-  const marker = path.join(VENDOR_DIR, "build", "three.module.js");
-  if (fs.existsSync(marker)) return VENDOR_DIR;
-
-  const cacheRoot = path.dirname(VENDOR_DIR);
-  const tmpRoot = path.join(
-    cacheRoot,
-    `.tmp-three-${process.pid}-${Math.random().toString(36).slice(2)}`,
-  );
-  fs.mkdirSync(tmpRoot, { recursive: true });
-  try {
-    const tgz = path.join(tmpRoot, "three.tgz");
-    const res = await fetch(THREE_TGZ_URL);
-    if (!res.ok) throw new Error(`three tarball download failed: HTTP ${res.status}`);
-    fs.writeFileSync(tgz, Buffer.from(await res.arrayBuffer()));
-    execFileSync("tar", ["-xzf", tgz, "-C", tmpRoot]); // → tmpRoot/package/
-
-    // Prune: keep only what the importmap can request.
-    const pruned = path.join(tmpRoot, "three");
-    fs.mkdirSync(path.join(pruned, "examples"), { recursive: true });
-    fs.renameSync(path.join(tmpRoot, "package", "build"), path.join(pruned, "build"));
-    fs.renameSync(
-      path.join(tmpRoot, "package", "examples", "jsm"),
-      path.join(pruned, "examples", "jsm"),
-    );
-
-    try {
-      fs.renameSync(pruned, VENDOR_DIR);
-    } catch (e) {
-      // A concurrent run beat us to it — fine, as long as theirs is complete.
-      if (!fs.existsSync(marker)) throw e;
-    }
-  } finally {
-    fs.rmSync(tmpRoot, { recursive: true, force: true });
-  }
-  if (!fs.existsSync(marker)) throw new Error("three vendor cache incomplete after extract");
-  return VENDOR_DIR;
 }
 
 /** Serve the repo root on an ephemeral port. Returns { server, port, baseURL }. */
@@ -128,7 +78,7 @@ function startStaticServer() {
 
 /**
  * Boot the sim in headless Chromium (SwiftShader WebGL) with all external
- * network blocked/stubbed. Navigates to `url` (default: the served
+ * network blocked. Service workers are blocked unless a spec asks for them. Navigates to `url` (default: the served
  * /index.html) and resolves once the DOM is loaded — call waitForSim() for
  * full app readiness.
  *
@@ -136,8 +86,7 @@ function startStaticServer() {
  * consoleErrors collects console.error text plus "pageerror: …" entries as
  * the page produces them. Always await close() (closes browser AND server).
  */
-export async function launchSim({ url } = {}) {
-  const vendorDir = await ensureThreeVendor();
+export async function launchSim({ url, serviceWorkers = "block" } = {}) {
   const { chromium } = await loadPlaywright();
   const { server, baseURL } = await startStaticServer();
 
@@ -145,7 +94,7 @@ export async function launchSim({ url } = {}) {
     headless: true,
     args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox"],
   });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, serviceWorkers });
 
   const consoleErrors = [];
   page.on("console", (m) => {
@@ -153,18 +102,7 @@ export async function launchSim({ url } = {}) {
   });
   page.on("pageerror", (e) => consoleErrors.push("pageerror: " + String(e)));
 
-  // Route order matters: Playwright tries LATER-registered routes first, so
-  // the catch-all abort goes in FIRST and the specific fulfills after it.
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (r) => r.abort());
-  await page.route(/^https:\/\/unpkg\.com\/three@0\.170\.0\//, (route) => {
-    const rel = route.request().url().match(/three@0\.170\.0\/([^?]+)/)?.[1] ?? "";
-    const file = path.normalize(path.join(vendorDir, rel));
-    if (file.startsWith(vendorDir + path.sep) && fs.existsSync(file)) {
-      route.fulfill({ body: fs.readFileSync(file), contentType: "text/javascript" });
-    } else {
-      route.abort();
-    }
-  });
 
   await page.goto(url ?? `${baseURL}/index.html`, {
     waitUntil: "domcontentloaded",

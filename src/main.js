@@ -6,6 +6,7 @@ import { UI } from "./ui.js";
 import { loadTerrain, elevationAt } from "./terrain.js";
 import { DynamicGround } from "./ground.js";
 import { mountBasemapField } from "./basemapField.js";
+import { enableOffline } from "./offline.js";
 import { FlyToController } from "./flyto.js";
 import { FlightHistory, HISTORY_EVENT_TYPES } from "./flightHistory.js";
 import { EasyMode, FlightMode } from "./modes.js";
@@ -806,7 +807,7 @@ function startSim() {
   // replaces it.  The div stays in the DOM as a no-op fallback.
   const _loadingEl = document.getElementById("loading");
   if (_loadingEl) _loadingEl.style.display = "none";
-  bootstrap().catch((err) => {
+  bootstrap().then(enableOffline).catch((err) => {
     console.error(err);
     startScreen.fail("Failed to load: " + err.message);
   });

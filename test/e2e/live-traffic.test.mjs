@@ -17,7 +17,7 @@ test("simulated traffic stays local and its flight card does not hang", { timeou
   const external = [];
   page.on("request", (r) => {
     const url = r.url();
-    if (/^https?:/.test(url) && !url.startsWith(sim.baseURL) && !url.includes("unpkg.com/three@")) external.push(url);
+    if (/^https?:/.test(url) && !url.startsWith(sim.baseURL)) external.push(url);
   });
 
   await waitForSim(page);

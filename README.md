@@ -22,7 +22,9 @@ npx serve .
 # Option C — VS Code: install "Live Server" extension, right-click index.html → "Open with Live Server"
 ```
 
-That's it. No npm, no bundler, no Three.js install — it's all pulled from a CDN via an `<script type="importmap">` block.
+That's it. No npm, no bundler, no Three.js install: `three@0.170.0` is vendored in `vendor/three/` (MIT, see its `LICENSE`), and the app loads nothing from other hosts unless you add a map or traffic service.
+
+**Offline:** after one visit over `localhost` or https the browser keeps a copy of the app (`sw.js`), so it opens with no network. The copy is only used when the network fails. To remove it, use DevTools → Application → Storage → Clear site data.
 
 ## Testing
 
@@ -34,7 +36,7 @@ node --test test/data/*.test.js          # data/airspaces.json vs data/airspaces
 node --test test/e2e/*.test.mjs          # headless-browser smoke — boots the real app in Chromium
 ```
 
-The e2e specs drive the actual app in headless Chromium (SwiftShader WebGL) via the Playwright **library** — if `playwright` isn't on your module path, point `PLAYWRIGHT_LIB` at its `index.mjs`. They need **no network** beyond one initial download of the pinned `three@0.170.0` tarball from registry.npmjs.org into the gitignored `test/e2e/.cache/` vendor cache; after that every page request is served locally, stubbed, or aborted. Details in `test/e2e/README.md`.
+The e2e specs drive the actual app in headless Chromium (SwiftShader WebGL) via the Playwright **library** — if `playwright` isn't on your module path, point `PLAYWRIGHT_LIB` at its `index.mjs`. They need **no network**: every page request is served from the repository or aborted. Details in `test/e2e/README.md`.
 
 ## Flight modes
 
