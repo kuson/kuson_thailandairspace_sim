@@ -8,7 +8,8 @@ import { getGroundDetailSettings } from "./groundSettings.js";
 import { getDayNightSettings } from "./daynight.js";
 import { elevationAt, isLoaded as terrainLoaded } from "./terrain.js";
 import { SPEED_PRESETS } from "./drone.js";
-import { getLiveFlightsSettings } from "./flightSources.js";
+import { getLiveFlightsSettings, isCommunitySource, customFeedUrl } from "./flightSources.js";
+import { isolateTyping } from "./textField.js";
 import { getPathHeatmapSettings } from "./pathHeatmap/settings.js";
 import { airlineLogo, chipColor, etaFor, fmtEta, enrichRoute, aircraftPhoto, altColor } from "./flightEnrich.js";
 import { FlightMode, EasyMode } from "./modes.js";
@@ -42,16 +43,28 @@ const CAT_DESCR = {
   Danger: "Danger (D) — activities hazardous to aircraft may exist (often military training).",
 };
 
+// Drone-rules card. Every line names its source; re-check all of them before
+// moving the date. Last checked 2026-12-08 (CAAT Notice No. 16 in force).
+const RULES_AS_OF = "8 December 2026";
+const SRC_CAAT_FLY = "https://www.caat.or.th/wp-content/uploads/2025/09/Flying-a-drone-in-Thailand-ENG.pdf";
+const SRC_TAT = "https://www.tatnews.org/2026/06/flying-a-drone-in-thailand-updated-guide-for-tourists/";
+const SRC_NATION = "https://www.nationthailand.com/news/general/40066155";
+
 const DRONE_RULES_HTML = `
-  <p><strong>Thailand drone rules — the short version:</strong></p>
+  <p><strong>Thailand drone rules — the short version</strong><br><span style="opacity:0.7">Rules as of ${RULES_AS_OF}</span></p>
   <ul>
-    <li>Register every drone &gt;250 g with <strong>CAAT</strong> and NBTC before flying.</li>
-    <li>Recreational ceiling is <strong>90 m AGL (≈295 ft)</strong>.</li>
-    <li>Stay <strong>≥9 km</strong> away from any airport (and out of CTR/TMA entirely).</li>
-    <li>Daylight, VLOS, no flying over crowds or government buildings.</li>
-    <li>Heavy fines/jail for violations — and yes, the AIP rules above still apply.</li>
+    <li><!-- ${SRC_TAT} -->Register before flying: <strong>every drone with NBTC</strong>, and drone and pilot with <strong>CAAT</strong> if it has a camera or weighs over 2 kg. Over 25 kg also needs the Transport Minister's written approval.</li>
+    <li><!-- ${SRC_CAAT_FLY} -->Hold third-party insurance of at least <strong>฿1,000,000</strong>.</li>
+    <li><!-- ${SRC_TAT} -->For <strong>each flight</strong>, file area, date, time and purpose on the UAS Portal at least 3 days ahead, and tell the police Anti-Drone Centre before the approved flight.</li>
+    <li><!-- ${SRC_TAT} -->No flying in listed border districts of Ubon Ratchathani, Si Sa Ket, Surin, Buri Ram, Sa Kaeo, Chanthaburi and Trat (CAAT Notice No. 16).</li>
+    <li><!-- ${SRC_CAAT_FLY} -->No higher than <strong>90 m (300 ft) above ground</strong>.</li>
+    <li><!-- ${SRC_CAAT_FLY} -->Not within <strong>9 km of an aerodrome</strong> without approval.</li>
+    <li><!-- ${SRC_TAT} -->Daylight and clear weather only, drone in your own sight (no FPV-only flying).</li>
+    <li><!-- ${SRC_TAT} -->Not over towns or crowds, or near government buildings, hospitals, military or restricted areas, without permission.</li>
+    <li><!-- ${SRC_NATION} -->Commercial, filming, survey and other <strong>Specific category</strong> flying (from 17 May 2026) needs CAAT-certified training, a risk assessment and CAAT approval. New permits last 5 years.</li>
+    <li><!-- ${SRC_TAT} -->Breaking the CAAT notice: up to 1 year in prison, a ฿40,000 fine, or both.</li>
   </ul>
-  <p style="opacity:0.7;font-size:11px">Always confirm against current CAAT guidance.</p>`;
+  <p style="opacity:0.8;font-size:11px">Check before you fly: <a href="https://uasportal.caat.or.th" target="_blank" rel="noopener">uasportal.caat.or.th</a>. A summary for learning, not legal advice.</p>`;
 
 // B11.T2 — View panel: key hints, registry-group display order, and which
 // ids get the ⚠ prefix. See uiPrefs.js UI_ELEMENTS for the registry itself.
@@ -594,17 +607,24 @@ export class UI {
       <label class="opt"><input type="checkbox" id="optInteriorFade" /> Interior fade</label>
       <label class="opt"><input type="checkbox" id="optDeclutter" /> Declutter</label>
       <label class="opt"><input type="checkbox" id="optEnhancedGfx" /> Enhanced graphics</label>
-      <label class="opt"><input type="checkbox" id="optLiveFlights" /> Show me live flights</label>
+      <label class="opt"><input type="checkbox" id="optLiveFlights" /> Show air traffic</label>
       <label class="opt">
         Flight source
         <select id="optFlightSource" class="opt-select">
+          <option value="mock">Simulated (offline)</option>
+          <option value="custom">My receiver (aircraft.json)</option>
           <option value="airplaneslive">airplanes.live (community)</option>
           <option value="adsbfi">adsb.fi (community)</option>
-          <option value="mock">Mock / replay (offline)</option>
-          <option value="adsblol">adsb.lol (needs proxy)</option>
+          <option value="adsblol">adsb.lol (community, needs proxy)</option>
           <option value="opensky-proxy">OpenSky (needs proxy)</option>
         </select>
       </label>
+      <label class="opt" id="feedUrlRow">
+        Receiver URL
+        <input type="url" id="optFeedUrl" spellcheck="false" placeholder="http://…/data/aircraft.json" />
+      </label>
+      <label class="opt"><input type="checkbox" id="optFlightExtras" /> Photos, logos, routes (third-party)</label>
+      <div id="communityNotice" class="opt" style="font-size:11px;color:#ffb454">Community feed — non-commercial terms; you are responsible for your use</div>
       <label class="opt">
         Update interval
         <select id="optFlightInterval" class="opt-select">
@@ -615,7 +635,7 @@ export class UI {
           <option value="60000">60 s</option>
         </select>
       </label>
-      <div id="liveFlightsStatus" class="opt" style="opacity:.75;font-size:11px">Live flights: off</div>
+      <div id="liveFlightsStatus" class="opt" style="opacity:.75;font-size:11px">Air traffic: off</div>
       <div id="trafficHeatBlock">
         <div class="opt" style="margin-top:6px;font-size:11px;opacity:.6;text-transform:uppercase;letter-spacing:.06em">Traffic heat</div>
         <label class="opt"><input type="checkbox" id="optHeatRecord" /> Record traffic heat</label>
@@ -727,7 +747,27 @@ export class UI {
     if (liveSrc) liveSrc.value = lf.source;
     if (liveIvl) liveIvl.value = String(lf.intervalMs);
     liveChk?.addEventListener("change", () => this.onLiveFlightsToggle?.(liveChk.checked));
-    liveSrc?.addEventListener("change", () => this.onFlightSourceChange?.(liveSrc.value));
+    const feedUrl = el.querySelector("#optFeedUrl");
+    const extras = el.querySelector("#optFlightExtras");
+    if (feedUrl) feedUrl.value = lf.customUrl;
+    if (extras) extras.checked = lf.enrich;
+    const syncFeedRows = () => {
+      el.querySelector("#feedUrlRow").style.display = liveSrc.value === "custom" ? "" : "none";
+      el.querySelector("#communityNotice").style.display =
+        isCommunitySource(liveSrc.value) || extras.checked ? "" : "none";
+    };
+    syncFeedRows();
+    liveSrc?.addEventListener("change", () => { syncFeedRows(); this.onFlightSourceChange?.(liveSrc.value); });
+    extras?.addEventListener("change", () => { syncFeedRows(); this.onFlightExtrasChange?.(extras.checked); });
+    isolateTyping(feedUrl);
+    feedUrl?.addEventListener("change", () => {
+      const value = feedUrl.value.trim();
+      if (value && !customFeedUrl(value)) {
+        el.querySelector("#liveFlightsStatus").textContent = "Receiver URL must start with http:// or https://";
+        return;
+      }
+      this.onFlightUrlChange?.(value);
+    });
     liveIvl?.addEventListener("change", () => this.onFlightIntervalChange?.(Number(liveIvl.value)));
 
     const heat = getPathHeatmapSettings();
@@ -872,16 +912,19 @@ export class UI {
   setLiveFlightsStatus(status) {
     const el = document.getElementById("liveFlightsStatus");
     if (!el) return;
-    const { state, count, lastUpdated } = status || {};
+    const { state, count, lastUpdated, sourceId } = status || {};
+    const name = sourceId === "mock" ? "Simulated traffic" : "Live flights";
     let txt;
     switch (state) {
-      case "loading": txt = "Live flights: updating…"; break;
+      case "loading": txt = `${name}: updating…`; break;
       case "ok":
-        txt = `Live flights: ${count} aircraft · updated ${lastUpdated ? new Date(lastUpdated).toLocaleTimeString() : ""}`;
+        txt = `${name}: ${count} aircraft · updated ${lastUpdated ? new Date(lastUpdated).toLocaleTimeString() : ""}`;
         break;
-      case "empty": txt = "Live flights: no aircraft in range"; break;
-      case "error": txt = "Live flights: source unreachable"; break;
-      default: txt = "Live flights: off";
+      case "empty": txt = `${name}: no aircraft in range`; break;
+      case "error":
+        txt = sourceId === "custom" ? "Receiver unreachable — check the URL and CORS" : `${name}: source unreachable`;
+        break;
+      default: txt = "Air traffic: off";
     }
     el.textContent = txt;
   }
@@ -947,7 +990,7 @@ export class UI {
       const sub = [a.name || "", route, eta ? `· ${eta.minsRemaining}m` : ""].filter(Boolean).join(" ");
       return `<li class="${lf.selectedId === f.id ? "sel" : ""}" data-icao="${f.id}">${this._lfBadge(a, cs)}<span class="lf-main"><span class="lf-cs">${cs}</span><br><span class="lf-sub">${sub || "…"}</span></span><button class="lf-view" data-icao="${f.id}">View</button></li>`;
     }).join("");
-    listEl.innerHTML = rows || `<li class="empty-list">No live flights — enable in Display options.</li>`;
+    listEl.innerHTML = rows || `<li class="empty-list">No air traffic — enable in Display options.</li>`;
     listEl.querySelectorAll("li[data-icao]").forEach((li) =>
       li.addEventListener("click", () => this._selectFlight(li.dataset.icao)));
     listEl.querySelectorAll("button.lf-view").forEach((b) =>
@@ -986,8 +1029,15 @@ export class UI {
       `<div class="lf-btns"><button data-act="follow">▶ Follow</button><button data-act="clear">✕ Clear</button></div>`;
     card.querySelector('[data-act="follow"]')?.addEventListener("click", () => this.onFollowFlight?.(icao));
     card.querySelector('[data-act="clear"]')?.addEventListener("click", () => { this.onSelectFlight?.(null); card.className = ""; card.innerHTML = ""; });
-    if (!f.route) enrichRoute(f.callsign).then((r) => { f.route = r; if (lf.selectedId === icao) this._renderFlightCard(icao); });
-    aircraftPhoto(f.id).then((ph) => { const el = document.getElementById("lfPhoto"); if (ph?.thumb && el && lf.selectedId === icao) el.innerHTML = `<img class="lf-photo" src="${ph.thumb}" alt="">`; });
+    // Re-render only when a route arrives: an empty answer would render forever.
+    if (!f.route) enrichRoute(f.callsign).then((r) => { if (!r) return; f.route = r; if (lf.selectedId === icao) this._renderFlightCard(icao); });
+    aircraftPhoto(f.id).then((ph) => {
+      const el = document.getElementById("lfPhoto");
+      if (!ph?.thumb || !el || lf.selectedId !== icao) return;
+      const by = ph.by || "photographer";
+      const credit = ph.link ? `<a href="${ph.link}" target="_blank" rel="noopener">${by}</a>` : by;
+      el.innerHTML = `<img class="lf-photo" src="${ph.thumb}" alt=""><div class="lf-credit">© ${credit} / planespotters.net</div>`;
+    });
   }
 
   /**
@@ -2466,6 +2516,9 @@ export class UI {
       + branches.map(([name, col, desc]) => rowHtml(col, name, desc)).join("");
 
     document.getElementById("droneRules").innerHTML = DRONE_RULES_HTML;
+    // Footer: name the AIP issue the loaded catalog was built from.
+    const aip = document.getElementById("aipSource");
+    if (aip && this.layer?.meta?.sourceAIRAC) aip.textContent = `AIP data: ${this.layer.meta.sourceAIRAC}.`;
     const rulesToggle = document.getElementById("droneRulesToggle");
     const rulesBody = document.getElementById("droneRules");
     if (rulesToggle && rulesBody) {
@@ -2843,7 +2896,7 @@ export class UI {
     for (let ty = centerTy - tileRadius; ty <= centerTy + tileRadius; ty++) {
       for (let tx = centerTx - tileRadius; tx <= centerTx + tileRadius; tx++) {
         const img = this._minimapTiles.getTile(tx, ty);
-        if (!img || !img.complete || !img.naturalWidth) continue;
+        if (!img) continue;   // the cache holds only drawable tiles
         const lonW = tileXToLon(tx, z);
         const lonE = tileXToLon(tx + 1, z);
         const latN = tileYToLat(ty, z);

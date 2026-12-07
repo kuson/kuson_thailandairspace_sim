@@ -20,7 +20,7 @@ superseded_by: []
 
 ## 1. Purpose
 
-A single-page, zero-build, browser-only 3D simulator that teaches a Thailand-based hobbyist or teenager what the colored shapes on Thai aeronautical charts actually mean. Users fly a 6-DoF drone through transparent extruded airspace volumes laid over an OSM ground map.
+A single-page, zero-build, browser-only 3D simulator that teaches a Thailand-based hobbyist or teenager what the colored shapes on Thai aeronautical charts actually mean. Users fly a 6-DoF drone through transparent extruded airspace volumes laid over a ground map.
 
 Not a flight planner. Not a real-time avionics product. The data resolution and the flat-Earth model are explicitly chosen for clarity, not legal compliance.
 
@@ -33,7 +33,7 @@ Not a flight planner. Not a real-time avionics product. The data resolution and 
 | Geographic scope | **Catalog:** 144 airspaces nationwide (airports, TMAs, full ENR 5.1 P/R/D set). **Projection:** equirectangular tangent plane anchored at Bangkok (13.7563°N, 100.5018°E), scaled by `cos(13.7563°)` — accurate to <1% within ~300 km of origin; usable farther with increasing drift |
 | Elevation | **SRTM/Mapzen Terrarium-baked terrain grid** (~30 arc-sec, `data/terrain.bin`); **AGL and AMSL are distinct** — HUD shows both. Flat-Y=0 fallback only until the binary loads. (Legacy "flat ground" assumption from pre-Betterment Phase 1 is retired.) |
 | Browser support | Desktop only (Chromium, Firefox, Safari with ESM + WebGL2) |
-| Build step | None — `index.html` + ES modules + Three.js from CDN via importmap |
+| Build step | None — `index.html` + ES modules + vendored Three.js via importmap |
 | Hosting | Local `python3 -m http.server` or any static HTTP server (file:// blocked by browser security) |
 | Startup position | Browser GPS when permitted and inside Thailand bounds; else Bangkok at 200 m AMSL |
 
@@ -44,10 +44,10 @@ Out-of-scope for Phase 1: terrain, weather, NOTAMs, real-time tracking, mobile/t
 ## 3. Functional requirements
 
 ### 3.1 Scene
-- 3D scene rendered with **Three.js r0.170.0** via CDN importmap.
+- 3D scene rendered with **Three.js r0.170.0**, vendored in `vendor/three/` and resolved by the importmap.
 - Sky: **`three.js` `Sky` shader** (Rayleigh/Mie scattering) — see `src/sky.js`. Drives a sun disc sprite + a `DirectionalLight`; fog far-plane is altitude-lerped. **Betterment-2 (§10.4) raises the "fade-to-space" floor** so the blue dome stays vivid up to ~60 km AMSL; only above ~100 km does it darken. (Pre-betterment flat `0x89b4dc` background is retired.) **Betterment-3 (§11.1)** retunes the dome bluer (`turbidity 6→3`, `rayleigh 3→4`) and the fog tint `0xc8d4dc → 0xa6cdee`.
 - Fog: altitude-driven `THREE.Fog`; near/far interpolated by `lerp(altM, 0..15_000)` between sea-level haze and high-altitude clarity.
-- Ground (`DynamicGround`): zoom-9 base **7×7 following drone** + zoom-11 detail 5×5; detail tiles at **Y=0.4**, base at Y=0 (prevents z-fight streaks). Fallback plane follows drone. **Betterment-3 (§11.2):** basemap is **CARTO Voyager** (was Positron); base/fallback plane is deep ocean blue `0x125a96`.
+- Ground (`DynamicGround`): zoom-9 base **7×7 following drone** + zoom-11 detail 5×5; detail tiles at **Y=0.4**, base at Y=0 (prevents z-fight streaks). Fallback plane follows drone. Base/fallback plane is deep ocean blue `0x125a96`. **Basemap (ADR-0003):** tiles are drawn in the browser from the province outlines and terrain grid (`src/proceduralTile.js`) — no map service is contacted — unless the user enters an `http(s)` XYZ template under Settings → World → "Own map tiles" (`kuson.basemap.v1`); a failed tile is drawn locally. The footer credit follows the active source.
 - Compass: N/S/E/W at **200 km** on the horizon ring **around the aircraft** (sprites + poles reposition each frame at drone position + world cardinal offset); 192 px font on 12 km sprites.
 - Camera: fixed `near=2`, `far=600_000` (do not mutate clip planes per frame while panning).
 
@@ -147,7 +147,7 @@ Nationwide airport CTR/TMA overlays (including RTAF bases Takhli, Khorat, Kampha
 ### 3.5 Minimap / radar (bottom-left, 260×260 canvas)
 - Top-down view; default ~300 km radius (scroll wheel zoom/pan).
 - **Center aircraft** toggle (default **on** at startup): when on, radar center follows drone each frame; drag-pan disabled. When off: click & drag to pan; scroll wheel to zoom (400 m–8 km per px clamp); double-click recenters on drone.
-- **Map underlay** toggle (default **on** at startup): OSM zoom-8 tiles drawn with **per-tile world bounds** and circular clip (pans with radar center).
+- **Map underlay** toggle (default **on** at startup): zoom-8 basemap tiles (ADR-0003) drawn with **per-tile world bounds** and circular clip (pans with radar center).
 - **FOV cone** toggle (default on): dashed triangle from the drone arrow, half-angle = camera FoV/2 (35°), reach 80 km — shows horizontal field of view (body heading).
 - In **down view**, a crosshair is drawn on the drone marker on the radar.
 - Range rings at 50/100/200/300 km, labelled on the east side.
@@ -193,7 +193,7 @@ Nationwide airport CTR/TMA overlays (including RTAF bases Takhli, Khorat, Kampha
 - Fly-to and reset push/pop stack entries; catalog warp pushes on completion.
 
 ### 3.8 Overlays
-- **Place label** (`#placeLabel`): bottom-center reverse-geocoded Amphoe + Province via Nominatim (`src/geocode.js`); transparent background with text shadow for readability; cached on a ~100 m grid, throttled to ~1 req/s.
+- **Place label** (`#placeLabel`): bottom-center Province name, looked up offline by ray casting against `data/provinces.geojson` (`src/provinceLookup.js`, via `src/geocode.js`); shows — at sea or outside Thailand. No geocoding service is called and the position never leaves the browser. Transparent background with text shadow for readability.
 - **Crosshairs** (`#crosshairs`): visible in identify mode or down view.
 - **Nadir info** (`#crosshairInfo`): lat/lon under crosshairs in down view.
 - **View mode badge** (`#viewModeBadge`): prompts to press the same arrow again for front view (down / left / right).
@@ -240,25 +240,28 @@ A single **boolean contract** that gates all altitude / geofence physical enforc
 
 ### 3.13 Live flights (Betterment-4 §12)
 
-**Optional real-time ADS-B overlay.** When enabled, the sim fetches live aircraft state in the Thailand bounding box and renders each as a realistic model with a fading trail, updated on a configurable cadence. Default **OFF** (no network on load).
+**Optional air-traffic overlay.** When enabled, the sim fetches aircraft state from the chosen feed and renders each as a realistic model with a fading trail, updated on a configurable cadence. Default **OFF**; the default feed is **simulated**, so enabling it makes no network request either.
 
-- **Toggle:** `Show me live flights` checkbox (`#optLiveFlights`) → `LiveFlightsLayer.setEnabled(true)` starts the poll loop and reveals the aircraft / labels / trails groups; OFF stops polling, disposes flights, hides the groups.
+- **Toggle:** `Show air traffic` checkbox (`#optLiveFlights`) → `LiveFlightsLayer.setEnabled(true)` starts the poll loop and reveals the aircraft / labels / trails groups; OFF stops polling, disposes flights, hides the groups.
 - **Source (configurable):** `Flight source` select (`#optFlightSource`). All sources implement one `FlightDataSource.fetchStates() → NormalizedFlight[]` interface (`src/flightSources.js`); ADSBexchange-family providers share one normaliser + a 2-circle (north ~16 N / south ~9 N, 250 NM) merge+dedupe.
-  - **`airplaneslive`** (default) — community ADS-B, no key, **verified CORS-enabled** for browser-direct fetch; `adsbfi` is the same format.
-  - **`mock`** — synthetic deterministic fleet, no network; offline/dev + the error fallback.
+  - **`mock`** (default) — synthetic deterministic fleet, no network. Also what any unknown id resolves to.
+  - **`custom`** — the user's own tar1090/readsb `aircraft.json` (`#optFeedUrl`). Only `http:`/`https:` URLs are requested; the receiver must send CORS headers.
+  - **`airplaneslive` / `adsbfi`** — community ADS-B, no key, CORS-enabled. **Non-commercial terms.**
+  - A community feed shows the notice **"Community feed — non-commercial terms; you are responsible for your use"** (`#communityNotice`) and is used only after the user picks it: a community source saved by an earlier build without that choice (`communityAck`) resolves to `mock`.
+  - **Feed text is untrusted:** the normaliser strips markup characters from callsign, registration, type, description, squawk and id, and requires numbers to be numbers.
   - **`adsblol` / `opensky-proxy`** — labelled **needs proxy**: adsb.lol sends no CORS headers and OpenSky requires OAuth2 client-credentials, so both are inert browser-direct and work only via a user-supplied `proxyBase`.
 - **Cadence (configurable):** `Update interval` select (`#optFlightInterval`) — 5/10/15/30/60 s, default **60 s**. Dead-reckoning keeps motion smooth at any cadence.
 - **Models:** ADS-B emitter category + ICAO type → bucket (`bucketForFlight`) → `buildLiveAircraftModel` (light→Cessna, bizjet→Learjet, narrowbody→**new A320/737 model**, heavy→B777). Each spawn is scale-normalised to a realistic length. Mesh is **+Z-forward**, so `rotation.y = π − trackRad`; `position.y = altM`.
 - **Trails:** per-aircraft polyline (own `BufferGeometry`), capped at **8 min / 120 samples**, rebuilt per poll, age-faded (bright head → dim tail). Despawn after **3 missed polls** with a fade-out.
 - **Motion:** the per-flight target dead-reckons forward by velocity each frame and the rendered position eases toward it (exponential smoothing, τ≈0.4 s), self-correcting on every poll — aircraft glide, never teleport.
 - **Performance:** full model for the nearest **K=20** (lazy-built, hysteresis), billboard sprite beyond, hard cap **150** rendered; nearest **60** get callsign labels with distance declutter. Polling pauses on `document.hidden`; nothing is allocated while off.
-- **Status UI:** `#liveFlightsStatus` shows `N aircraft · updated HH:MM:SS`, plus loading / empty ("no aircraft in range") / error ("source unreachable") states; on error the last-good frame stays on screen.
-- **State/persistence:** `localStorage` key **`kuson.liveflights.settings.v1`** via `get/setLiveFlightsSettings()` — `{ enabled:false, source:"airplaneslive", intervalMs:60000, proxyBase:"" }`. Exposed on `window.__sim.liveFlights`.
+- **Status UI:** `#liveFlightsStatus` shows `N aircraft · updated HH:MM:SS` prefixed **Simulated traffic** or **Live flights**, plus loading / empty ("no aircraft in range") / error ("source unreachable", or for `custom` "check the URL and CORS") states; on error the last-good frame stays on screen.
+- **State/persistence:** `localStorage` key **`kuson.liveflights.settings.v1`** via `get/setLiveFlightsSettings()` — `{ enabled:false, source:"mock", intervalMs:60000, proxyBase:"", customUrl:"", enrich:false, communityAck:false }`. Exposed on `window.__sim.liveFlights`.
 
 **Betterment-4.1 additions (§12.5–12.7):**
 - **Flights list:** collapsible "Live flights (N)" panel section — nearest ~50 rows (airline logo/chip · callsign · airline · ORIG→DEST · ETA) each with a **View** button → follow-cam; click a row → detail card (precise type/reg, route, computed ETA, live alt/gs/vs, best-effort photo, Follow/Clear). Throttled ~1 Hz, rendered only when expanded.
 - **Realistic attitude:** models apply heading (`true_heading`), **pitch** (vertical-rate vs groundspeed) and **bank** (broadcast `roll`, when present) via a YXZ holder; precise model from ICAO type. Callsign labels carry the **airline logo** (avs.io, cached) + name (IATA-chip fallback), plus a transparent-background **data sub-line** — `HDG · altitude (FL/ft, alt-coloured) · ▲/▼ V/S · GS kt` — for the nearest ~25 and the selected flight (see §12.6).
-- **Enrichment (`src/flightEnrich.js`):** route + airline from **adsbdb** (free, CORS-OK) + ICAO-prefix airline fallback table; **computed ETA** (great-circle distance-to-dest ÷ groundspeed — free feeds carry no scheduled times); cached airline-logo; best-effort aircraft photo. All lazy + cached (incl. negatives), only for listed/labelled/selected flights.
+- **Enrichment (`src/flightEnrich.js`), opt-in:** `Photos, logos, routes (third-party)` (`#optFlightExtras`, default off, same notice; never applied to simulated traffic). Route + airline from **adsbdb** + ICAO-prefix airline fallback table (the table works without opting in); **computed ETA** (great-circle distance-to-dest ÷ groundspeed — free feeds carry no scheduled times); cached airline-logo (avs.io); best-effort aircraft photo (planespotters). All lazy + cached (incl. negatives), only for listed/labelled/selected flights. Until opted in, no request is made and labels use the IATA chip.
 - **Radar blips:** radar option **Live flights** → altitude-coloured heading arrow + V/S caret + flight number per aircraft, selection ring, and a flashing ring for emergency squawks (7500/7600/7700). **Click a blip → select + follow.**
 - **Follow-cam (`src/followController.js`):** locks the camera onto a live flight and tracks its dead-reckoned position; pauses/hides the player while active; released by Esc / movement keys / canvas pointer-down.
 - **Route line:** great-circle origin→dest line for the selected flight (rebuilt only on selection/route change).
@@ -418,11 +421,11 @@ Master toggle **"Declutter"** (`kuson.grounddetail.v1.declutter`, default ON).
 | Concern | Decision |
 |---|---|
 | Build / bundling | None — ES modules + importmap |
-| Three.js delivery | `https://unpkg.com/three@0.170.0/build/three.module.js` |
+| Three.js delivery | `./vendor/three/build/three.module.js` (+ the `examples/jsm` files it reaches); unmodified npm `three@0.170.0`, see `vendor/three/VERSION.txt` |
 | Tile delivery | `https://{a,b,c}.tile.openstreetmap.org/{z}/{x}/{y}.png` — zoom 9 base + zoom 11 detail |
 | Geocoding | Nominatim reverse API (`nominatim.openstreetmap.org`), throttled + cached |
 | Geolocation | `navigator.geolocation.getCurrentPosition` with Thailand bounds check; 12 s timeout |
-| Offline behavior | Falls back to procedural dark ground if tiles fail; airspaces load from local JSON; geocode shows "…" offline |
+| Offline behavior | With the built-in basemap nothing external is needed: ground, minimap, airspaces and Province label all come from bundled files. A custom tile service that fails falls back to locally drawn tiles. After one visit on `localhost`/https, `sw.js` keeps a copy of the app's own files (network first, copy used only when the network fails), so a reload works with no network. |
 | Frame rate target | 60 FPS on a 2020-era laptop iGPU |
 | Render stability | Shaded translucent walls with shared materials + outline pool (Betterment-1 P2.T7 / P5.T5); `logarithmicDepthBuffer`; fixed camera clip; detail tiles follow drone; baked minimap polygons (P5.T4); dynamic DPR under frame pressure (P5.T8) |
 | Error UX | Catch in bootstrap; loading splash text replaced with a failure message |
@@ -438,7 +441,10 @@ kuson_thailandairspace_sim/
 ├── src/
 │   ├── main.js               # Three.js scene + ground + compass + bootstrap loop
 │   ├── ground.js             # DynamicGround (zoom-9 base + zoom-11 detail tiles)
-│   ├── geocode.js            # Nominatim reverse geocode (Amphoe, Province)
+│   ├── basemap.js            # tile-source setting + attribution (ADR-0003)
+│   ├── proceduralTile.js     # draws the default basemap tiles in the browser
+│   ├── geocode.js            # HUD place label (offline Province)
+│   ├── provinceLookup.js     # point-in-polygon against provinces.geojson
 │   ├── geolocation.js        # Browser GPS startup with Thailand bounds check
 │   ├── drone.js              # 6-DoF controls, speed presets, camera modes, pointer-lock
 │   ├── airspace.js           # JSON loader, wireframe volumes, highlight fills, labels
@@ -475,7 +481,7 @@ A reviewer should be able to verify Phase 1 by:
 1. `python3 -m http.server 8000` from the project root.
 2. Open `http://localhost:8000/index.html` in a modern desktop browser.
 3. **Loading splash disappears** within ~2 s and the HUD appears (GPS prompt may appear first).
-4. **OSM tiles render** within ~5 s at startup location; fallback plane visible until tiles load.
+4. **Ground tiles render** within ~5 s at startup location with no request to a map service; fallback plane visible until tiles are drawn.
 5. Click the scene → cursor lock acquired; WASD/QE move the drone; mouse looks.
 6. Press `Space` → "HOVER" appears in the heading line; **all WASD/QE input is ignored** until pressed again.
 7. Press `Esc` → cursor releases; LMB-drag also looks (fallback).
@@ -491,7 +497,7 @@ A reviewer should be able to verify Phase 1 by:
 17. Click sim-speed presets → SPD line shows preset name and target km/h; **100×** default is visibly fast.
 18. HDG slip compass: large cyan N/E/S/W, bottom lubber triangle (no centerline), inertial tape lag; digital degrees update immediately.
 19. Toggle **3D airspace labels** → sprite labels appear at volume centroids; floor/ceiling toggle updates label text.
-20. Toggle **Map underlay** on radar → OSM tiles appear beneath airspace polygons (on by default).
+20. Toggle **Map underlay** on radar → basemap tiles appear beneath airspace polygons (on by default).
 21. **Center aircraft** on by default; uncheck to drag-pan radar; recheck to follow.
 22. FOV cone visible on radar (dashed triangle); toggling off hides it.
 23. Radar: scroll to zoom; drag to pan when center-aircraft off; double-click to recenter.
@@ -575,9 +581,8 @@ A reviewer should be able to verify Phase 1 by:
 
 ## 8. Source data
 
-- AIP Thailand ENR 2.1 (FIR/UIR/TMA, 2021-08-12 AIRAC)
-- AIP Thailand ENR 5.1 (Prohibited/Restricted/Danger, 2020-11-05 AIRAC)
-- Both at <https://aip.caat.or.th/>.
+- AIP Thailand ENR 2.1 (FIR/UIR/TMA) and ENR 5.1 (Prohibited/Restricted/Danger), at <https://aip.caat.or.th/>. The AIRAC issue is recorded in `data/airspaces.json` → `meta.sourceAIRAC` (currently 2025-08-07) and shown in the footer as **AIP data: …**, read from the loaded catalog.
+- Drone-rules card (`DRONE_RULES_HTML` in `src/ui.js`): dated **Rules as of 8 December 2026**, links <https://uasportal.caat.or.th>, and names a source per line in an HTML comment — CAAT "Flying a drone in Thailand" (2025-09 PDF), TAT Newsroom 2026-06-29 (CAAT Notice No. 16), Nation Thailand 2026-05-13 (2026 Specific category). Re-check all sources before moving the date; the tour's rules stop (`data/airspaceTour.json`) must agree.
 - `scripts/build_airspaces.py` merges AIP extracts with `scripts/data/curated_prd.json` for nationwide airport CTR/TMA approximations.
 - Approximate volumes' polygons are interpreted from DDMMSS notation and explicitly marked `approximate: true` with a source note.
 
@@ -785,7 +790,7 @@ Closes operator field report E3 second half.
   once the basemap supplies coastline + water (§11.4).
 
 ### 11.2 Basemap — high contrast, much more detail
-- **`src/ground.js` switched CARTO Positron → CARTO Voyager** (single
+- *(Superseded 2026-12-08 by ADR-0003: no CARTO tiles.)* **`src/ground.js` switched CARTO Positron → CARTO Voyager** (single
   `BASEMAP_STYLE` constant). Positron was deliberately low-saturation; Voyager is
   colourful, blue-water, and shows more coastline/road/river detail. The app's own
   overlays (city beacons, province lines, airspace volumes + labels) sit on top,
@@ -846,16 +851,16 @@ An optional real-ADS-B overlay with **zero backend**. Every request flows throug
 `LiveFlightsLayer` owns three scene groups (aircraft / labels / trails) and a `Map<icao24, Flight>`. Methods: `setEnabled / setSource / setIntervalMs / setProxyBase`, per-frame `update(dt, camPos)` + `updateLabelScales(camera, renderer)`, `getStatus()` + `onStatusChange`. The poll loop is a self-re-arming `setTimeout` (independent of the rAF loop): it skips while `document.hidden` or a fetch is in flight, and keeps the last-good frame on error. Lifecycle: spawn on first sighting (lazy model build, scale-normalised), update on poll (set fix/target, push + rebuild trail), despawn after `DESPAWN_POLLS=3` with a fade; geometries/materials disposed on removal.
 
 ### 12.2 Source abstraction (`src/flightSources.js`)
-`makeSource(id, {proxyBase})` → a `FlightDataSource` with `async fetchStates()`. The ADSBexchange-family adapter (airplanes.live / adsb.fi / adsb.lol) issues two 250 NM point queries, merges + dedupes by hex, and normalises the `ac[]` rows; OpenSky's positional `states[]` is normalised separately; `mock` is a synthetic dead-reckoned fleet (count via `globalThis.__mockFlightCount`). All emit the common `NormalizedFlight` shape. **CORS reality (verified 2026-06-01):** airplanes.live + adsb.fi send CORS headers (browser-direct OK); adsb.lol does not; OpenSky needs OAuth2 — hence the airplanes.live default and the proxy-only labels.
+`makeSource(id, {proxyBase, customUrl})` → a `FlightDataSource` with `async fetchStates()`; unknown ids give `mock`. The ADSBexchange-family adapter (airplanes.live / adsb.fi / adsb.lol) issues two 250 NM point queries, merges + dedupes by hex, and normalises the `ac[]` rows; `custom` normalises the same row format from the `aircraft[]` list of one URL; OpenSky's positional `states[]` is normalised separately; `mock` is a synthetic dead-reckoned fleet (count via `globalThis.__mockFlightCount`). All emit the common `NormalizedFlight` shape. **CORS (verified 2026-06-01):** airplanes.live + adsb.fi send CORS headers; adsb.lol does not; OpenSky needs OAuth2 — hence the proxy-only labels. **Terms (audit 2026-10-20):** the community feeds are non-commercial, so none is a default (P0 task C2).
 
 ### 12.3 Performance contract (LOD / interpolation / trails)
 Nearest **K=20** get full models; the rest billboard sprites; total rendered capped at **150** (farthest hidden) with a hysteresis band. Positions are dead-reckoned every frame and exponentially eased toward each new fix, so any cadence (incl. 60 s) looks smooth. Trails cap at 8 min / 120 samples, rebuilt only on poll. Polling pauses on `document.hidden`; nothing is allocated while disabled.
 
 ### 12.4 UI / persistence
-Display-options checkbox + two selects (`#optLiveFlights`, `#optFlightSource`, `#optFlightInterval`) → `ui.onLiveFlightsToggle / onFlightSourceChange / onFlightIntervalChange` → `main.js` → layer methods. Status surfaced via `onStatusChange → ui.setLiveFlightsStatus`. All three settings persist to `kuson.liveflights.settings.v1`.
+Display-options checkbox + two selects (`#optLiveFlights`, `#optFlightSource`, `#optFlightInterval`), the receiver URL (`#optFeedUrl`, shown for `custom`) and the third-party opt-in (`#optFlightExtras`) → `ui.onLiveFlightsToggle / onFlightSourceChange / onFlightIntervalChange / onFlightUrlChange / onFlightExtrasChange` → `main.js` → layer methods and `setEnrichmentEnabled()`. Status surfaced via `onStatusChange → ui.setLiveFlightsStatus`. Settings persist to `kuson.liveflights.settings.v1`.
 
 ### 12.5 Enrichment (`src/flightEnrich.js`)
-Lazy, cached metadata, called only for listed/labelled/selected flights (never the whole fleet); all results cached incl. negatives + in-flight de-duped. `enrichRoute(callsign)` → **adsbdb** `flightroute` (airline + origin/dest airports; **no scheduled times**), with an ICAO-prefix airline fallback table when the route is unknown. `etaFor(fix, dest)` computes a live ETA from great-circle distance ÷ groundspeed. `airlineLogo(iata)` returns a cached `<img>` from avs.io (CORS-verified) for drawing into the label canvas; a brand-coloured IATA chip is the fallback. `aircraftPhoto(hex)` is best-effort (public photo APIs are flaky → graceful no-photo). **CORS verified 2026-06-01:** adsbdb ✓, avs.io ✓; planespotters/airport-data flaky.
+Lazy, cached metadata, requested only after `setEnrichmentEnabled(true)` and only for listed/labelled/selected flights (never the whole fleet); all results cached incl. negatives + in-flight de-duped. `enrichRoute(callsign)` → **adsbdb** `flightroute` (airline + origin/dest airports; **no scheduled times**), with an ICAO-prefix airline fallback table when the route is unknown. `etaFor(fix, dest)` computes a live ETA from great-circle distance ÷ groundspeed. `airlineLogo(iata)` returns a cached `<img>` from avs.io (CORS-verified) for drawing into the label canvas; a brand-coloured IATA chip is the fallback. `aircraftPhoto(hex)` is best-effort (public photo APIs are flaky → graceful no-photo). **CORS verified 2026-06-01:** adsbdb ✓, avs.io ✓; planespotters/airport-data flaky.
 
 ### 12.6 Attitude, labels, follow-cam, selection
 `NormalizedFlight` carries `rollDeg/reg/desc/squawk` and prefers `true_heading`. The model holder applies heading + pitch (from V/S vs GS) + bank (from `roll`, when broadcast) in YXZ order. **Callsign labels are retina-DPR canvas sprites with two rows: a top row (dark rounded box) with the airline logo + name (chip fallback), and — under it on a *transparent* background — a live data row `HDG nnn · <altitude> · ▲/▼ · GS nnn kt`.** Altitude is aviation-style (`FLnnn` ≥ 18,000 ft, `12,500 ft` below, `GND` on ground) and **tinted by the shared `altColor()` ramp** (`src/flightEnrich.js`) so a label and its radar blip always agree; the ▲/▼ is the climb/descent V/S arrow; speed is **groundspeed** (free ADS-B carries no airspeed). The data row shows for the nearest ~25 flights and always for the selected flight (declutter); the rest show the callsign only. Labels rebuild when the airline/logo resolves **or** a quantised displayed value changes (heading ~5°, altitude 100 ft, GS 10 kt, V/S state) — never per-frame. `LiveFlightsLayer.selectedId` is the single selection spine (card · route line · radar highlight · follow). `FollowController` (`src/followController.js`) runs after `drone.update` to own the camera while locked onto `flight.world`; pauses+hides the player; released by Esc / movement keys / canvas pointer-down.

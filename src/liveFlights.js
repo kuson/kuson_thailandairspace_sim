@@ -17,7 +17,7 @@ import { geoToWorld } from "./coords.js";
 import { makeTextSprite } from "./airspace.js";
 import { buildLiveAircraftModel } from "./drone.js";
 import { makeSource, bucketForFlight } from "./flightSources.js";
-import { airlineFor, enrichRoute, airlineLogo, chipColor, altColor } from "./flightEnrich.js";
+import { airlineFor, enrichRoute, airlineLogo, chipColor, altColor, isEnrichmentEnabled } from "./flightEnrich.js";
 
 const DEG2RAD = Math.PI / 180;
 const MAX_RENDERED = 150;        // hard cap on visible aircraft
@@ -250,8 +250,9 @@ export class LiveFlightsLayer {
     this._enabled = false;
     this._intervalMs = 60000;
     this._proxyBase = "";
-    this._sourceId = "adsblol";
-    this._source = makeSource(this._sourceId, { proxyBase: "" });
+    this._customUrl = "";
+    this._sourceId = "mock";
+    this._source = makeSource(this._sourceId);
     this._timer = null;
     this._inFlight = null;
     this._status = { count: 0, lastUpdated: 0, state: "idle", sourceId: this._sourceId };
@@ -281,7 +282,7 @@ export class LiveFlightsLayer {
 
   setSource(id) {
     this._sourceId = id;
-    this._source = makeSource(id, { proxyBase: this._proxyBase });
+    this._source = makeSource(id, { proxyBase: this._proxyBase, customUrl: this._customUrl });
     this._setStatus({ sourceId: id });
     if (this._enabled) { this._clearAll(); this._restart(); }
   }
@@ -293,7 +294,12 @@ export class LiveFlightsLayer {
 
   setProxyBase(url) {
     this._proxyBase = url || "";
-    this._source = makeSource(this._sourceId, { proxyBase: this._proxyBase });
+    this._source = makeSource(this._sourceId, { proxyBase: this._proxyBase, customUrl: this._customUrl });
+  }
+
+  setCustomUrl(url) {
+    this._customUrl = url || "";
+    if (this._sourceId === "custom") this.setSource("custom");
   }
 
   getStatus() { return { ...this._status }; }
@@ -601,7 +607,7 @@ export class LiveFlightsLayer {
       f.label.visible = show;
       if (!show) continue;
       // Lazy enrich (route/airline) + rebuild the label when airline or logo resolves.
-      if (!f._enriched) {
+      if (!f._enriched && isEnrichmentEnabled()) {
         f._enriched = true;
         enrichRoute(f.callsign).then((r) => {
           f.route = r; f.airline = airlineFor(f.callsign, r);

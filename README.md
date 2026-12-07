@@ -22,7 +22,9 @@ npx serve .
 # Option C — VS Code: install "Live Server" extension, right-click index.html → "Open with Live Server"
 ```
 
-That's it. No npm, no bundler, no Three.js install — it's all pulled from a CDN via an `<script type="importmap">` block.
+That's it. No npm, no bundler, no Three.js install: `three@0.170.0` is vendored in `vendor/three/` (MIT, see its `LICENSE`), and the app loads nothing from other hosts unless you add a map or traffic service.
+
+**Offline:** after one visit over `localhost` or https the browser keeps a copy of the app (`sw.js`), so it opens with no network. The copy is only used when the network fails. To remove it, use DevTools → Application → Storage → Clear site data.
 
 ## Testing
 
@@ -34,7 +36,7 @@ node --test test/data/*.test.js          # data/airspaces.json vs data/airspaces
 node --test test/e2e/*.test.mjs          # headless-browser smoke — boots the real app in Chromium
 ```
 
-The e2e specs drive the actual app in headless Chromium (SwiftShader WebGL) via the Playwright **library** — if `playwright` isn't on your module path, point `PLAYWRIGHT_LIB` at its `index.mjs`. They need **no network** beyond one initial download of the pinned `three@0.170.0` tarball from registry.npmjs.org into the gitignored `test/e2e/.cache/` vendor cache; after that every page request is served locally, stubbed, or aborted. Details in `test/e2e/README.md`.
+The e2e specs drive the actual app in headless Chromium (SwiftShader WebGL) via the Playwright **library** — if `playwright` isn't on your module path, point `PLAYWRIGHT_LIB` at its `index.mjs`. They need **no network**: every page request is served from the repository or aborted. Details in `test/e2e/README.md`.
 
 ## Flight modes
 
@@ -116,15 +118,15 @@ When you fly the Mavic 3 in Realistic Mode, a full CAAT-flavoured systems stack 
 
 ## What you see
 
-- **Ground:** zoom-9 base grid plus zoom-12 detail tiles (Medium) that follow the aircraft (`DynamicGround` in `src/ground.js`), over CARTO Positron basemap tiles; bolder province boundaries and prominence-tinted city beacon halos. Bangkok (13.7563°N, 100.5018°E) is at the origin.
+- **Ground:** zoom-9 base grid plus zoom-12 detail tiles (Medium) that follow the aircraft (`DynamicGround` in `src/ground.js`). The basemap is drawn in the browser from bundled terrain and province outlines, so no map service is contacted; to use your own XYZ tiles, paste the template under Settings → World → "Own map tiles" (ADR-0003). Also: bolder province boundaries and prominence-tinted city beacon halos. Bangkok (13.7563°N, 100.5018°E) is at the origin.
 - **Sky:** the three.js `Sky` shader (Rayleigh/Mie scattering) with a sun disc, **re-centred on the camera every frame** so the blue dome always surrounds you (no black void when you fly far out). Vivid blue up to ~60 km AMSL, fading to space-black by ~100 km.
 - **Airspaces:** continuous **translucent extruded walls** with a floor→ceiling colour gradient and outline rings — not wireframe cages. Optional 3D sprite labels. Colored by category — red CTR, orange TMA, yellow Class D, solid-red Prohibited, purple Restricted, deep-orange Danger. Prohibited/Restricted also get a colorblind-safe pattern — diagonal hatch / dot grid — on both the 3-D walls (procedural, world-space) and the radar.
 - **Cities & provinces:** Thai city beacons and a muted province-boundary overlay for spatial orientation.
 - **Compass:** N/S/E/W marker poles at ±200 km.
-- **HUD (top-left):** lat/lon, **Amphoe + Province** (Nominatim), AMSL + AGL altitude, heading compass, speed, vertical speed, wind, battery/link/next chips, mode chip, inside-airspace chips, the collapsible flight-history strip, and the **CAAT** toggle.
+- **HUD (top-left):** lat/lon, **Province** (offline lookup), AMSL + AGL altitude, heading compass, speed, vertical speed, wind, battery/link/next chips, mode chip, inside-airspace chips, the collapsible flight-history strip, and the **CAAT** toggle.
 - **Alerts:** a single prioritized banner (no-fly > authorisation > RTH > over-regulated > over-operational > approaching > advisory) with lower-priority alerts shown as chips beneath it — one banner at a time, never a stack.
 - **Minimap (bottom-left):** top-down radar with optional basemap underlay, FOV cone, range rings, baked airspace polygons, nose + ground-track vectors. Toggles above the minimap.
-- **Live flights + Traffic heat (panel → TRAFFIC / Display options):** optional ADS-B overlay (default off). **Traffic heat** records positions into a time-bucketed density grid (IndexedDB), with view presets (1h/6h/24h/7d/all/custom), 2D radar underlay + 3D ground heat plane, and browser or sidecar writer — alt bins stored for future stacked viz.
+- **Air traffic + Traffic heat (panel → TRAFFIC / Display options):** optional overlay (default off). The default feed is **simulated** and makes no request. To show real traffic, pick **My receiver** and give the `http(s)` URL of your tar1090/readsb `aircraft.json` (the receiver must send CORS headers; a page served over https can only reach an https receiver). The community feeds (airplanes.live, adsb.fi, adsb.lol, OpenSky) remain selectable, but their terms are non-commercial and using them is your responsibility. Photos, airline logos and routes come from third parties (planespotters, avs.io, adsbdb) and are off until you tick them. **Traffic heat** records positions into a time-bucketed density grid (IndexedDB), with view presets (1h/6h/24h/7d/all/custom), 2D radar underlay + 3D ground heat plane, and browser or sidecar writer — alt bins stored for future stacked viz.
 - **Educational panel (top-right):** **Airspace Tour Guide**, legend, Thailand drone rules summary, settings (mouse/gamepad/ground detail), and a clickable list of every airspace with an 8-direction compass-rose to view it from any cardinal vantage.
 - **Tour overlay (bottom-center):** scripted narration, progress bar, skip/end controls.
 
@@ -217,6 +219,7 @@ kuson_thailandairspace_sim/
 │   ├── airspace.js     # JSON loader, translucent wall meshes, AABB point-in-volume, predict
 │   ├── identify.js     # analytical ray-vs-prism center pick
 │   ├── ground.js       # dynamic ground tiles + minimap tile cache
+│   ├── basemap.js / basemapField.js / proceduralTile.js   # tile source + locally drawn basemap
 │   ├── sky.js          # three.js Sky shader + sun (camera-following dome)
 │   ├── cities.js / provinces.js  # Thai city beacons (halos) + province overlay
 │   ├── coords.js       # lat/lon ↔ world XZ (equirectangular + cos(lat) scale)
@@ -225,7 +228,8 @@ kuson_thailandairspace_sim/
 │   ├── altitudeAdvisor.js  # per-preset ceiling warning state machine
 │   ├── alerts.js       # single-banner alert priority queue
 │   ├── flyto.js / tourGuide.js / flightHistory.js  # fly-to ({ok,reason}), tours, event-log + undo
-│   ├── geolocation.js / geocode.js               # start location, Amphoe/Province lookup
+│   ├── geolocation.js / geocode.js               # start location, HUD Province label
+│   ├── provinceLookup.js                         # offline point-in-polygon Province lookup
 │   └── ui.js           # HUD, minimap (offscreen-baked), panel, settings, instruments, alerts
 ├── data/
 │   ├── airspaces.json  # the airspace catalog (sourced + approximate)
@@ -242,6 +246,10 @@ kuson_thailandairspace_sim/
 ## Audience
 
 Built for a Bangkok-based hobbyist or teenager learning what those colored shapes on aeronautical charts actually mean, and what CAAT drone rules feel like in practice. English UI. Focused on Bangkok and the ~300 km around it; terrain coverage extends nationwide.
+
+## Privacy
+
+No accounts, analytics or cookies, and nothing is sent anywhere unless you turn on a map or traffic service. Details: [PRIVACY.md](PRIVACY.md).
 
 ## Disclaimer
 

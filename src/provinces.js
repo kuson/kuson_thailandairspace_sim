@@ -1,15 +1,16 @@
 // provinces.js — Thailand province boundary LineSegments overlay (P2.T6).
 //
 // Loads data/provinces.geojson (Thai provinces, GeoJSON FeatureCollection
-// from apisit/thailand.json — MIT, OSM-derived), walks every Polygon ring,
-// and renders the boundaries as a single LineSegments object in muted gold.
+// from apisit/thailand.json, MIT — notice in data/provinces.LICENSE.txt),
+// walks every Polygon ring, and renders the boundaries as a single
+// LineSegments object in muted gold.
 // Sits at y=1 just above the basemap so it never z-fights but reads as
 // part of the ground.
 import * as THREE from "three";
 import { geoToWorld, worldToGeo } from "./coords.js";
 import { elevationAt } from "./terrain.js";
+import { loadProvinceData } from "./provinceLookup.js";
 
-const PROVINCES_URL = "data/provinces.geojson";
 const LINE_COLOR = 0xf0c040;   // vivid amber-gold (Betterment-3: pops on Voyager, was muted 0xc8a050)
 const LINE_OPACITY = 0.7;      // higher-contrast province boundaries (was 0.55)
 // B10 fixup: lift boundary lines onto the terrain (elevationAt + this offset)
@@ -93,11 +94,9 @@ export async function installProvinceLines(scene) {
 
   let geo;
   try {
-    const r = await fetch(PROVINCES_URL);
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    geo = await r.json();
+    geo = await loadProvinceData();
   } catch (err) {
-    console.warn("[provinces] failed to load", PROVINCES_URL, err);
+    console.warn("[provinces] failed to load", err);
     return { group, featureCount: 0, segmentCount: 0 };
   }
 

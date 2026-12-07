@@ -673,6 +673,13 @@
     #displayOptions { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px 0; }
     #displayOptions .opt { display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; }
     #displayOptions input { accent-color: var(--accent); }
+    #displayOptions input[type="url"], #displayOptions input[type="text"] {
+      flex: 1; min-width: 0; font: inherit; color: inherit;
+      background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 4px; padding: 2px 6px;
+    }
+    #basemapAttribution:not(:empty)::after { content: " ·"; }
+    #footer a { color: var(--accent); pointer-events: auto; }
 
     /* ---- View panel (B11.T2): per-element visibility checkboxes ---- */
     /* B11.T3: theme row — same layout as #displayOptions .opt so the
@@ -799,6 +806,7 @@
     #droneRules { font-size: 12px; line-height: 1.5; color: var(--text); }
     #droneRules ul { padding-left: 18px; margin: 6px 0; }
     #droneRules li { margin: 3px 0; }
+    #droneRules a { color: var(--accent); }
     .collapsible-head {
       cursor: pointer; user-select: none; display: flex; align-items: center; gap: 6px;
     }
@@ -863,6 +871,8 @@
     #liveFlightsCard { font-size: 11px; }
     #liveFlightsCard.show { margin-bottom: 8px; padding: 8px; border: 1px solid var(--panel-border); border-radius: 8px; background: rgba(255,255,255,0.04); }
     #liveFlightsCard img.lf-photo { width: 100%; border-radius: 6px; display: block; margin-bottom: 6px; }
+    #liveFlightsCard .lf-credit { font-size: 10px; color: var(--muted); margin: -4px 0 6px; }
+    #liveFlightsCard .lf-credit a { color: var(--accent); }
     #liveFlightsCard .lf-row { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0; }
     #liveFlightsCard .lf-row .k { color: var(--muted); }
     #liveFlightsCard .lf-btns { display: flex; gap: 6px; margin-top: 6px; }
@@ -1619,14 +1629,14 @@
   </div>
 
   <div id="footer">
-    Map tiles © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a> · data © OpenStreetMap contributors (ODbL) · Airspace interpreted from AIP Thailand (CAAT). <strong>Educational visualization only. Not for flight planning. Data may be approximate or out of date. Consult CAAT and current AIP Thailand.</strong>
+    <span id="basemapAttribution"></span> Airspace interpreted from AIP Thailand (CAAT). <span id="aipSource"></span> <strong>Educational visualization only. Not for flight planning. Data may be approximate or out of date. Consult CAAT and current AIP Thailand.</strong> · <a href="privacy.html" target="_blank" rel="noopener">Privacy</a>
   </div>
 
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
       }
     }
   </script>

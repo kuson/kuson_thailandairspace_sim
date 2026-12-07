@@ -2,7 +2,7 @@
 
 Plain `node:test` specs that boot the real app in headless Chromium
 (SwiftShader WebGL) with **zero** external network: everything the page
-requests is served locally, stubbed, or aborted.
+requests is served from the repository, and anything else is aborted.
 
 ## Run
 
@@ -10,18 +10,9 @@ requests is served locally, stubbed, or aborted.
 node --test test/e2e/*.test.mjs
 ```
 
-First run downloads the three.js vendor cache (see below), so it is slower;
-after that a boot spec takes ~10–20 s.
-
-## Vendor cache (`test/e2e/.cache/` — gitignored)
-
-The app's importmap pins `https://unpkg.com/three@0.170.0/…`. The browser has
-no internet in test, so `ensureThreeVendor()` downloads the npm tarball
-`three-0.170.0.tgz` from registry.npmjs.org once, extracts it to
-`test/e2e/.cache/three/` (pruned to `build/` + `examples/jsm/`), and the
-harness fulfills unpkg requests from that copy. The download is atomic
-(temp dir + rename), so concurrent test runs don't race. Delete the `.cache/`
-dir to force a re-download.
+A boot spec takes ~10–20 s. three.js comes from `vendor/three/`, like in the
+app. Service workers are blocked by default; `offline.test.mjs` allows them to
+check the offline reload.
 
 ## Playwright resolution
 

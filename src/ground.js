@@ -1,30 +1,23 @@
 // ground.js — dynamic tile ground that follows the drone for higher detail.
-// Tiles: CARTO Voyager (colourful, blue-water, higher-detail basemap;
-// Betterment-3, operator: "higher contrast, MUCH more detailed, make it pop").
-// Replaced the old low-saturation Positron style; the app draws its own
-// city/province/airspace labels on top, so a richer basemap adds contrast
-// without losing legibility. Underlying data is still OpenStreetMap.
+// Tiles are drawn in the browser from bundled data (proceduralTile.js) unless
+// the user supplies their own XYZ service (basemap.js, ADR-0003).
 import * as THREE from "three";
 import {
   geoToWorld, worldToGeo,
   lonToTileX, latToTileY, tileXToLon, tileYToLat,
 } from "./coords.js";
 import { elevationAt } from "./terrain.js";
+import { getBasemapSettings, onBasemapChange, tileUrl } from "./basemap.js";
+import { drawTile, queueTile } from "./proceduralTile.js";
 
-// Single source of truth for the basemap style — one-word switchable (e.g. to
-// "rastertiles/voyager" → satellite imagery) without touching the URL builder.
-const BASEMAP_STYLE = "rastertiles/voyager";
-const TILE_URL = (x, y, z) => {
-  const sub = ["a", "b", "c", "d"][(x + y) % 4];
-  return `https://${sub}.basemaps.cartocdn.com/${BASEMAP_STYLE}/${z}/${x}/${y}.png`;
-};
+const GROUND_TILE_PX = 256;
+const MINIMAP_TILE_PX = 128;
 
 // The minimap underlay draws an 11×11 (=121) tile grid each frame
 // (tileRadius 5 in _drawMapUnderlay). The cache MUST hold more than that
 // working set, or every tile load evicts a still-visible tile (FIFO),
 // the visible subset rotates frame-to-frame, and the radar flickers.
-// 256 covers the 121-tile window plus panning headroom (~3–8 MB of small
-// CARTO PNGs).
+// 256 covers the 121-tile window plus panning headroom (~16 MB at 128 px).
 const MINIMAP_TILE_CACHE_MAX = 256;
 
 // B10.T2 terrain relief — tile grid segmentation for CPU displacement at
@@ -177,6 +170,12 @@ export class DynamicGround {
     // vertexColors flag on the material (see _buildMesh's segs>1 branch).
     this.terrainShadeEnabled = true;
     this._lastWorld = null;     // last updateAround() position, for rebuilds
+    this._template = getBasemapSettings().tileUrl;
+    onBasemapChange(({ tileUrl: next }) => {
+      if (next === this._template) return;   // attribution-only edit
+      this._template = next;
+      this._rebuildTiles();
+    });
   }
 
   /** Available presets — exposed for the Settings UI. */
@@ -191,14 +190,35 @@ export class DynamicGround {
     };
   }
 
+  _dropTile(k, entry) {
+    this.group.remove(entry.mesh);
+    entry.mesh.geometry.dispose();
+    entry.mesh.material.userData.disposed = true;   // cancels a pending texture
+    if (entry.mesh.material.map) entry.mesh.material.map.dispose();
+    entry.mesh.material.dispose();
+    this._tiles.delete(k);
+  }
+
+  _applyTexture(mat, x, y, z) {
+    const apply = (t) => {
+      if (mat.userData.disposed) { t.dispose(); return; }
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      mat.map = t;
+      mat.color.setHex(0xffffff);
+      mat.needsUpdate = true;
+    };
+    const drawLocally = () => queueTile(() => {
+      if (!mat.userData.disposed) {
+        apply(new THREE.CanvasTexture(drawTile(x, y, z, GROUND_TILE_PX)));
+      }
+    });
+    if (!this._template) { drawLocally(); return; }
+    this._loader.load(tileUrl(this._template, x, y, z), apply, undefined, drawLocally);
+  }
+
   _clearTiles() {
-    for (const [k, entry] of this._tiles) {
-      this.group.remove(entry.mesh);
-      entry.mesh.geometry.dispose();
-      if (entry.mesh.material.map) entry.mesh.material.map.dispose();
-      entry.mesh.material.dispose();
-      this._tiles.delete(k);
-    }
+    for (const [k, entry] of this._tiles) this._dropTile(k, entry);
     this._lastBase = { tx: NaN, ty: NaN };
     this._lastDetail = { tx: NaN, ty: NaN };
   }
@@ -305,18 +325,7 @@ export class DynamicGround {
     mesh.position.set(cx, meshY, cz);
     mesh.renderOrder = isDetail ? 2 : 0;
 
-    this._loader.load(
-      TILE_URL(x, y, z),
-      (t) => {
-        t.colorSpace = THREE.SRGBColorSpace;
-        t.anisotropy = 8;
-        mat.map = t;
-        mat.color.setHex(0xffffff);
-        mat.needsUpdate = true;
-      },
-      undefined,
-      () => { /* keep procedural fallback */ }
-    );
+    this._applyTexture(mat, x, y, z);
 
     return mesh;
   }
@@ -390,11 +399,7 @@ export class DynamicGround {
     for (const [k, entry] of this._tiles) {
       if (entry.z !== zoom) continue;
       if (keep.has(k)) continue;
-      this.group.remove(entry.mesh);
-      entry.mesh.geometry.dispose();
-      if (entry.mesh.material.map) entry.mesh.material.map.dispose();
-      entry.mesh.material.dispose();
-      this._tiles.delete(k);
+      this._dropTile(k, entry);
     }
   }
 
@@ -451,12 +456,21 @@ export class DynamicGround {
   }
 }
 
-/** Fetch basemap tiles (Carto Positron) for 2D canvas use (minimap underlay). */
+/** Basemap tiles for 2D canvas use (minimap underlay). */
 export class MinimapTileCache {
   constructor(zoom = 7) {
     this.zoom = zoom;
     this._cache = new Map();
     this._pending = new Set();
+    this._generation = 0;
+    let template = getBasemapSettings().tileUrl;
+    onBasemapChange(({ tileUrl: next }) => {
+      if (next === template) return;
+      template = next;
+      this._generation++;
+      this._cache.clear();
+      this._pending.clear();
+    });
   }
 
   _key(x, y) {
@@ -468,19 +482,31 @@ export class MinimapTileCache {
     if (this._cache.has(k)) return this._cache.get(k);
     if (this._pending.has(k)) return null;
 
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    this._pending.add(k);
-    img.onload = () => {
+    const z = this.zoom;
+    const generation = this._generation;
+    const store = (tile) => {
+      if (generation !== this._generation) return;
       this._pending.delete(k);
-      this._cache.set(k, img);
+      this._cache.set(k, tile);
       while (this._cache.size > MINIMAP_TILE_CACHE_MAX) {
-        const oldest = this._cache.keys().next().value;
-        this._cache.delete(oldest);
+        this._cache.delete(this._cache.keys().next().value);
       }
     };
-    img.onerror = () => this._pending.delete(k);
-    img.src = TILE_URL(x, y, this.zoom);
+    const drawLocally = () => queueTile(() => {
+      if (generation === this._generation) store(drawTile(x, y, z, MINIMAP_TILE_PX));
+    });
+
+    this._pending.add(k);
+    const { tileUrl: template } = getBasemapSettings();
+    if (!template) {
+      drawLocally();
+      return null;
+    }
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => store(img);
+    img.onerror = drawLocally;
+    img.src = tileUrl(template, x, y, z);
     return null;
   }
 }

@@ -1850,3 +1850,51 @@ Executed the full B5 + B6 playbook to completion (10 atomic commits) and first l
 - TaskList: all closed.
 - Files written: the Task 0.1 files and this block.
 - Open follow-ups: `ensureThreeVendor()` should clear a partial `.cache/three` before renaming; `main` is not pushed; proposed tag `data-accuracy-complete` on `1fb51f3` (not created).
+
+---
+
+## 2026-12-08 (q) — P0 Stream C: licences, offline, current rules · STATUS: COMPLETE
+
+**Operator:** Claude Sonnet 5.5 (Claude Code, desktop app, side session).
+**Start:** 2026-12-07 ~23:40 ICT (Asia/Bangkok); closed 2026-12-08 ~00:40.
+**Objective:** Tasks C1–C6 of the P0 launch-wave plan: no request to a service whose terms forbid commercial use, and a current, dated rules card.
+
+### Findings
+
+- Selecting a flight with no known route re-rendered its card in an endless microtask loop and froze the page (reproduced in the browser test, fixed).
+- Vendoring three.js alone does not give an offline start: an offline reload fails with `ERR_INTERNET_DISCONNECTED`.
+- `apisit/thailand.json` is MIT through its README. This session first recorded it as unlicensed because there is no `LICENSE` file; commits `25526b0`/`5c3dae0` carry that mistake, `a78572f` corrects it.
+- A five-minute headless flight with simulated traffic and heat recording: 95 requests, none outside the app.
+- `core.test.mjs` checks 2–3 fail now and then under load ("moved 0.0 m"), also on the pre-change commit.
+- Stream B (`claude/peaceful-spence-2a28cc`, `83585b5`) merges with `a78572f` without conflicts. Merged: unit 81/81, e2e 29/32; the three failures are `core.test.mjs` 2–3 (and their parent test), which Stream B fails on its own: at the new 1× spawn the drone moves about 2 m in the test's window.
+
+### Changes applied
+
+- `25526b0` — C3 offline Province lookup (`src/provinceLookup.js`), no Nominatim.
+- `5c3dae0` — C1 basemap drawn in the browser, own XYZ tiles optional (ADR-0003).
+- `fc39bbc` — C2 simulated feed by default, own `aircraft.json`, community feeds only when picked, third-party extras opt-in.
+- `1ce107f` — C4 `vendor/three/` plus a network-first service worker (`sw.js`, `src/offline.js`).
+- `0dbbbff` — C5 rules card dated 8 December 2026 with sources; footer AIRAC line.
+- `fe84d4b` — C6 `PRIVACY.md` and `privacy.html`.
+- `a78572f` — review fixes: third-party text and URLs cleaned, photo credit, attribution with own tiles, privacy wording, MIT notice.
+
+### Decisions
+
+- Built-in basemap as the default — because no free raster tile service both allows paid use and fits the no-dependency rule.
+- Service worker added beyond the plan — because the plan's own check (Offline + reload) cannot pass without it.
+- Route lookups (adsbdb) are opt-in with photos and logos — because they are third-party calls too.
+- A community feed saved by an earlier build resolves to simulated until picked again — because it was an automatic default.
+- Footer links `privacy.html` — because common static servers download a `.md` file.
+- Rules-card sources stay in HTML comments, and the third-party extras keep the community-feed notice — because the plan says so (the review questioned both).
+- Review minors deferred: no field for `proxyBase`; offline copy registers only after boot finishes; on-demand files are cached once used; the cache is never pruned; a service worker on a dev port also covers other projects served there; the bad-URL message is overwritten by the next status; `makeAdsbxSource` comment says a failed circle is tolerated but it is not.
+
+### Pending verification
+
+- [ ] Real receiver: point "My receiver" at a live tar1090/readsb with CORS headers (only a stubbed one was tested).
+- [ ] DevTools → Offline reload by hand on the deployed https host.
+
+### Session close
+
+- TaskList: all closed.
+- Files written: see the commits above; nothing pushed.
+- Open follow-ups added to `state_TODO.md §3`: province shapefile origin, privacy contact, Strict CAAT 120 m vs card 90 m, heat records simulated traffic, sidecar still polls airplanes.live, core-test flake, agent docs still say CDN.

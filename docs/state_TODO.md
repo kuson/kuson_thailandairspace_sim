@@ -370,6 +370,15 @@ Operator should walk through `spec.md §6` in a real browser. Until then these a
 - [x] **2026-08-28:** `data/airspaces.schema.json` for IDE validation — DONE (draft-07) + `test/data/airspacesSchema.test.js` validating the live catalog against it. See §0h + `journal.md` (k).
 - [ ] Document local-tangent-plane math in `coords.js`.
 
+### P0 launch wave — Stream C follow-ups (2026-12-08)
+- [ ] Province outlines are MIT (apisit/thailand.json), but the shapefile they were converted from has no stated publisher or terms: confirm or replace before release (ADR-0003).
+- [ ] Add a privacy contact to `PRIVACY.md` before the app is sold (PDPA).
+- [ ] "Strict CAAT" mode clamps at 120 m AGL (`index.html` tooltip, `src/failures.js`) but the rules card says 90 m: decide which, and make them agree.
+- [ ] Traffic heat records simulated traffic as if it were real.
+- [ ] `scripts/path_heatmap_sidecar.py` and `scripts/path_heatmap_config.json` still poll airplanes.live (non-commercial terms).
+- [ ] `test/e2e/core.test.mjs` movement checks (2, 3) fail now and then on a loaded machine ("moved 0.0 m").
+- [ ] `docs/claude.md` and `docs/70-ops/CLAUDE-full.md` still call three.js "CDN-loaded".
+
 ### Out of scope for Phase 1 (parked)
 - [ ] Terrain, AGL/AMSL split, FL conversion, NOTAMs, mobile/touch.
 
