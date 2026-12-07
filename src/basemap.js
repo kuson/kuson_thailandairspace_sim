@@ -26,12 +26,15 @@ export function tileUrl(template, x, y, z) {
     .replaceAll("{z}", z).replaceAll("{x}", x).replaceAll("{y}", y);
 }
 
+// Still drawn over (or, on failure, instead of) the user's tiles.
+const BUNDLED_CREDIT = "Terrain and outlines: USGS, NOAA, apisit/thailand.json";
+
 /** Footer attribution for the active source. Plain text. */
 export function attributionText({ tileUrl: template, attribution } = {}) {
   if (!template) return LOCAL_ATTRIBUTION;
-  if (attribution?.trim()) return `Map tiles: ${attribution.trim()}`;
-  const host = new URL(template.replace(/\{[a-z]\}/g, "a")).host;
-  return `Map tiles: ${host} (your provider's terms apply)`;
+  const credit = attribution?.trim()
+    || `${new URL(template.replace(/\{[a-z]\}/g, "a")).host} (your provider's terms apply)`;
+  return `Map tiles: ${credit} · ${BUNDLED_CREDIT}`;
 }
 
 function clean(raw) {

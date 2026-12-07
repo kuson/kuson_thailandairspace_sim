@@ -35,7 +35,7 @@ The app charges money (ADR-0002), so its default ground imagery must allow comme
 2. **Bring your own service:** Settings → World → "Own map tiles" takes an `http(s)` XYZ template (`{z}/{x}/{y}`, optional `{s}`, `{r}`) and a credit line. It is stored in `kuson.basemap.v1`. A tile that fails to load is drawn locally.
 3. **Attribution** in the footer follows the active source:
    - built-in: "Basemap drawn from SRTM/GMTED2010 terrain (courtesy of USGS), ETOPO1 (NOAA) and apisit/thailand.json outlines" (terrain baked from AWS Terrain Tiles, whose [attribution list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) names these);
-   - own service: the user's credit line, or the host name and "your provider's terms apply".
+   - own service: the user's credit line, or the host name and "your provider's terms apply", followed by "Terrain and outlines: USGS, NOAA, apisit/thailand.json" (that data is still drawn, and a failed tile is drawn locally).
 
 ## Consequences
 
@@ -43,6 +43,8 @@ The app charges money (ADR-0002), so its default ground imagery must allow comme
 - No ground-tile request leaves the browser unless the user adds a service. The service must send CORS headers.
 - A detailed default can return later as a self-hosted raster pyramid (education tier "offline tiles") or a paid provider.
 
-## Open item: the province outlines have no licence
+## Province outlines: licence
 
-`data/provinces.geojson` comes from [apisit/thailand.json](https://github.com/apisit/thailand.json), which publishes **no licence file** (GitHub API, 2026-12-08); an earlier code comment calling it MIT was wrong. The outlines drive the HUD Province name, the province overlay and now the basemap. **Resolve before announcing a price.** A drop-in candidate is [geoBoundaries gbOpen THA ADM1](https://www.geoboundaries.org/api/current/gbOpen/THA/ADM1/) (OpenStreetMap-derived, ODbL 1.0, 77 provinces): rename `shapeName` to `name`, re-run `test/geo/`, and change the attribution string.
+`data/provinces.geojson` comes from [apisit/thailand.json](https://github.com/apisit/thailand.json), whose README publishes it under the MIT licence (© 2012 Apisit Toompakdee); the notice is bundled as `data/provinces.LICENSE.txt`. There is no `LICENSE` file, so GitHub's API reports none, which an earlier revision of this ADR wrongly took to mean unlicensed.
+
+One point is still open: the README says the file was converted from an ESRI shapefile (`gi_changwatv7308.shp`) and does not say who published that shapefile or on what terms. If the owner wants a source with a stated chain, [geoBoundaries gbOpen THA ADM1](https://www.geoboundaries.org/api/current/gbOpen/THA/ADM1/) (OpenStreetMap-derived, ODbL 1.0, 77 provinces) is a drop-in candidate: rename `shapeName` to `name`, re-run `test/geo/`, and change the attribution string.

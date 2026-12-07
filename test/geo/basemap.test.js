@@ -43,11 +43,11 @@ describe("attributionText", () => {
     assert.doesNotMatch(text, /CARTO/);
   });
 
-  it("shows the user's attribution for a custom source", () => {
-    assert.equal(
-      attributionText({ tileUrl: "https://h.example/{z}/{x}/{y}.png", attribution: "© Acme Maps" }),
-      "Map tiles: © Acme Maps",
-    );
+  it("shows the user's attribution for a custom source, and still credits the bundled data", () => {
+    // Terrain and outlines are drawn over any tiles, and a failed tile is drawn locally.
+    const text = attributionText({ tileUrl: "https://h.example/{z}/{x}/{y}.png", attribution: "© Acme Maps" });
+    assert.ok(text.startsWith("Map tiles: © Acme Maps"), text);
+    assert.match(text, /USGS.*NOAA.*apisit\/thailand\.json/);
   });
 
   it("names the host when a custom source has no attribution", () => {

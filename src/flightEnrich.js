@@ -47,6 +47,18 @@ const AIRLINE_BY_ICAO = {
   FDX: { name: "FedEx", iata: "FX" }, UPS: { name: "UPS", iata: "5X" },
 };
 
+// Third-party answers end up in the panel's HTML: text loses markup characters
+// and only https addresses are kept.
+const plain = (value) => (value == null ? null : String(value).replace(/[<>"]/g, "").slice(0, 80));
+function httpsUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 // ---------------- route + airline (adsbdb) ----------------
 
 const _routeCache = new Map();   // callsign → {airline,origin,dest} | null | Promise
@@ -75,12 +87,14 @@ export function enrichRoute(callsign) {
   if (cached !== undefined) return Promise.resolve(cached);
   const p = (async () => {
     try {
-      const r = await fetch(`https://api.adsbdb.com/v0/callsign/${cs}`);
+      const r = await fetch(`https://api.adsbdb.com/v0/callsign/${encodeURIComponent(cs)}`);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const fr = (await r.json())?.response?.flightroute;
       if (!fr) { _routeCache.set(cs, null); return null; }
-      const ap = (a) => a ? { iata: a.iata_code, icao: a.icao_code, name: a.name, municipality: a.municipality, country: a.country_name, lat: a.latitude, lon: a.longitude } : null;
-      const out = { airline: fr.airline || null, origin: ap(fr.origin), dest: ap(fr.destination) };
+      const ap = (a) => a ? { iata: plain(a.iata_code), icao: plain(a.icao_code), name: plain(a.name), municipality: plain(a.municipality), country: plain(a.country_name), lat: a.latitude, lon: a.longitude } : null;
+      const al = fr.airline;
+      const airline = al ? { name: plain(al.name), iata: plain(al.iata), icao: plain(al.icao) } : null;
+      const out = { airline, origin: ap(fr.origin), dest: ap(fr.destination) };
       _routeCache.set(cs, out);
       return out;
     } catch (err) {
@@ -176,10 +190,11 @@ export function aircraftPhoto(hex) {
   if (cached !== undefined) return Promise.resolve(cached);
   const p = (async () => {
     try {
-      const r = await fetch(`https://api.planespotters.net/pubapi/v1/photos/hex/${hex}`);
+      const r = await fetch(`https://api.planespotters.net/pubapi/v1/photos/hex/${encodeURIComponent(hex)}`);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const ph = (await r.json())?.photos?.[0];
-      const out = ph ? { thumb: ph.thumbnail_large?.src || ph.thumbnail?.src, link: ph.link, by: ph.photographer } : null;
+      const thumb = httpsUrl(ph?.thumbnail_large?.src || ph?.thumbnail?.src);
+      const out = thumb ? { thumb, link: httpsUrl(ph.link), by: plain(ph.photographer) } : null;
       _photoCache.set(hex, out);
       return out;
     } catch { _photoCache.set(hex, null); return null; }

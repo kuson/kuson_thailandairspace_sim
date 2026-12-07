@@ -33,3 +33,49 @@ test("simulated traffic stays local and its flight card does not hang", { timeou
   assert.ok(await page.evaluate(() => document.getElementById("liveFlightsCard").classList.contains("show")));
   assert.deepEqual(external, []);
 });
+
+test("own receiver with extras: photo is credited and third-party markup stays text", { timeout: 180_000 }, async (t) => {
+  const sim = await launchSim();
+  t.after(() => sim.close());
+  const { page } = sim;
+  const json = (body) => (route) => route.fulfill({
+    contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body),
+  });
+  const evil = '<img src=x onerror="window.__pwned=1">';
+  await page.route("https://feed.example/aircraft.json", json({ aircraft: [
+    { hex: "885123", flight: "THA102", lat: 13.9, lon: 100.6, alt_baro: 3000, gs: 200 },
+  ] }));
+  await page.route("https://api.adsbdb.com/**", json({ response: { flightroute: {
+    airline: { name: evil, iata: "TG" }, origin: { name: evil }, destination: { name: "Phuket" },
+  } } }));
+  await page.route("https://api.planespotters.net/**", json({ photos: [{
+    thumbnail_large: { src: "https://photos.example/a.jpg" }, link: "https://photos.example/p/1", photographer: "Ann",
+  }] }));
+
+  await waitForSim(page);
+  await dismissStartScreen(page);
+  await page.evaluate(() => {
+    const set = (id, value) => {
+      const el = document.getElementById(id);
+      el.value = value;
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    set("optFlightSource", "custom");
+    set("optFeedUrl", "https://feed.example/aircraft.json");
+    document.getElementById("optFlightExtras").click();
+    document.getElementById("optLiveFlights").click();
+  });
+  await page.waitForFunction(() => window.__sim.liveFlights.flights.size === 1, null, { timeout: 60_000 });
+  await page.evaluate(() => window.__sim.ui._selectFlight("885123"));
+  await page.waitForFunction(() => document.querySelector("#liveFlightsCard .lf-credit a")
+    && document.getElementById("liveFlightsCard").textContent.includes("Phuket"), null, { timeout: 30_000 });
+
+  const card = await page.evaluate(() => ({
+    credit: document.querySelector("#liveFlightsCard .lf-credit").textContent,
+    href: document.querySelector("#liveFlightsCard .lf-credit a").getAttribute("href"),
+    pwned: !!window.__pwned,
+  }));
+  assert.match(card.credit, /Ann.*planespotters\.net/);
+  assert.equal(card.href, "https://photos.example/p/1");
+  assert.equal(card.pwned, false);
+});

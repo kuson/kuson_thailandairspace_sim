@@ -1031,7 +1031,13 @@ export class UI {
     card.querySelector('[data-act="clear"]')?.addEventListener("click", () => { this.onSelectFlight?.(null); card.className = ""; card.innerHTML = ""; });
     // Re-render only when a route arrives: an empty answer would render forever.
     if (!f.route) enrichRoute(f.callsign).then((r) => { if (!r) return; f.route = r; if (lf.selectedId === icao) this._renderFlightCard(icao); });
-    aircraftPhoto(f.id).then((ph) => { const el = document.getElementById("lfPhoto"); if (ph?.thumb && el && lf.selectedId === icao) el.innerHTML = `<img class="lf-photo" src="${ph.thumb}" alt="">`; });
+    aircraftPhoto(f.id).then((ph) => {
+      const el = document.getElementById("lfPhoto");
+      if (!ph?.thumb || !el || lf.selectedId !== icao) return;
+      const by = ph.by || "photographer";
+      const credit = ph.link ? `<a href="${ph.link}" target="_blank" rel="noopener">${by}</a>` : by;
+      el.innerHTML = `<img class="lf-photo" src="${ph.thumb}" alt=""><div class="lf-credit">© ${credit} / planespotters.net</div>`;
+    });
   }
 
   /**

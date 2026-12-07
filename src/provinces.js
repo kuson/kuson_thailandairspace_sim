@@ -1,7 +1,7 @@
 // provinces.js — Thailand province boundary LineSegments overlay (P2.T6).
 //
 // Loads data/provinces.geojson (Thai provinces, GeoJSON FeatureCollection
-// from apisit/thailand.json, which publishes no licence — see ADR-0003),
+// from apisit/thailand.json, MIT — notice in data/provinces.LICENSE.txt),
 // walks every Polygon ring, and renders the boundaries as a single
 // LineSegments object in muted gold.
 // Sits at y=1 just above the basemap so it never z-fights but reads as

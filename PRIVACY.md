@@ -6,10 +6,10 @@ The app is a static web page. It has no accounts, no analytics, no advertising a
 
 ## What stays in your browser
 
-- Settings (theme, panel layout, controls, sound, scores and the like), in local storage under names starting kuson. and thairspace.. A map or receiver address you type is stored the same way.
+- Settings (theme, panel layout, controls, sound, scores and the like), in local storage under names starting kuson or thairspace.. A map or receiver address you type is stored the same way.
 - Traffic heat, if you turn recording on: aircraft positions over time, in the browser database kuson-path-heatmap.
 - An offline copy of the app's own files, so it opens without a network.
-- Your location, if you allow the browser to share it: used once to place you on the map. The app does not store it or send it anywhere, and the Province name is looked up on your device.
+- Your location, if you allow the browser to share it: used once to place you on the map. The app does not store it, and the Province name is looked up on your device. By default it is not sent anywhere; if you have set your own map tiles, the tiles requested around you tell that service roughly where you are.
 
 To delete all of it, clear this site's data in your browser's settings.
 
@@ -21,7 +21,7 @@ Everything else is off until you turn it on. Each service below then receives yo
 
 - Own map tiles: the tile service you entered receives the map tiles being viewed, which show roughly where you are flying.
 - Air traffic from your receiver: the address you entered receives a request for its aircraft list.
-- Air traffic from a community feed: airplanes.live, adsb.fi, adsb.lol, or the OpenSky proxy you set, receives a request for fixed areas over Thailand (not your position).
+- Air traffic from a community feed: airplanes.live, adsb.fi, adsb.lol, or OpenSky through a proxy, receives a request for fixed areas over Thailand (not your position).
 - Photos, logos, routes: adsbdb.com, pics.avs.io and planespotters.net receive the flight callsign, airline code or aircraft address being shown.
 
 Simulated traffic, the default, sends nothing.

@@ -1,5 +1,5 @@
 // test/liveFlights/sources.test.js — bring-your-own traffic feed (P0 task C2).
-import { describe, it, beforeEach } from "node:test";
+import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import {
   makeSource, customFeedUrl, isCommunitySource, enrichmentAllowed,
@@ -123,5 +123,38 @@ describe("third-party enrichment", () => {
     await enrichRoute("THA102");
     assert.equal(requested.length, 1);
     setEnrichmentEnabled(false);
+  });
+});
+
+describe("third-party answers are untrusted too", () => {
+  beforeEach(() => setEnrichmentEnabled(true));
+  afterEach(() => setEnrichmentEnabled(false));
+
+  it("strips markup from route and airline text, keeping ordinary punctuation", async () => {
+    respondWith({ response: { flightroute: {
+      airline: { name: "<img x>Air", iata: "T<G", icao: "THA" },
+      origin: { name: '<script>"x', iata_code: "BKK" },
+      destination: { name: "Xi'an", iata_code: "XIY" },
+    } } });
+    const route = await enrichRoute("XSS1");
+    assert.doesNotMatch([route.airline.name, route.airline.iata, route.origin.name].join(""), /[<>"]/);
+    assert.equal(route.dest.name, "Xi'an");
+  });
+
+  it("keeps a callsign inside its own path segment", async () => {
+    respondWith({});
+    await enrichRoute("A/B?C");
+    assert.deepEqual(requested, ["https://api.adsbdb.com/v0/callsign/A%2FB%3FC"]);
+  });
+
+  it("accepts only https photo addresses that cannot leave an attribute", async () => {
+    respondWith({ photos: [{
+      thumbnail_large: { src: 'https://t.example/a"onerror=x.jpg' },
+      link: "javascript:alert(1)", photographer: "<b>Ann</b>",
+    }] });
+    const photo = await aircraftPhoto("885999");
+    assert.doesNotMatch(photo.thumb, /"/);
+    assert.equal(photo.link, null);
+    assert.doesNotMatch(photo.by, /[<>"]/);
   });
 });
