@@ -111,7 +111,10 @@ the production key).
 
 - **Key verifies in Node but not in the browser.** `crypto.subtle` exists only
   in a secure context: `https://` or `http://localhost`. Serve the app over
-  TLS; a plain `http://<LAN IP>` origin can never unlock.
+  TLS; a plain `http://<LAN IP>` origin can never unlock. The card then reads
+  "This browser can't check licence keys — update it, or open the app over
+  https" (not "That key is not valid"); the same line appears in a frozen
+  browser without Ed25519 WebCrypto (Chromium before 2025 on Windows 7/8.1).
 - **"That key is not valid" for every key.** The constant is still the
   placeholder (§2), or the key was issued with a different private key (§4).
 - **Expired key still unlocks Full.** By design (ADR-0002): `exp` only

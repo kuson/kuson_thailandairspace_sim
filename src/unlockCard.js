@@ -30,12 +30,13 @@ export const UNLOCK_COPY = Object.freeze({
   accepted: "Key accepted — Full unlocked",
   acceptedEnded: (ymd) => `Key accepted — data refresh ended ${ymd}`,
   invalid: "That key is not valid",
+  unsupported: "This browser can't check licence keys — update it, or open the app over https",
   reason: (label) => `${label} is part of Full.`,
 });
 
 /** Status line for an unlock result. Expiry only changes the wording. */
 export function statusFor(result, now = Date.now()) {
-  if (!result?.ok) return UNLOCK_COPY.invalid;
+  if (!result?.ok) return result?.reason === "unsupported" ? UNLOCK_COPY.unsupported : UNLOCK_COPY.invalid;
   const p = result.payload;
   return refreshEntitled(p, now) ? UNLOCK_COPY.accepted : UNLOCK_COPY.acceptedEnded(p?.exp ?? "?");
 }
@@ -163,7 +164,7 @@ export function openUnlockCard(reason, { status = "" } = {}) {
     _els.activateBtn.hidden = false;
     _els.closeBtn.textContent = UNLOCK_COPY.notNow;
     _els.status.textContent = status;
-    _els.status.classList.toggle("is-error", status === UNLOCK_COPY.invalid);
+    _els.status.classList.toggle("is-error", status === UNLOCK_COPY.invalid || status === UNLOCK_COPY.unsupported);
     _els.key.value = "";
   }
   _card.removeAttribute("hidden");

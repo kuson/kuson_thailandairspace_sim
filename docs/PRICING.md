@@ -34,7 +34,9 @@ list, a Thai UI and a visible data-refresh cadence have shipped (ADR-0002).
   footer (or any control marked **Full**), paste the key into **Unlock Full**
   and press **Activate**; or open `https://<host>/?licence=<key>`.
 - The key is verified offline, in your browser, and stored only in this
-  browser's local storage (`kuson.licence.v1`). Nothing is sent anywhere. To
+  browser's local storage (`kuson.licence.v1`). It is never sent to a server
+  for checking. An activation link does carry the key in the page URL, which
+  the host's access log records; paste the key instead if that matters. To
   use Full in another browser, paste the same key there.
 - Keys are not tied to an account and cannot be revoked. Keep yours like a
   receipt.

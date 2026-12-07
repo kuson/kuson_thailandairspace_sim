@@ -52,7 +52,7 @@ import * as appMode from "./appMode.js";
 import * as uiProfiles from "./uiProfiles.js";
 import * as inputGuard from "./inputGuard.js";
 import { tier, GATED } from "./tier.js";
-import { openUnlockCard, UNLOCK_COPY } from "./unlockCard.js";
+import { openUnlockCard, UNLOCK_COPY, statusFor } from "./unlockCard.js";
 
 // B7.T9: build the start-screen overlay immediately (before bootstrap runs).
 // Failure-safe: if construction throws, stub methods are returned and dismissed
@@ -827,7 +827,7 @@ async function bootstrap() {
     if (!r) return;
     tier.lastUrlResult = null;
     if (r.ok) ui.showToast(UNLOCK_COPY.accepted);
-    else openUnlockCard(null, { status: UNLOCK_COPY.invalid });
+    else openUnlockCard(null, { status: statusFor(r) });   // "not valid", or the unsupported-browser line
   };
   startScreen.ready({
     onExplore: () => { audio.unlock(); ui.startScreenDismissed(); announceLicence(); ui.maybeShowCoach(); },

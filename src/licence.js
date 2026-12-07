@@ -86,20 +86,28 @@ const FREE = (reason) => ({ ok: false, tier: "free", payload: null, reason });
 /**
  * Verify a key against the embedded (or an injected) public key.
  * Resolves to { ok, tier: "free"|"full"|"edu", payload, reason? } and never
- * rejects. `reason` is "format" (unparseable), "signature" (does not verify
- * against pubkeyHex, or no WebCrypto available) or "payload" (signed, but the
- * fields are not a licence we understand). `now` is accepted for symmetry
- * with refreshEntitled; expiry never affects `ok`.
+ * rejects. `reason` is "format" (unparseable), "unsupported" (this browser
+ * cannot verify Ed25519: no crypto.subtle on plain http off localhost, or a
+ * frozen build whose importKey throws NotSupportedError), "signature" (does
+ * not verify against pubkeyHex) or "payload" (signed, but the fields are not
+ * a licence we understand). `now` is accepted for symmetry with
+ * refreshEntitled; expiry never affects `ok`.
  */
 export async function verifyKey(str, { pubkeyHex = LICENCE_PUBKEY_HEX, now = Date.now(), subtle = globalThis.crypto?.subtle } = {}) {
   void now;
   const parsed = parseKey(str);
   if (!parsed) return FREE("format");
   const pub = hexToBytes(pubkeyHex);
-  if (!pub || !subtle) return FREE("signature");
+  if (!pub) return FREE("signature");
+  if (!subtle) return FREE("unsupported");
+  let key;
+  try {
+    key = await subtle.importKey("raw", pub, { name: "Ed25519" }, false, ["verify"]);
+  } catch (e) {
+    return FREE(e?.name === "NotSupportedError" ? "unsupported" : "signature");
+  }
   let ok = false;
   try {
-    const key = await subtle.importKey("raw", pub, { name: "Ed25519" }, false, ["verify"]);
     ok = await subtle.verify("Ed25519", key, parsed.sigBytes, parsed.payloadBytes);
   } catch {
     ok = false;

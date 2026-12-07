@@ -116,7 +116,7 @@ export const tier = {
       tier.lastUrlResult = r.ok ? { ok: true, tier: r.tier } : { ok: false, reason: r.reason };
       if (r.ok) return tier.current;
     }
-    const stored = readStored(storage);
+    const stored = readStored(tier._storage);
     if (stored) {
       const r = await tier._verify(stored);
       if (r.ok) apply(r);

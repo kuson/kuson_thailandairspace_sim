@@ -145,3 +145,24 @@ describe("tier.load() without reachable storage", () => {
     }
   });
 });
+
+// Final review fix, second half: with no `storage` argument (the browser
+// call in main.js), load() must read the stored key from globalThis.localStorage.
+describe("tier.load() with default storage", () => {
+  it("reads a stored key from globalThis.localStorage when no storage is passed", async () => {
+    tier._reset();
+    tier._verify = verifyStub({ GOOD: FULL });
+    const desc = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    const mem = memStorage({ [LICENCE_LS_KEY]: JSON.stringify({ key: "GOOD" }) });
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, value: mem });
+    try {
+      const t = await tier.load({ location: fakeLocation(""), history: fakeHistory() });
+      assert.equal(t, "full", "the stored key unlocks on a plain reload");
+      await tier.unlock("GOOD");
+      assert.equal(mem._m.has(LICENCE_LS_KEY), true, "unlock persists to the same storage");
+    } finally {
+      if (desc) Object.defineProperty(globalThis, "localStorage", desc); else delete globalThis.localStorage;
+      tier._reset();
+    }
+  });
+});
