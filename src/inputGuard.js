@@ -37,6 +37,10 @@
 // kept/superseded classification.
 
 /** @type {object|null} */
+// A5: the only module import here — unlockCard.js is DOM-free until opened,
+// so a Node driver with stub handles still loads this file.
+import { isUnlockCardOpen, closeUnlockCard } from "./unlockCard.js";
+
 let _appMode = null;
 /** @type {object|null} */
 let _game = null;
@@ -152,6 +156,15 @@ function _onEscapeCapture(e) {
     e.preventDefault();
     e.stopPropagation();
     _dismissConfirmCard();
+    return;
+  }
+
+  // A5: the Unlock Full card closes next and the ladder stops here, so Esc
+  // from a locked tier tab stays on the briefing (plan Review Focus 5).
+  if (isUnlockCardOpen()) {
+    e.preventDefault();
+    e.stopPropagation();
+    closeUnlockCard();
     return;
   }
 

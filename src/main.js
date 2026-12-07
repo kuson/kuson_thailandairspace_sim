@@ -51,6 +51,8 @@ import { installGfx, getGfxSettings } from "./gfx.js";
 import * as appMode from "./appMode.js";
 import * as uiProfiles from "./uiProfiles.js";
 import * as inputGuard from "./inputGuard.js";
+import { tier, GATED } from "./tier.js";
+import { openUnlockCard, UNLOCK_COPY } from "./unlockCard.js";
 
 // B7.T9: build the start-screen overlay immediately (before bootstrap runs).
 // Failure-safe: if construction throws, stub methods are returned and dismissed
@@ -543,6 +545,11 @@ async function bootstrap() {
   window.__sim.tourGuide = tourGuide;
   startScreen.tick("Loading tour data…");
 
+  // A3: resolve the tier (stored key, ?licence=) before the UI is built so
+  // gated controls render locked or unlocked from the first paint.
+  await tier.load();
+  startScreen.tick("Checking licence…");
+
   ui = new UI({
     drone,
     camera,
@@ -557,7 +564,11 @@ async function bootstrap() {
   // Re-publish ui on __sim now that it exists — the top-level assignment
   // captured it as undefined because bootstrap() is async.
   window.__sim.ui = ui;
+  window.__sim.tier = tier;   // A3: debug / e2e surface
   ui.onPlay = playGame;   // P0-B4
+  // A4: Realistic flight model and gamepad are Full; drone.js reports the blocked attempt.
+  drone.onGated = () => { ui.showToast("Realistic mode is in Full"); openUnlockCard(GATED.realistic); };
+  drone.onGamepadGated = () => { ui.showToast("Gamepad control is in Full"); openUnlockCard(GATED.realistic); };
   startScreen.tick("Building UI…");
   mountBasemapField({
     anchor: document.getElementById("optEnhancedGfx")?.closest("label"),
@@ -597,13 +608,18 @@ async function bootstrap() {
   const lfSettings = getLiveFlightsSettings();
   const applyExtras = () => setEnrichmentEnabled(enrichmentAllowed(lfSettings));
   const chooseTraffic = (patch) => { setLiveFlightsSettings(patch); Object.assign(lfSettings, patch); applyExtras(); };
+  // A4: a stored receiver feed does not survive a locked boot (ui.js shows Simulated too).
+  if (lfSettings.source === "custom" && tier.gated(GATED.liveCustom)) chooseTraffic({ source: "mock" });
   applyExtras();
   liveFlights.setCustomUrl(lfSettings.customUrl);
   liveFlights.setSource(lfSettings.source);
   liveFlights.setIntervalMs(lfSettings.intervalMs);
   if (lfSettings.proxyBase) liveFlights.setProxyBase(lfSettings.proxyBase);
   liveFlights.onStatusChange = (s) => ui.setLiveFlightsStatus(s);
-  ui.onFlightSourceChange = (id) => { chooseTraffic({ source: id }); liveFlights.setSource(id); };
+  ui.onFlightSourceChange = (id) => {
+    if (id === "custom" && tier.gated(GATED.liveCustom)) return;   // A4: ui.js reverts the select and opens the card
+    chooseTraffic({ source: id }); liveFlights.setSource(id);
+  };
   ui.onFlightUrlChange = (url) => { chooseTraffic({ customUrl: url }); liveFlights.setCustomUrl(url); };
   ui.onFlightExtrasChange = (on) => chooseTraffic({ enrich: on });
   ui.onFlightIntervalChange = (ms) => { setLiveFlightsSettings({ intervalMs: ms }); liveFlights.setIntervalMs(ms); };
@@ -614,6 +630,8 @@ async function bootstrap() {
   };
   follow.onChange = (fl) => ui.setFollowing?.(fl ? fl.id : null);
 
+  // A4: the traffic-heat recorder is Full; a stored recordingOn must not record while locked.
+  if (tier.gated(GATED.trafficHeat)) setPathHeatmapSettings({ recordingOn: false });
   const pathHeatmap = await createPathHeatmapModule({
     scene,
     liveFlights,
@@ -626,6 +644,7 @@ async function bootstrap() {
     void pathHeatmap.onLiveFlightsChange();
   };
   ui.onHeatRecordToggle = (on) => {
+    if (on && tier.gated(GATED.trafficHeat)) return;   // A4: ui.js reverts the box and opens the card
     setPathHeatmapSettings({ recordingOn: on });
     void pathHeatmap.applySettings();
   };
@@ -800,12 +819,22 @@ async function bootstrap() {
   // P0-B7: every hand-off starts the help-card collapse timer; Explore also
   // offers the first-run coach (tour/game entries get it on their first
   // return to freestyle — see the appMode.onChange hook below).
+  // A5: a ?licence= key seen at boot is reported once the start screen is gone
+  // (the unlock card sits below the start screen's z-index). Before the coach,
+  // so a bad key's card suppresses the coach for this visit rather than stacking.
+  const announceLicence = () => {
+    const r = tier.lastUrlResult;
+    if (!r) return;
+    tier.lastUrlResult = null;
+    if (r.ok) ui.showToast(UNLOCK_COPY.accepted);
+    else openUnlockCard(null, { status: UNLOCK_COPY.invalid });
+  };
   startScreen.ready({
-    onExplore: () => { audio.unlock(); ui.startScreenDismissed(); ui.maybeShowCoach(); },
-    onTour:    () => { audio.unlock(); ui.startScreenDismissed(); ui.startTour("short"); },   // P0-B5: via ui so the panel enters its tour state
-    onPlay:    () => { ui.startScreenDismissed(); playGame(); },
+    onExplore: () => { audio.unlock(); ui.startScreenDismissed(); announceLicence(); ui.maybeShowCoach(); },
+    onTour:    () => { audio.unlock(); ui.startScreenDismissed(); ui.startTour("short"); announceLicence(); },   // P0-B5: via ui so the panel enters its tour state
+    onPlay:    () => { ui.startScreenDismissed(); playGame(); announceLicence(); },
   });
-  if (startScreen.dismissed) ui.startScreenDismissed();   // no overlay (construction failed): don't leave the card open forever
+  if (startScreen.dismissed) { ui.startScreenDismissed(); announceLicence(); }   // no overlay (construction failed): don't leave the card open forever
 }
 
 // P6.T3: on touch-only devices (no fine pointer) the sim is unusable —

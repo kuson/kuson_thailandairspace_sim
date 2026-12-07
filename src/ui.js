@@ -26,6 +26,8 @@ import * as uiProfiles from "./uiProfiles.js";
 import { theme, applyTheme, canvasAlpha, THEMES, onThemeChange } from "./theme.js";
 import { getGfxSettings } from "./gfx.js";
 import { inputAllowed } from "./inputGuard.js";
+import { tier, GATED } from "./tier.js";
+import { openUnlockCard, refreshGateBadges, makeFullBadge } from "./unlockCard.js";
 
 // Betterment-2 P3.T3: glyph per history event type for the collapsible list.
 const HISTORY_GLYPHS = {
@@ -305,6 +307,7 @@ export class UI {
     this._initEasyModeIntro();
     this._initHudMode();
     this._initTourEndedCard();
+    this._initTierUi();   // A4/A5: gate badges, locked controls, footer chip
   }
 
   setTourRunning(on) {
@@ -425,11 +428,12 @@ export class UI {
       <p class="tour-intro">${meta.tagline ?? "Guided flight from Bangkok through the volumes that matter."}</p>
       <div class="tour-actions">
         <button type="button" id="tourShortBtn" class="primary">${short?.label ?? "Express tour"}</button>
-        <button type="button" id="tourFullBtn">${full?.label ?? "Full tour"}</button>
+        <button type="button" id="tourFullBtn" data-gated="fullTour">${full?.label ?? "Full tour"}</button>
       </div>
       <p class="tour-hint">Takeoff → smooth warp to each stop → Welcome to Explore. Skip anytime.</p>`;
     this.tourShortBtn = document.getElementById("tourShortBtn");
     this.tourFullBtn = document.getElementById("tourFullBtn");
+    this.tourFullBtn?.appendChild(makeFullBadge());   // A4: shown only while locked (CSS)
     this._bindTour();
   }
 
@@ -441,6 +445,8 @@ export class UI {
    */
   startTour(id) {
     if (!this.tourGuide || this._tourRunning) return false;
+    // A4: the full country tour is Full; a locked click opens the card and nothing else.
+    if (id === "full" && tier.gated(GATED.fullTour)) { openUnlockCard(GATED.fullTour); return false; }
     const ok = this.tourGuide.start(id);
     if (ok) {
       this.setTourRunning(true);
@@ -560,16 +566,27 @@ export class UI {
     const themeRowEl = document.getElementById("themeRow");
     if (themeRowEl) {
       themeRowEl.innerHTML = `
-        <label class="opt">
-          Theme
+        <label class="opt" data-gated="themes">
+          Theme <span class="badge-full">Full</span>
           <select id="optTheme" class="opt-select">
             ${Object.entries(THEMES).map(([name, t]) => `<option value="${name}">${t.label}</option>`).join("")}
           </select>
         </label>`;
       const themeSel = themeRowEl.querySelector("#optTheme");
       if (themeSel) {
+        // A4: Daylight/NVG/Amber are Full. A persisted one does not survive a
+        // locked boot; a locked pick reverts to Classic and opens the card.
+        if (tier.gated(GATED.themes) && theme.current !== THEMES.classic) applyTheme("classic");
         themeSel.value = Object.keys(THEMES).find((name) => THEMES[name] === theme.current) ?? "classic";
-        themeSel.addEventListener("change", () => applyTheme(themeSel.value));
+        themeSel.addEventListener("change", () => {
+          if (themeSel.value !== "classic" && tier.gated(GATED.themes)) {
+            themeSel.value = "classic";
+            openUnlockCard(GATED.themes);
+            return;
+          }
+          applyTheme(themeSel.value);
+        });
+        this._themeSel = themeSel;
       }
     }
 
@@ -721,7 +738,7 @@ export class UI {
       <label class="opt"><input type="checkbox" id="optDeclutter" /> Declutter</label>
       <label class="opt"><input type="checkbox" id="optEnhancedGfx" /> Enhanced graphics</label>
       <label class="opt"><input type="checkbox" id="optLiveFlights" /> Show air traffic</label>
-      <label class="opt">
+      <label class="opt" data-gated="liveCustom">
         Flight source
         <select id="optFlightSource" class="opt-select">
           <option value="mock">Simulated (offline)</option>
@@ -749,8 +766,9 @@ export class UI {
         </select>
       </label>
       <div id="liveFlightsStatus" class="opt" style="opacity:.75;font-size:11px">Air traffic: off</div>
-      <div id="trafficHeatBlock">
-        <div class="opt" style="margin-top:6px;font-size:11px;opacity:.6;text-transform:uppercase;letter-spacing:.06em">Traffic heat</div>
+      <div id="trafficHeatBlock" data-gated="trafficHeat">
+        <div class="opt" style="margin-top:6px;font-size:11px;opacity:.6;text-transform:uppercase;letter-spacing:.06em">Traffic heat <span class="badge-full">Full</span></div>
+        <div class="opt gate-note" id="trafficHeatGateNote">Traffic-heat recorder is part of Full · <a href="#" id="trafficHeatUnlock">Unlock Full</a></div>
         <label class="opt"><input type="checkbox" id="optHeatRecord" /> Record traffic heat</label>
         <label class="opt">Writer
           <select id="optHeatWriter" class="opt-select">
@@ -857,7 +875,12 @@ export class UI {
     const liveIvl = el.querySelector("#optFlightInterval");
     const lf = getLiveFlightsSettings();
     if (liveChk) liveChk.checked = lf.enabled;
-    if (liveSrc) liveSrc.value = lf.source;
+    if (liveSrc) {
+      // A4: your own receiver feed is Full; a stored one shows as Simulated while locked (main.js persists the same).
+      liveSrc.value = lf.source === "custom" && tier.gated(GATED.liveCustom) ? "mock" : lf.source;
+      this._lastFlightSource = liveSrc.value;
+      this._liveSrcSel = liveSrc;
+    }
     if (liveIvl) liveIvl.value = String(lf.intervalMs);
     liveChk?.addEventListener("change", () => this.onLiveFlightsToggle?.(liveChk.checked));
     const feedUrl = el.querySelector("#optFeedUrl");
@@ -870,7 +893,17 @@ export class UI {
         isCommunitySource(liveSrc.value) || extras.checked ? "" : "none";
     };
     syncFeedRows();
-    liveSrc?.addEventListener("change", () => { syncFeedRows(); this.onFlightSourceChange?.(liveSrc.value); });
+    liveSrc?.addEventListener("change", () => {
+      if (liveSrc.value === "custom" && tier.gated(GATED.liveCustom)) {   // A4: locked pick → revert + card
+        liveSrc.value = this._lastFlightSource ?? "mock";
+        syncFeedRows();
+        openUnlockCard(GATED.liveCustom);
+        return;
+      }
+      this._lastFlightSource = liveSrc.value;
+      syncFeedRows();
+      this.onFlightSourceChange?.(liveSrc.value);
+    });
     extras?.addEventListener("change", () => { syncFeedRows(); this.onFlightExtrasChange?.(extras.checked); });
     isolateTyping(feedUrl);
     feedUrl?.addEventListener("change", () => {
@@ -917,7 +950,14 @@ export class UI {
     if (heat2d) heat2d.checked = heat.show2d;
     if (heat3d) heat3d.checked = heat.show3d;
     if (heatOpacity) heatOpacity.value = String(Math.round(heat.opacity * 100));
-    heatRec?.addEventListener("change", () => this.onHeatRecordToggle?.(heatRec.checked));
+    heatRec?.addEventListener("change", () => {
+      if (heatRec.checked && tier.gated(GATED.trafficHeat)) {   // A4: controls are disabled while locked; belt and braces
+        heatRec.checked = false;
+        openUnlockCard(GATED.trafficHeat);
+        return;
+      }
+      this.onHeatRecordToggle?.(heatRec.checked);
+    });
     heatWriter?.addEventListener("change", () => this.onHeatWriterChange?.(heatWriter.value));
     heatWindow?.addEventListener("change", () => {
       if (heatCustomRange) heatCustomRange.style.display = heatWindow.value === "custom" ? "" : "none";
@@ -2500,6 +2540,53 @@ export class UI {
     }
   }
 
+  /** Public toast; A4 gates use it ("Realistic mode is in Full"). */
+  showToast(message) { this._showFlyToToast(message); }
+
+  // ── Tier (ADR-0002, A4/A5) ──────────────────────────────────────────────
+  /** Footer chip, gate badges and locked controls; re-applied on every tier change. */
+  _initTierUi() {
+    this._tierChip = document.getElementById("tierChip");
+    this._tierChip?.addEventListener("click", () => { if (!tier.isFull()) openUnlockCard(); });
+    document.getElementById("trafficHeatUnlock")?.addEventListener("click", (e) => { e.preventDefault(); openUnlockCard(GATED.trafficHeat); });
+    this._applyTierState();
+    tier.on(() => this._applyTierState());
+  }
+
+  _applyTierState() {
+    refreshGateBadges();
+    if (this._themeSel) {
+      const locked = tier.gated(GATED.themes);
+      for (const opt of this._themeSel.options) {
+        opt.textContent = (THEMES[opt.value]?.label ?? opt.value) + (locked && opt.value !== "classic" ? " · Full" : "");
+      }
+    }
+    if (this._liveSrcSel) {
+      const opt = this._liveSrcSel.querySelector('option[value="custom"]');
+      if (opt) opt.textContent = "My receiver (aircraft.json)" + (tier.gated(GATED.liveCustom) ? " · Full" : "");
+    }
+    const heatBlock = document.getElementById("trafficHeatBlock");
+    if (heatBlock) {
+      const locked = tier.gated(GATED.trafficHeat);
+      heatBlock.querySelectorAll("input, select, button").forEach((c) => { c.disabled = locked; });
+    }
+    this._refreshTierChip();
+  }
+
+  _refreshTierChip() {
+    const chip = this._tierChip;
+    if (!chip) return;
+    if (!tier.isFull()) {
+      chip.textContent = "Free · Unlock Full";
+      chip.classList.add("is-free");
+      chip.disabled = false;
+    } else {
+      chip.textContent = tier.refreshUntil ? `Full · refresh until ${tier.refreshUntil}` : "Full · refresh ended";
+      chip.classList.remove("is-free");
+      chip.disabled = true;
+    }
+  }
+
   _showFlyToToast(message) {
     const el = this._flyToToast;
     if (!el) return;
@@ -2548,7 +2635,7 @@ export class UI {
 
   /** True while a modal card (tour-ended, briefing, debrief, confirm) is up. */
   _modalCardOpen() {
-    return ["tourEndedCard", "gameBriefing", "gameDebrief", "inputGuardConfirm"].some((id) => {
+    return ["tourEndedCard", "gameBriefing", "gameDebrief", "inputGuardConfirm", "unlockCard"].some((id) => {
       const el = document.getElementById(id);
       return !!el && !el.hasAttribute("hidden");
     });

@@ -21,6 +21,9 @@
 import { ScrambleWave, DIFFICULTY_TIERS } from "./scramble.js";
 import { InterceptWave } from "./intercept.js";
 import { GameScore, getGameStats, setGameStats } from "./score.js";
+import * as gates from "./gameGates.js";
+import { GATED } from "../tier.js";
+import { openUnlockCard, isUnlockCardOpen, makeFullBadge, refreshGateBadges } from "../unlockCard.js";
 
 // Map persisted key string → tier object (fallback to CADET).
 function _tierFromKey(key) {
@@ -244,7 +247,12 @@ export class GameMode {
 
   // ── BRIEFING ───────────────────────────────────────────────────────────────
 
+  /** A4: CADET always; PILOT/ACE once Full (src/game/gameGates.js). */
+  canSelectTier(key) { return gates.canSelectTier(key); }
+
   _selectTier(key) {
+    // A4: a locked pick opens the unlock card and changes nothing (selection-time gate).
+    if (!gates.canSelectTier(key)) { openUnlockCard(GATED.gamePilotAce); return false; }
     // Update active highlight on tier buttons.
     if (this._tierBtns) {
       Object.values(this._tierBtns).forEach((tb) => {
@@ -257,6 +265,7 @@ export class GameMode {
     if (li) li.textContent = `${tier.contacts} unidentified contacts inbound`;
     // Persist selection.
     setGameStats({ difficulty: key });
+    return true;
   }
 
   _selectMode(mode) {
@@ -281,17 +290,19 @@ export class GameMode {
     if (!this._briefingCard) this._buildBriefingCard();
 
     // Restore persisted tier + mode selection on each open.
-    const savedKey  = getGameStats().difficulty ?? "cadet";
+    const savedKey  = gates.firstAllowedTier(getGameStats().difficulty ?? "cadet");   // A4: a stored PILOT/ACE falls back to CADET while free
     const savedMode = getGameStats().mode ?? "scramble";
     this._selectTier(savedKey);
     this._selectMode(savedMode);
 
     this._briefingCard.removeAttribute("hidden");
+    refreshGateBadges(this._briefingCard);
 
     // Capture-phase keydown, gated on card visibility — permanent listener.
     if (!this._briefingKeyListener) {
       this._briefingKeyListener = (e) => {
         if (this._briefingCard?.hasAttribute("hidden")) return;
+        if (isUnlockCardOpen()) return;   // A5: keys belong to the unlock card while it is up
         if (e.key === "Enter") {
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -408,6 +419,7 @@ export class GameMode {
       tb.className = "gc-tier";
       tb.textContent = t.label;
       tb.dataset.tierKey = t.key;
+      if (t.key !== "cadet") { tb.dataset.gated = GATED.gamePilotAce; tb.appendChild(makeFullBadge()); }   // A4
       tb.addEventListener("click", () => this._selectTier(t.key));
       tierRow.appendChild(tb);
       this._tierBtns[t.key] = tb;
@@ -496,7 +508,7 @@ export class GameMode {
     this._score = new GameScore();
     // Resolve difficulty tier + mode from persistence.
     const stats2   = getGameStats();
-    const tierKey  = stats2.difficulty ?? "cadet";
+    const tierKey  = gates.firstAllowedTier(stats2.difficulty ?? "cadet");   // A4: never a locked tier, whatever is stored
     const gameMode = stats2.mode ?? "scramble";
     const tier     = _tierFromKey(tierKey);
     const wi       = this._waveIndex;
@@ -598,6 +610,7 @@ export class GameMode {
     if (!this._debriefKeyListener) {
       this._debriefKeyListener = (e) => {
         if (this._debriefCard?.hasAttribute("hidden")) return;
+        if (isUnlockCardOpen()) return;   // A5: keys belong to the unlock card while it is up
         if (e.key === "Enter") {
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -747,6 +760,7 @@ export class GameMode {
     if (!this._debriefKeyListener) {
       this._debriefKeyListener = (e) => {
         if (this._debriefCard?.hasAttribute("hidden")) return;
+        if (isUnlockCardOpen()) return;   // A5: keys belong to the unlock card while it is up
         if (e.key === "Enter") {
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -833,7 +847,11 @@ export class GameMode {
     const tierBtn = q("#gameDebriefTierBtn"), endBtn   = q("#gameDebriefEndBtn");
     const aborted  = !!this._lastAborted;
     const nextTier = aborted ? null : this._nextTierAfter(getGameStats().difficulty ?? "cadet");
-    if (nextBtn) { nextBtn.textContent = "Next wave (Enter)"; nextBtn.hidden = aborted; }
+    if (nextBtn) {
+      nextBtn.textContent = "Next wave (Enter)"; nextBtn.hidden = aborted;
+      // A4: the wave after the free CADET wave 1 is Full (ADR-0002 "one free wave").
+      nextBtn.dataset.gated = GATED.gamePilotAce; nextBtn.appendChild(makeFullBadge());
+    }
     if (retryBtn) {
       retryBtn.textContent = aborted ? "Retry wave (Enter)" : "Retry wave";
       retryBtn.classList.toggle("gc-btn-primary", aborted);
@@ -841,9 +859,13 @@ export class GameMode {
     }
     if (tierBtn) {
       tierBtn.hidden = !nextTier;
-      if (nextTier) { tierBtn.textContent = `Next tier → ${nextTier.label}`; tierBtn.dataset.tier = nextTier.key; }
+      if (nextTier) {
+        tierBtn.textContent = `Next tier → ${nextTier.label}`; tierBtn.dataset.tier = nextTier.key;
+        tierBtn.dataset.gated = GATED.gamePilotAce; tierBtn.appendChild(makeFullBadge());   // A4
+      }
     }
     if (endBtn) endBtn.textContent = "Back to Explore (Esc)";
+    refreshGateBadges(this._debriefCard);
   }
 
   /** The tier after `key` in DIFFICULTY_TIERS order, or null at the top. */
@@ -861,6 +883,8 @@ export class GameMode {
 
   /** "Next wave" handler: advance wave index and begin the next wave. */
   _nextWaveDebrief() {
+    // A4: free plays CADET wave 1 only — the next wave opens the unlock card instead (ADR-0002).
+    if (!gates.canStartWave(getGameStats().difficulty ?? "cadet", this._waveIndex + 1)) { openUnlockCard(GATED.gamePilotAce); return; }
     this._hideDebrief();
     this._waveIndex++;
     this._beginWave();
@@ -877,6 +901,7 @@ export class GameMode {
   _nextTier() {
     const next = this._nextTierAfter(getGameStats().difficulty ?? "cadet");
     if (!next) return;
+    if (!gates.canSelectTier(next.key)) { openUnlockCard(GATED.gamePilotAce); return; }   // A4: never bypasses the lock
     this._hideDebrief();
     setGameStats({ difficulty: next.key });
     this._waveIndex    = 1;

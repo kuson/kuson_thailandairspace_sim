@@ -35,7 +35,8 @@ test("simulated traffic stays local and its flight card does not hang", { timeou
 });
 
 test("own receiver with extras: photo is credited and third-party markup stays text", { timeout: 180_000 }, async (t) => {
-  const sim = await launchSim();
+  // Stream A: your own receiver feed is a Full feature, so this session boots unlocked.
+  const sim = await launchSim({ tier: "full" });
   t.after(() => sim.close());
   const { page } = sim;
   const json = (body) => (route) => route.fulfill({
