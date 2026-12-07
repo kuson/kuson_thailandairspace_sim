@@ -121,7 +121,7 @@ When you fly the Mavic 3 in Realistic Mode, a full CAAT-flavoured systems stack 
 - **Airspaces:** continuous **translucent extruded walls** with a floor→ceiling colour gradient and outline rings — not wireframe cages. Optional 3D sprite labels. Colored by category — red CTR, orange TMA, yellow Class D, solid-red Prohibited, purple Restricted, deep-orange Danger. Prohibited/Restricted also get a colorblind-safe pattern — diagonal hatch / dot grid — on both the 3-D walls (procedural, world-space) and the radar.
 - **Cities & provinces:** Thai city beacons and a muted province-boundary overlay for spatial orientation.
 - **Compass:** N/S/E/W marker poles at ±200 km.
-- **HUD (top-left):** lat/lon, **Amphoe + Province** (Nominatim), AMSL + AGL altitude, heading compass, speed, vertical speed, wind, battery/link/next chips, mode chip, inside-airspace chips, the collapsible flight-history strip, and the **CAAT** toggle.
+- **HUD (top-left):** lat/lon, **Province** (offline lookup), AMSL + AGL altitude, heading compass, speed, vertical speed, wind, battery/link/next chips, mode chip, inside-airspace chips, the collapsible flight-history strip, and the **CAAT** toggle.
 - **Alerts:** a single prioritized banner (no-fly > authorisation > RTH > over-regulated > over-operational > approaching > advisory) with lower-priority alerts shown as chips beneath it — one banner at a time, never a stack.
 - **Minimap (bottom-left):** top-down radar with optional basemap underlay, FOV cone, range rings, baked airspace polygons, nose + ground-track vectors. Toggles above the minimap.
 - **Live flights + Traffic heat (panel → TRAFFIC / Display options):** optional ADS-B overlay (default off). **Traffic heat** records positions into a time-bucketed density grid (IndexedDB), with view presets (1h/6h/24h/7d/all/custom), 2D radar underlay + 3D ground heat plane, and browser or sidecar writer — alt bins stored for future stacked viz.
@@ -225,7 +225,8 @@ kuson_thailandairspace_sim/
 │   ├── altitudeAdvisor.js  # per-preset ceiling warning state machine
 │   ├── alerts.js       # single-banner alert priority queue
 │   ├── flyto.js / tourGuide.js / flightHistory.js  # fly-to ({ok,reason}), tours, event-log + undo
-│   ├── geolocation.js / geocode.js               # start location, Amphoe/Province lookup
+│   ├── geolocation.js / geocode.js               # start location, HUD Province label
+│   ├── provinceLookup.js                         # offline point-in-polygon Province lookup
 │   └── ui.js           # HUD, minimap (offscreen-baked), panel, settings, instruments, alerts
 ├── data/
 │   ├── airspaces.json  # the airspace catalog (sourced + approximate)

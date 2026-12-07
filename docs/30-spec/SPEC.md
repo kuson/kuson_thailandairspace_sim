@@ -193,7 +193,7 @@ Nationwide airport CTR/TMA overlays (including RTAF bases Takhli, Khorat, Kampha
 - Fly-to and reset push/pop stack entries; catalog warp pushes on completion.
 
 ### 3.8 Overlays
-- **Place label** (`#placeLabel`): bottom-center reverse-geocoded Amphoe + Province via Nominatim (`src/geocode.js`); transparent background with text shadow for readability; cached on a ~100 m grid, throttled to ~1 req/s.
+- **Place label** (`#placeLabel`): bottom-center Province name, looked up offline by ray casting against `data/provinces.geojson` (`src/provinceLookup.js`, via `src/geocode.js`); shows — at sea or outside Thailand. No geocoding service is called and the position never leaves the browser. Transparent background with text shadow for readability.
 - **Crosshairs** (`#crosshairs`): visible in identify mode or down view.
 - **Nadir info** (`#crosshairInfo`): lat/lon under crosshairs in down view.
 - **View mode badge** (`#viewModeBadge`): prompts to press the same arrow again for front view (down / left / right).
@@ -438,7 +438,8 @@ kuson_thailandairspace_sim/
 ├── src/
 │   ├── main.js               # Three.js scene + ground + compass + bootstrap loop
 │   ├── ground.js             # DynamicGround (zoom-9 base + zoom-11 detail tiles)
-│   ├── geocode.js            # Nominatim reverse geocode (Amphoe, Province)
+│   ├── geocode.js            # HUD place label (offline Province)
+│   ├── provinceLookup.js     # point-in-polygon against provinces.geojson
 │   ├── geolocation.js        # Browser GPS startup with Thailand bounds check
 │   ├── drone.js              # 6-DoF controls, speed presets, camera modes, pointer-lock
 │   ├── airspace.js           # JSON loader, wireframe volumes, highlight fills, labels
