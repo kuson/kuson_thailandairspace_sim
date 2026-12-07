@@ -1992,6 +1992,38 @@ Executed the full B5 + B6 playbook to completion (10 atomic commits) and first l
 - Owner ruling: clamp at 90 m. `99a5230` moved the geofence authorisation ceiling (`src/failures.js`) and the Mavic regulated band (`src/ceilings.js`) from 120 m to 90 m AGL, with `test/altitude/ceilings.test.js`; unit 84/84, e2e 32/32.
 - Side effect seen in the preview: the Explore spawn (120 m AMSL) booted under "OUT OF REGULATED RANGE — descend to 90 m AGL". Owner chose 75 m. Taken from Stream C's `b8e5f66` (60 m, its spawn unit case, and the browser case in `test/e2e/legal-text.test.mjs` that sees the drone held at 90 m in the Chiang Rai CTR) and set to 75 m AMSL: under the limit and clear of the advisor's 81 m "approaching" band. Stream C's branch `claude/epic-faraday-e3abdc` (60 m, plus its journal block (t)) is superseded and not merged.
 - Stream C's findings carried here, not acted on:
-  - [ ] Owner ruling: the Strict CAAT clamp applies only inside Class D CTRs and TMAs (one Class D in the catalog, Chiang Rai; TMAs start at 3,000 ft). Over the Bangkok CTR (Class C) with Strict CAAT on, the Mavic is not held at 90 m. Should it hold the drone at 90 m everywhere, as the rules card states the limit?
+  - [x] Owner ruling, "yes, everywhere" (block (t)): the Strict CAAT clamp applied only inside Class D CTRs and TMAs (one Class D in the catalog, Chiang Rai; TMAs start at 3,000 ft). Over the Bangkok CTR (Class C) with Strict CAAT on, the Mavic is not held at 90 m. Should it hold the drone at 90 m everywhere, as the rules card states the limit?
   - [ ] With location allowed, the start height is the device's altitude or 200 m AMSL (`getStartLocation` in `src/geolocation.js`), so a GPS start can still open above the limit.
   - [ ] A warp into a no-fly volume with Strict CAAT on bounces back but keeps the destination's ground height (`Drone._applyGeofence`, cached `_terrainFloor`).
+
+## 2026-12-08 (t) — Strict CAAT holds the drone at 90 m everywhere · STATUS: COMMITTED (not pushed, not in main)
+
+**Operator:** Claude Sonnet 5.5 (Claude Code, desktop app; Stream C session).
+**Objective:** Carry out the owner's "yes, everywhere" on the clamp's reach (block (s) addendum).
+
+### Findings
+
+- A cap everywhere would have trapped Return-to-Home in its climb (it aims 60 m above launch, 135 m from the 75 m spawn).
+- The advisor would have called a drone held at exactly 90 m "OUT OF REGULATED RANGE".
+- The old clamp zeroed a quadrotor field that does not exist (`velocityVert`; the model's is `currentClimb`).
+
+### Changes applied
+
+- `Drone._applyGeofence`: with Strict CAAT on, the Mavic 3 is held to 90 m above ground wherever it is.
+- Banner while held: `Held at 90 m AGL — Strict CAAT`. Return-to-Home takes the cap as its highest aim.
+- Tooltip, README, SPEC §3.12 / §9 / §10; cases in `test/altitude/ceilings.test.js` and `test/e2e/legal-text.test.mjs`.
+
+### Decisions
+
+- Drone only; aircraft presets and Strict CAAT off are unchanged.
+- Warps with Strict CAAT on arrive at 90 m like any other flight; no high-view exception. Cost if wrong: jumps from the airspace list lose the overview while the toggle is on.
+
+### Verification
+
+- Browser, Realistic Mode: held at 90 m through a 10 s climb; Return-to-Home reaches FLY_HOME.
+
+### Open follow-ups
+
+- [ ] Return-to-Home barely gains against the default wind (about 7 m/s airspeed into 8 m/s; the same with Strict CAAT off).
+- [ ] Return-to-Home lands only below 2 m above sea level (`ReturnToHome.landY`), so over high ground it never reports LANDED (read in code, not tried).
+- [ ] The GPS start height and no-fly warp items in the block (s) addendum are still open.
