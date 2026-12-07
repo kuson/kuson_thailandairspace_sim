@@ -14,6 +14,16 @@ export const GATED = Object.freeze({
   liveCustom: "liveCustom",
 });
 
+/** Feature names the unlock card shows for each gate ("<label> is part of Full."). */
+export const GATE_LABELS = Object.freeze({
+  [GATED.fullTour]: "Full country tour",
+  [GATED.gamePilotAce]: "Sky Guardian PILOT, ACE and the next wave",
+  [GATED.realistic]: "Realistic flight model and gamepad",
+  [GATED.themes]: "Daylight, NVG and Amber themes",
+  [GATED.trafficHeat]: "Traffic-heat recorder",
+  [GATED.liveCustom]: "Your own live-traffic feed",
+});
+
 // PLACEHOLDERS until the owner creates the checkout products (ADR-0002
 // Consequences). Both point at the pricing page so the buttons never 404.
 export const CHECKOUT = Object.freeze({
