@@ -142,6 +142,10 @@ test("core interaction checklist", { timeout: 180_000 }, async (t) => {
 
   // ── 2. Movement: holding W moves the drone (+ HUD updates live) ─────────
   await t.test("2. movement: holding W changes position over frames", async () => {
+    // P0-B1 boots at 1× (Mavic, 50 km/h); the >50 m-in-2-frames thresholds
+    // below were written for 100×, so select it first (item 1 re-checks 1–5).
+    await page.evaluate(() => window.__sim.drone.setSpeedPreset("100x"));
+    await frames(page, 2);
     const before = await getPos(page);
     const latlonBefore = await text(page, "#latlon");
     const spdBefore = await text(page, "#speed");

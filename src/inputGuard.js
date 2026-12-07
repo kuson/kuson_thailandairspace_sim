@@ -59,6 +59,9 @@ export function install({ appMode, game, drone, tourGuide }) {
 
   window.addEventListener("keydown", _onEscapeCapture, true /* capture */);
   window.addEventListener("keydown", _onEnterCapture,  true /* capture */);
+  // Review fix (P0-B6): the wave can end or the tour can finish under an
+  // open confirm card; the card must not outlive the state it asks about.
+  _appMode?.onChange?.(() => _dismissConfirmCard());
 }
 
 /**
@@ -72,6 +75,8 @@ function _onEnterCapture(e) {
   if (e.key !== "Enter") return;
   if (!_confirmCard || _confirmCard.hasAttribute("hidden")) return;
   if (_typingOpen()) return;
+  // A card button the user tabbed to keeps its native Enter → click.
+  if (_confirmCard.contains(document.activeElement) && document.activeElement?.tagName === "BUTTON") return;
   e.preventDefault();
   e.stopPropagation();
   _confirmCard.querySelector("#inputGuardConfirmBtn")?.click();
@@ -168,7 +173,7 @@ function _onEscapeCapture(e) {
       title: "ABORT MISSION?",
       body: "Progress in this wave will be lost.",
       confirmLabel: "Abort (Enter)",
-      onConfirm: () => _game?.abort?.(),
+      onConfirm: () => { if (_game?.state === "WAVE") _game.abort(); },
     });
     return;
   }
@@ -198,7 +203,7 @@ function _onEscapeCapture(e) {
       title: "END TOUR?",
       body: "You can restart the tour anytime from the panel.",
       confirmLabel: "End (Enter)",
-      onConfirm: () => _tourGuide?.stop?.(),
+      onConfirm: () => { if (_tourGuide?.running) _tourGuide.stop(); },
     });
     return;
   }

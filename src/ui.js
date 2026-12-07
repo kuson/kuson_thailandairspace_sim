@@ -101,8 +101,9 @@ export function setHudSettings(patch) {
 // src/groundSettings.js (kuson.grounddetail.v1) and getHudSettings above.
 // Fresh default (no stored key, or a group missing from the stored object),
 // P0-B8 order: INFO + TOUR expanded; VIEW collapsed; ADVANCED (the nested
-// WORLD / TRAFFIC / FLIGHT) collapsed. A stored kuson.panel.v1 keeps every
-// group the user has clicked; groups it never named take these defaults.
+// WORLD / TRAFFIC / FLIGHT) collapsed. setPanelGroupSettings persists the
+// full merged object, so a stored kuson.panel.v1 keeps its whole layout;
+// only a key it lacks (ADVANCED for pre-B8 profiles) takes these defaults.
 const PANEL_KEY = "kuson.panel.v1";
 const PANEL_GROUP_DEFAULTS = { INFO: false, TOUR: false, VIEW: true, ADVANCED: true, WORLD: true, TRAFFIC: true, FLIGHT: true };
 // ^ value = collapsed. INFO/TOUR start expanded (false); rest start collapsed (true).
@@ -327,8 +328,8 @@ export class UI {
     window.addEventListener("keydown", (e) => {
       const card = this._tourEndedCard;
       if (!card || card.hasAttribute("hidden")) return;
-      if (e.key === "Escape") { e.preventDefault(); this._hideTourEndedCard(); }
-      else if (e.key === "Enter") { e.preventDefault(); card.querySelector(".gc-btn-primary")?.click(); }
+      if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); this._hideTourEndedCard(); }
+      else if (e.key === "Enter") { e.preventDefault(); e.stopImmediatePropagation(); card.querySelector(".gc-btn-primary")?.click(); }
     });
   }
 
@@ -385,10 +386,20 @@ export class UI {
     here.textContent = finished ? "Explore here (Enter)" : "Explore here (Esc)";
     play.textContent = "Play — Sky Guardian";
     c.removeAttribute("hidden");
+    // Review fix: onStop (→ freestyle → maybeShowCoach) runs before
+    // tour:ended, so a first-run coach may already be up — park it, unseen,
+    // until this card closes.
+    if (this._coachEl && !this._coachEl.hidden) {
+      this._coachEl.hidden = true;
+      this._coachPending = true;
+      this._coachShownThisSession = false;
+      try { localStorage.removeItem(UI.COACH_KEY); } catch { /* private mode */ }
+    }
   }
 
   _hideTourEndedCard() {
     this._tourEndedCard?.setAttribute("hidden", "");
+    if (this._coachPending) this.maybeShowCoach();   // P0-B7: deferred first-run coach
   }
 
   _buildTourSection() {
@@ -2485,11 +2496,23 @@ export class UI {
     { title: "Identify", html: "<strong>Identify:</strong> press <kbd>I</kbd> inside a volume to read its card" },
   ];
 
+  /** True while a modal card (tour-ended, briefing, debrief, confirm) is up. */
+  _modalCardOpen() {
+    return ["tourEndedCard", "gameBriefing", "gameDebrief", "inputGuardConfirm"].some((id) => {
+      const el = document.getElementById(id);
+      return !!el && !el.hasAttribute("hidden");
+    });
+  }
+
   /** Show the coach if this browser has not seen it; returns true when shown. */
   maybeShowCoach() {
     let seen = true;
     try { seen = localStorage.getItem(UI.COACH_KEY) === "1"; } catch { /* private mode: show once per session */ seen = this._coachShownThisSession; }
     if (seen) return false;
+    // Review fix: a modal card (the tour-ended card after a Tour-first
+    // pick) would sit on top and share every key press — wait for it.
+    if (this._modalCardOpen()) { this._coachPending = true; return false; }
+    this._coachPending = false;
     try { localStorage.setItem(UI.COACH_KEY, "1"); } catch { /* private mode */ }
     this._coachShownThisSession = true;
     if (!this._coachEl) this._buildCoach();
@@ -2501,6 +2524,7 @@ export class UI {
   }
 
   hideCoach() {
+    this._coachPending = false;
     if (this._coachEl) this._coachEl.hidden = true;
   }
 
@@ -2522,6 +2546,7 @@ export class UI {
     el.querySelector("#coachSkipBtn").addEventListener("click", () => this.hideCoach());
     window.addEventListener("keydown", (e) => {
       if (!this._coachEl || this._coachEl.hidden || e.repeat) return;
+      if (this._modalCardOpen()) return;   // a card on top owns the keys
       const tag = (e.target?.tagName || "").toUpperCase();
       if (tag === "INPUT" || tag === "TEXTAREA") return;
       if (e.key === "Enter") {
