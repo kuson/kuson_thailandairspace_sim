@@ -68,7 +68,9 @@ const DRONE_RULES_HTML = `
 
 // B11.T2 — View panel: key hints, registry-group display order, and which
 // ids get the ⚠ prefix. See uiPrefs.js UI_ELEMENTS for the registry itself.
-const VIEW_KEY_HINTS = { altTape: "J", attitude: "H", panel: "T", controlsHint: "C", debugOverlay: "`" };
+// P0-B7: `C` (and `?`) now opens/closes the help card itself, not the registry
+// entry, so the View row carries no key hint for controlsHint any more.
+const VIEW_KEY_HINTS = { altTape: "J", attitude: "H", panel: "T", debugOverlay: "`" };
 const VIEW_GROUP_ORDER = ["FLIGHT", "NAV", "INFO", "ALERTS", "HELP"];
 const VIEW_ALERT_IDS = new Set(["alertBanner", "alertChips"]);
 
@@ -110,11 +112,14 @@ export function setHudSettings(patch) {
 // #panel groups (TOUR/VIEW/WORLD/TRAFFIC/FLIGHT/INFO). Sparse {groupId: bool}
 // object under kuson.panel.v1 — mirrors the get/set-patch shape used by
 // src/groundSettings.js (kuson.grounddetail.v1) and getHudSettings above.
-// Fresh default (no stored key, or a group missing from the stored object):
-// TOUR + WORLD expanded, everything else collapsed.
+// Fresh default (no stored key, or a group missing from the stored object),
+// P0-B8 order: INFO + TOUR expanded; VIEW collapsed; ADVANCED (the nested
+// WORLD / TRAFFIC / FLIGHT) collapsed. setPanelGroupSettings persists the
+// full merged object, so a stored kuson.panel.v1 keeps its whole layout;
+// only a key it lacks (ADVANCED for pre-B8 profiles) takes these defaults.
 const PANEL_KEY = "kuson.panel.v1";
-const PANEL_GROUP_DEFAULTS = { TOUR: false, VIEW: true, WORLD: false, TRAFFIC: true, FLIGHT: true, INFO: true };
-// ^ value = collapsed. TOUR/WORLD start expanded (false); rest start collapsed (true).
+const PANEL_GROUP_DEFAULTS = { INFO: false, TOUR: false, VIEW: true, ADVANCED: true, WORLD: true, TRAFFIC: true, FLIGHT: true };
+// ^ value = collapsed. INFO/TOUR start expanded (false); rest start collapsed (true).
 
 export function getPanelGroupSettings() {
   try {
@@ -155,6 +160,7 @@ export class UI {
     this.controlsToggle = document.getElementById("controlsToggle");
     this.airspaceList = document.getElementById("airspaceList");
     this.resetBtn = document.getElementById("resetBtn");
+    this.playBtn = document.getElementById("playBtn");   // P0-B4: main.js sets this.onPlay
     this.currentInside = document.getElementById("currentInside");
     this.speedControls = document.getElementById("speedControls");
     this.modeChip = document.getElementById("modeChip");
@@ -294,9 +300,11 @@ export class UI {
     this._initPanelGroups();
     this._bindRadar();
     this._bind();
-    this._scheduleHintCollapse();
+    // P0-B7: the help-card collapse timer starts at startScreenDismissed(),
+    // not here — the 5 s used to burn while the start screen was still up.
     this._initEasyModeIntro();
     this._initHudMode();
+    this._initTourEndedCard();
   }
 
   setTourRunning(on) {
@@ -305,9 +313,106 @@ export class UI {
     if (this.tourFullBtn) this.tourFullBtn.disabled = on;
     if (this.tourSkipBtn) this.tourSkipBtn.disabled = !on;
     if (this.tourEndBtn) this.tourEndBtn.disabled = !on;
+    if (this.playBtn) this.playBtn.disabled = on;   // game.start() refuses mid-tour anyway
     if (this.panelTitle && on) {
       this.panelTitle.textContent = "Airspace Tour · In flight";
+    } else if (this.panelTitle && !on) {
+      // P0-B5: the inside-chip rebuild only rewrites the title when the
+      // containing set changes, so the header stayed "In flight" after a
+      // tour. Put the explore title back and drop the cache key so the next
+      // HUD tick recomputes it from the current position.
+      this.panelTitle.textContent = "Thai Airspace · Bangkok";
+      if (this._hudCache) this._hudCache.insideKey = null;
     }
+    if (on) this._hideTourEndedCard();
+  }
+
+  // ── P0-B5: tour-ended card ──────────────────────────────────────────────
+  // Shown on every non-silent tour stop (End tour, Esc → End, natural
+  // finale) so the player is never left at 40 000 ft with no next step.
+  // Reuses the gc-card idiom; Esc = Explore here, Enter = the primary.
+
+  _initTourEndedCard() {
+    window.addEventListener("tour:ended", (e) => {
+      const d = e.detail ?? {};
+      if (d.silent) return;   // reset-during-tour: the reset is the next step
+      this._showTourEndedCard(d.reason === "finished");
+    });
+    window.addEventListener("keydown", (e) => {
+      const card = this._tourEndedCard;
+      if (!card || card.hasAttribute("hidden")) return;
+      if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); this._hideTourEndedCard(); }
+      else if (e.key === "Enter") { e.preventDefault(); e.stopImmediatePropagation(); card.querySelector(".gc-btn-primary")?.click(); }
+    });
+  }
+
+  _buildTourEndedCard() {
+    const overlay = document.createElement("div");
+    overlay.id = "tourEndedCard";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", "Tour ended");
+    overlay.setAttribute("hidden", "");
+    const card = document.createElement("div");
+    card.className = "gc-card";
+    const title = document.createElement("div");
+    title.className = "gc-title";
+    title.id = "tourEndedTitle";
+    const body = document.createElement("div");
+    body.className = "gc-body";
+    body.id = "tourEndedBody";
+    const btns = document.createElement("div");
+    btns.className = "gc-btns";
+    const mk = (id, text, onClick) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.id = id; b.textContent = text;
+      b.addEventListener("click", () => { this._hideTourEndedCard(); onClick(); });
+      btns.appendChild(b);
+      return b;
+    };
+    mk("tourEndedReturnBtn", "Return to Bangkok", () => this._doReset());
+    mk("tourEndedHereBtn",   "Explore here",      () => {});
+    mk("tourEndedPlayBtn",   "Play — Sky Guardian", () => this.onPlay?.());
+    card.appendChild(title);
+    card.appendChild(body);
+    card.appendChild(btns);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+    this._tourEndedCard = overlay;
+  }
+
+  _showTourEndedCard(finished) {
+    if (!this._tourEndedCard) this._buildTourEndedCard();
+    const c = this._tourEndedCard;
+    c.querySelector("#tourEndedTitle").textContent = finished ? "TOUR COMPLETE" : "TOUR ENDED";
+    c.querySelector("#tourEndedBody").textContent  = finished
+      ? "Welcome to Explore — you are back over Bangkok. Where next?"
+      : "Where next?";
+    const ret  = c.querySelector("#tourEndedReturnBtn");
+    const here = c.querySelector("#tourEndedHereBtn");
+    const play = c.querySelector("#tourEndedPlayBtn");
+    // After the finale the player is already home, so "Explore here" leads.
+    ret.className  = finished ? "gc-btn-secondary" : "gc-btn-primary";
+    here.className = finished ? "gc-btn-primary"   : "gc-btn-secondary";
+    play.className = "gc-btn-secondary";
+    ret.textContent  = finished ? "Return to Bangkok" : "Return to Bangkok (Enter)";
+    here.textContent = finished ? "Explore here (Enter)" : "Explore here (Esc)";
+    play.textContent = "Play — Sky Guardian";
+    c.removeAttribute("hidden");
+    // Review fix: onStop (→ freestyle → maybeShowCoach) runs before
+    // tour:ended, so a first-run coach may already be up — park it, unseen,
+    // until this card closes.
+    if (this._coachEl && !this._coachEl.hidden) {
+      this._coachEl.hidden = true;
+      this._coachPending = true;
+      this._coachShownThisSession = false;
+      try { localStorage.removeItem(UI.COACH_KEY); } catch { /* private mode */ }
+    }
+  }
+
+  _hideTourEndedCard() {
+    this._tourEndedCard?.setAttribute("hidden", "");
+    if (this._coachPending) this.maybeShowCoach();   // P0-B7: deferred first-run coach
   }
 
   _buildTourSection() {
@@ -328,20 +433,28 @@ export class UI {
     this._bindTour();
   }
 
+  /**
+   * Start a tour variant and put the panel into its tour state (buttons,
+   * "In flight" title). P0-B5: also the start screen's Tour entry (main.js),
+   * which used to call tourGuide.start() directly and skipped this state.
+   * @returns {boolean} whether the tour started
+   */
+  startTour(id) {
+    if (!this.tourGuide || this._tourRunning) return false;
+    const ok = this.tourGuide.start(id);
+    if (ok) {
+      this.setTourRunning(true);
+      this._flyToTargetId = null;
+      this.panel?.classList.remove("collapsed");
+    }
+    return !!ok;
+  }
+
   _bindTour() {
     if (this._tourBound) return;
     this._tourBound = true;
-    const start = (id) => {
-      if (!this.tourGuide || this._tourRunning) return;
-      const ok = this.tourGuide.start(id);
-      if (ok) {
-        this.setTourRunning(true);
-        this._flyToTargetId = null;
-        this.panel?.classList.remove("collapsed");
-      }
-    };
-    this.tourShortBtn?.addEventListener("click", () => start("short"));
-    this.tourFullBtn?.addEventListener("click", () => start("full"));
+    this.tourShortBtn?.addEventListener("click", () => this.startTour("short"));
+    this.tourFullBtn?.addEventListener("click", () => this.startTour("full"));
     this.tourSkipBtn?.addEventListener("click", () => this.tourGuide?.skipToNext());
     this.tourEndBtn?.addEventListener("click", () => this.tourGuide?.stop());
   }
@@ -349,7 +462,7 @@ export class UI {
   _buildSpeedControls() {
     if (!this.speedControls) return;
     this.speedControls.innerHTML = SPEED_PRESETS.map((p) =>
-      `<button type="button" class="speed-btn${p.id === "100x" ? " active" : ""}" data-preset="${p.id}" title="${p.kmh} km/h">${p.label}</button>`
+      `<button type="button" class="speed-btn${p.id === "1x" ? " active" : ""}" data-preset="${p.id}" title="${p.kmh} km/h">${p.label}</button>`
     ).join("");
     this.speedControls.querySelectorAll(".speed-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1210,15 +1323,9 @@ export class UI {
     this.panelToggle.addEventListener("click", () => {
       this.panel.classList.toggle("collapsed");
     });
-    this.controlsToggle.addEventListener("click", () => {
-      this.controlsHint.classList.toggle("collapsed");
-    });
-    this.resetBtn.addEventListener("click", () => {
-      if (this._tourRunning) this.tourGuide?.stop({ silent: true });
-      this._flyToTargetId = null;
-      this.onReset();
-      this._refreshAirspaceList();
-    });
+    this.controlsToggle.addEventListener("click", () => this.toggleHelpCard());
+    this.playBtn?.addEventListener("click", () => { this._hideTourEndedCard(); this.onPlay?.(); });
+    this.resetBtn.addEventListener("click", () => this._doReset());
     this.undoBtn?.addEventListener("click", () => { if (inputAllowed("historyUndo")) this.onUndo?.(); });
     this.redoBtn?.addEventListener("click", () => { if (inputAllowed("historyUndo")) this.onRedo?.(); });
     this.airspaceFilter?.addEventListener("input", () => {
@@ -1267,10 +1374,16 @@ export class UI {
         if (!inputAllowed("viewToggles")) return;
         uiPrefs.toggle("panel");
         e.preventDefault();
-      } else if (k === "c") {
+      } else if (k === "c" || k === "?") {
+        // P0-B7: open/close the grouped help card (the View registry's
+        // "Controls hint" checkbox still decides whether the pill exists).
         if (!inputAllowed("viewToggles")) return;
-        uiPrefs.toggle("controlsHint");
+        this.toggleHelpCard();
         e.preventDefault();
+      } else if (e.key === "Escape") {
+        // P0-B7: Esc closes an open help card. No preventDefault /
+        // stopPropagation — pointer-lock and follow-cam release still fire.
+        this.closeHelpCard();
       } else if (e.key === "`" || e.code === "Backquote") {
         if (!inputAllowed("viewToggles")) return;
         uiPrefs.toggle("debugOverlay");
@@ -1658,6 +1771,8 @@ export class UI {
   updateIdentifyPanel(entries) {
     const panel = this.identifyPanel;
     if (!panel) return;
+    // P0-B7: the help card yields to identify cards (both sit bottom-center).
+    this.controlsHint?.classList.toggle("identifyUp", !!entries?.length);
     if (!entries?.length) {
       panel.classList.remove("visible", "expanded");
       panel.innerHTML = "";
@@ -2398,8 +2513,118 @@ export class UI {
     }, 2600);
   }
 
-  _scheduleHintCollapse() {
-    setTimeout(() => this.controlsHint.classList.add("collapsed"), 5000);
+  /** The Reset button's handler (also the tour-ended card's "Return to Bangkok"). */
+  _doReset() {
+    if (this._tourRunning) this.tourGuide?.stop({ silent: true });
+    this._flyToTargetId = null;
+    this.onReset();
+    this._refreshAirspaceList();
+  }
+
+  /**
+   * P0-B7: called by main.js once the start screen hands off (Explore /
+   * Tour / Play). Starts the 5 s help-card collapse; idempotent.
+   */
+  startScreenDismissed() {
+    if (this._hintCollapseScheduled) return;
+    this._hintCollapseScheduled = true;
+    setTimeout(() => this.controlsHint?.classList.add("collapsed"), 5000);
+  }
+
+  toggleHelpCard() { this.controlsHint?.classList.toggle("collapsed"); }
+  closeHelpCard()  { this.controlsHint?.classList.add("collapsed"); }
+
+  // ── P0-B7: first-run coach ───────────────────────────────────────────
+  // Three cards, once per browser (kuson.coach.v1 = "1", written when the
+  // first card shows so a second load never sees it). Shown on the first
+  // entry to Explore (start-screen Explore, or the first return to
+  // freestyle after a tour/game); hidden when a tour or game starts.
+  static COACH_KEY = "kuson.coach.v1";
+  static COACH_STEPS = [
+    { title: "Fly",      html: "<strong>Fly:</strong> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move · <kbd>Q</kbd> / <kbd>E</kbd> down and up" },
+    { title: "Look",     html: "<strong>Look:</strong> click the scene to capture the mouse · <kbd>Esc</kbd> releases it" },
+    { title: "Identify", html: "<strong>Identify:</strong> press <kbd>I</kbd> inside a volume to read its card" },
+  ];
+
+  /** True while a modal card (tour-ended, briefing, debrief, confirm) is up. */
+  _modalCardOpen() {
+    return ["tourEndedCard", "gameBriefing", "gameDebrief", "inputGuardConfirm"].some((id) => {
+      const el = document.getElementById(id);
+      return !!el && !el.hasAttribute("hidden");
+    });
+  }
+
+  /** Show the coach if this browser has not seen it; returns true when shown. */
+  maybeShowCoach() {
+    let seen = true;
+    try { seen = localStorage.getItem(UI.COACH_KEY) === "1"; } catch { /* private mode: show once per session */ seen = this._coachShownThisSession; }
+    if (seen) return false;
+    // Review fix: a modal card (the tour-ended card after a Tour-first
+    // pick) would sit on top and share every key press — wait for it.
+    if (this._modalCardOpen()) { this._coachPending = true; return false; }
+    this._coachPending = false;
+    try { localStorage.setItem(UI.COACH_KEY, "1"); } catch { /* private mode */ }
+    this._coachShownThisSession = true;
+    if (!this._coachEl) this._buildCoach();
+    this._coachStep = 0;
+    this._renderCoachStep();
+    this._coachEl.hidden = false;
+    this.closeHelpCard();   // the coach replaces the 5 s help-card flash on a first run
+    return true;
+  }
+
+  hideCoach() {
+    this._coachPending = false;
+    if (this._coachEl) this._coachEl.hidden = true;
+  }
+
+  _buildCoach() {
+    const el = document.createElement("div");
+    el.id = "coachCard";
+    el.hidden = true;
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", "First-run coach");
+    el.innerHTML = `
+      <div class="coach-step" id="coachStep"></div>
+      <div class="coach-body" id="coachBody"></div>
+      <div class="gc-btns">
+        <button type="button" class="gc-btn-secondary" id="coachSkipBtn">Skip (Esc)</button>
+        <button type="button" class="gc-btn-primary" id="coachNextBtn">Next (Enter)</button>
+      </div>`;
+    document.body.appendChild(el);
+    el.querySelector("#coachNextBtn").addEventListener("click", () => this._coachNext());
+    el.querySelector("#coachSkipBtn").addEventListener("click", () => this.hideCoach());
+    window.addEventListener("keydown", (e) => {
+      if (!this._coachEl || this._coachEl.hidden || e.repeat) return;
+      if (this._modalCardOpen()) return;   // a card on top owns the keys
+      const tag = (e.target?.tagName || "").toUpperCase();
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation();
+        this._coachNext();
+      } else if (e.key === "Escape") {
+        this.hideCoach();   // falls through: pointer-lock release etc. still happen
+      }
+    });
+    this._coachEl = el;
+  }
+
+  _renderCoachStep() {
+    const steps = UI.COACH_STEPS;
+    const i = this._coachStep;
+    const el = this._coachEl;
+    el.querySelector("#coachStep").textContent = `${steps[i].title} · ${i + 1} / ${steps.length}`;
+    el.querySelector("#coachBody").innerHTML = steps[i].html;
+    const last = i === steps.length - 1;
+    el.querySelector("#coachNextBtn").textContent = last ? "Done (Enter)" : "Next (Enter)";
+    el.querySelector("#coachSkipBtn").hidden = last;
+  }
+
+  _coachNext() {
+    if (this._coachStep >= UI.COACH_STEPS.length - 1) { this.hideCoach(); return; }
+    this._coachStep += 1;
+    this._renderCoachStep();
   }
 
   _initEasyModeIntro() {
@@ -3293,8 +3518,8 @@ export class UI {
   // ── B11.T4: panel information architecture — group collapse ───────────────
 
   /**
-   * Wire the six #panel group headers (TOUR/VIEW/WORLD/TRAFFIC/FLIGHT/INFO,
-   * static markup in index.html) to collapse/expand their bodies, restoring
+   * Wire the #panel group headers (INFO/TOUR/VIEW/ADVANCED and the nested
+   * WORLD/TRAFFIC/FLIGHT — static markup in index.html) to collapse/expand their bodies, restoring
    * persisted state from kuson.panel.v1 (getPanelGroupSettings, module-level
    * above) and writing back through setPanelGroupSettings on every click.
    * Same apply()/addEventListener idiom as _initHistoryCollapse /

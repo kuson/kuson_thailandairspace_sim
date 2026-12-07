@@ -58,6 +58,28 @@ export function install({ appMode, game, drone, tourGuide }) {
   _tourGuide = tourGuide;
 
   window.addEventListener("keydown", _onEscapeCapture, true /* capture */);
+  window.addEventListener("keydown", _onEnterCapture,  true /* capture */);
+  // Review fix (P0-B6): the wave can end or the tour can finish under an
+  // open confirm card; the card must not outlive the state it asks about.
+  _appMode?.onChange?.(() => _dismissConfirmCard());
+}
+
+/**
+ * P0-B6 (audit §5 "Wave → Esc"): the confirm card's labels now say what
+ * the keys do — "Continue (Esc)" / "Abort (Enter)" (or "End (Enter)" for
+ * a tour) — so Enter must confirm. Only acts while the card is open and
+ * the typing modal (which owns Enter) is closed.
+ * @param {KeyboardEvent} e
+ */
+function _onEnterCapture(e) {
+  if (e.key !== "Enter") return;
+  if (!_confirmCard || _confirmCard.hasAttribute("hidden")) return;
+  if (_typingOpen()) return;
+  // A card button the user tabbed to keeps its native Enter → click.
+  if (_confirmCard.contains(document.activeElement) && document.activeElement?.tagName === "BUTTON") return;
+  e.preventDefault();
+  e.stopPropagation();
+  _confirmCard.querySelector("#inputGuardConfirmBtn")?.click();
 }
 
 /** @returns {boolean} true iff a typing challenge is currently open. */
@@ -122,7 +144,8 @@ function _onEscapeCapture(e) {
   if (e.key !== "Escape") return;
 
   // A confirm card (abort-mission / end-tour) open takes priority over
-  // everything below it — Escape dismisses the card (Continue semantics).
+  // everything below it — Escape dismisses the card (Continue semantics;
+  // Enter confirms, see _onEnterCapture — P0-B6).
   // Must test open-ness, not existence: the node is lazily built once and
   // stays truthy forever, which would dead-end every later Escape here.
   if (_confirmCard && !_confirmCard.hasAttribute("hidden")) {
@@ -149,8 +172,8 @@ function _onEscapeCapture(e) {
     _showConfirmCard({
       title: "ABORT MISSION?",
       body: "Progress in this wave will be lost.",
-      confirmLabel: "Abort (Esc)",
-      onConfirm: () => _game?.abort?.(),
+      confirmLabel: "Abort (Enter)",
+      onConfirm: () => { if (_game?.state === "WAVE") _game.abort(); },
     });
     return;
   }
@@ -179,8 +202,8 @@ function _onEscapeCapture(e) {
     _showConfirmCard({
       title: "END TOUR?",
       body: "You can restart the tour anytime from the panel.",
-      confirmLabel: "End (Esc)",
-      onConfirm: () => _tourGuide?.stop?.(),
+      confirmLabel: "End (Enter)",
+      onConfirm: () => { if (_tourGuide?.running) _tourGuide.stop(); },
     });
     return;
   }
@@ -228,7 +251,7 @@ function _buildConfirmCard() {
   const continueBtn = document.createElement("button");
   continueBtn.type = "button";
   continueBtn.className = "gc-btn-secondary";
-  continueBtn.textContent = "Continue";
+  continueBtn.textContent = "Continue (Esc)";
   continueBtn.addEventListener("click", () => _dismissConfirmCard());
 
   const confirmBtn = document.createElement("button");

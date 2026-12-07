@@ -322,13 +322,13 @@ const aim    = new AimMode({ camera, drone });
 // B9.T6: Weapons singleton — provider starts as stub; InterceptWave swaps it.
 const weapons  = new Weapons({ scene, camera, audio, getTargets: () => [] });
 const game   = new GameMode({
-  layer, startFlyTo, getDronePos: () => drone.position,
+  layer, startFlyTo, drone, getDronePos: () => drone.position,
   atc, ufos, crawlers, typing, alerts, AlertTier, audio, tutorial,
   weapons, aim,
   getUi: () => window.__sim.ui,
 });
 // B11.T5: appMode.js source-of-truth wiring — every game-FSM state change
-// (including tutorial's BRIEFING→IDLE hand-through) feeds notifyGameState.
+// feeds notifyGameState (the tutorial no longer leaves BRIEFING — P0-B2).
 game.onState((st) => appMode.notifyGameState(st));
 
 // B9.T7: Player shadow blob — always on, no toggle, no game-state gate.
@@ -375,6 +375,15 @@ function applySnapshot(s) {
   // as a spurious course/position/preset change on the next frame.
   flightHistory.resetBaseline(historyContext(false));
   _applyingHistory = false;
+}
+
+// P0-B4 (audit §5 "Explore → Play (any time)"): the one Play entry, shared
+// by the start screen and the panel's #playBtn, so the game is reachable
+// without a reload. game.start() refuses (with a chip) while a tour runs
+// and is a no-op outside IDLE.
+function playGame() {
+  audio.unlock();
+  game.start();
 }
 
 function resetDrone() {
@@ -548,6 +557,7 @@ async function bootstrap() {
   // Re-publish ui on __sim now that it exists — the top-level assignment
   // captured it as undefined because bootstrap() is async.
   window.__sim.ui = ui;
+  ui.onPlay = playGame;   // P0-B4
   startScreen.tick("Building UI…");
   mountBasemapField({
     anchor: document.getElementById("optEnhancedGfx")?.closest("label"),
@@ -725,8 +735,8 @@ async function bootstrap() {
   const start = await getStartLocation();
   startScreen.tick("Locating start position…");
   const w = geoToWorld(start.lat, start.lon);
-  drone.teleport(w.x, start.altM ?? 200, w.z, 0, -0.05);
-  drone.setSpeedPreset("100x");
+  drone.teleport(w.x, start.altM ?? 200, w.z, start.yaw ?? 0, -0.05);
+  drone.setSpeedPreset("1x");   // P0-B1: Explore starts as the 1× Mavic, not the 100× UFO
   ui.syncSpeedButtons();
   ui.setRadarMapDefault(true);
   ui.setRadarCenterDefault(true);
@@ -787,11 +797,15 @@ async function bootstrap() {
   ui.getFocusTargetId = _currentTargetId;
 
   // B7.T9: hand off to the start-screen for mode selection.
+  // P0-B7: every hand-off starts the help-card collapse timer; Explore also
+  // offers the first-run coach (tour/game entries get it on their first
+  // return to freestyle — see the appMode.onChange hook below).
   startScreen.ready({
-    onExplore: () => { audio.unlock(); },
-    onTour:    () => { audio.unlock(); tourGuide.start("short"); },
-    onPlay:    () => { audio.unlock(); game.start(); },
+    onExplore: () => { audio.unlock(); ui.startScreenDismissed(); ui.maybeShowCoach(); },
+    onTour:    () => { audio.unlock(); ui.startScreenDismissed(); ui.startTour("short"); },   // P0-B5: via ui so the panel enters its tour state
+    onPlay:    () => { ui.startScreenDismissed(); playGame(); },
   });
+  if (startScreen.dismissed) ui.startScreenDismissed();   // no overlay (construction failed): don't leave the card open forever
 }
 
 // P6.T3: on touch-only devices (no fine pointer) the sim is unusable —
@@ -979,6 +993,13 @@ function toggleFocus() {
 // an actual change (see appMode.js _transition), so this never runs on a
 // no-op tick.
 appMode.onChange(() => setFocusOn(false));
+
+// P0-B7: the first-run coach shows on the first entry to Explore and gets out
+// of the way the moment a tour or game starts.
+appMode.onChange((_prev, next) => {
+  if (next.mode === "freestyle") ui?.maybeShowCoach?.();
+  else ui?.hideCoach?.();
+});
 
 /**
  * B11.T10 — current fly-to/tour/game target airspace id, or null. Three
@@ -1201,8 +1222,9 @@ function loop(t) {
   // gameMode.js's update() are out of scope for this task (inert-while-IDLE
   // contract on the latter), so this polls the existing public `active`
   // getter at the call site main.js already owns — rising edge = start
-  // (entered via gameMode._startTutorial's BRIEFING→IDLE hand-through),
-  // falling edge = end (tutorial.abort() or the done-dismiss handler).
+  // (entered from gameMode._startTutorial, which keeps the FSM in BRIEFING
+  // since P0-B2), falling edge = end (tutorial.abort() or the done-dismiss
+  // handler — both fire tutorial.onEnd, which re-shows the briefing).
   _safe("tutorial-appmode", () => {
     const nowActive = !!tutorial.active;
     if (nowActive && !_tutorialWasActive) appMode.notifyTutorialStart();

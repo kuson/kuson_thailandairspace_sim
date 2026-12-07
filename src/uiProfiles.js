@@ -16,7 +16,7 @@
 import * as uiPrefsModule from "./uiPrefs.js";
 
 export const PROFILES = {
-  learning:      { hide: ["quickWarpChips","liveFlightsSection","radioLog","flightHistory","simSpeed"], show: [], layers: { labels: true } },
+  learning:      { hide: ["quickWarpChips","liveFlightsSection","radioLog","flightHistory","simSpeed","controlsHint"], show: [], layers: { labels: true } },   // P0-B7: help card hides during a tour
   game_briefing: { hide: ["quickWarpChips","flightHistory"], show: [], layers: {} },
   game_wave:     { hide: ["panel","quickWarpChips","flightHistory","identifyCard","radarOptions","controlsHint","simSpeed","districtLabel"], show: ["radioLog"], layers: {} },
   game_debrief:  { hide: ["quickWarpChips","flightHistory"], show: [], layers: {} },

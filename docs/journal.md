@@ -1898,3 +1898,53 @@ Executed the full B5 + B6 playbook to completion (10 atomic commits) and first l
 - TaskList: all closed.
 - Files written: see the commits above; nothing pushed.
 - Open follow-ups added to `state_TODO.md §3`: province shapefile origin, privacy contact, Strict CAAT 120 m vs card 90 m, heat records simulated traffic, sidecar still polls airplanes.live, core-test flake, agent docs still say CDN.
+## 2026-12-08 (r) — P0 launch-wave Stream B (B1–B8) · STATUS: IMPLEMENTED + REVIEWED · branch `claude/peaceful-spence-2a28cc` · NOT PUSHED
+
+**Operator:** Claude Fable 5.1 (Claude Code desktop app; side session of the P0-wave session, worktree `.claude/worktrees/peaceful-spence-2a28cc`).
+**Start:** 2026-12-07 ~23:40 → 2026-12-08 ~01:05 (Asia/Bangkok).
+**Objective:** Implement Stream B of `docs/superpowers/plans/2026-12-07-p0-launch-wave.md` — one commit per task — so that no transition in the audit's §5 table (`docs/LaunchAuditReport-2026-10-20.md`) ends without a visible next step.
+
+### Findings
+
+- Unit baseline is 40 tests (`node --test test/data/*.test.js test/pathHeatmap/*.test.js`), not the 49 the plan quotes; Playwright does not resolve on this Mac, so every e2e half of a §6 row is `[?]`. All UI rows were verified in the desktop app's browser pane at 1440×900.
+- Pre-existing: the start screen's Tour entry called `tourGuide.start()` directly and skipped `ui.setTourRunning(true)` (no "In flight" title, Tour/Play buttons stayed enabled). Fixed in B5 by routing both entries through `ui.startTour(id)`.
+- Pre-existing: `C` persisted a visibility change to `kuson.uiprefs.v1` as a key side effect. Since B7 `?`/`C` only open/close the help card; the View checkbox still owns whether the `?` pill exists.
+- `tourGuide.stop()` fires `onStop` (→ `appMode` freestyle) before it dispatches `tour:ended`, so anything that reacts to freestyle (the first-run coach) renders a tick before the tour-ended card. The card now parks the coach, unseen, until it closes.
+- `setPanelGroupSettings` persists the full merged object, so any profile that ever clicked a panel group keeps the whole pre-B8 layout (INFO collapsed); only fresh profiles get Info-first by default.
+- Tooling: the dev server (`scripts/devserver.py 8089`) resets ~95 module connections on the first load; a second navigate works. A hidden browser pane throttles rAF to ~0.1× real time (the Express tour took ~3 min of wall clock to finish).
+
+### Changes applied (9 commits, `747b566..fff81b7`)
+
+- `280d196` B1 — `src/geolocation.js` `EXPLORE_SPAWN` (13.598°N 100.592°E, 120 m, yaw toward VTR1 centre) + `yawToward`; `src/drone.js` default preset 100×→1×; `src/main.js` teleport + `setSpeedPreset("1x")`; `src/game/gameMode.js` wave switches to 100× and restores the player's preset on exit; `src/ui.js` initial active speed button; `test/e2e/core.test.mjs` boot assertion.
+- `5f300d5` B2 — `src/game/tutorial.js` `onEnd` callback; `src/game/gameMode.js` stays BRIEFING through the tutorial and re-shows the briefing on end; `src/appMode.js` comments.
+- `5954a81` B3 — `src/game/gameMode.js` abort → `_enterDebrief({aborted:true})` ("— ABORTED", nothing scored), Retry / Next wave / Next tier (after a completed wave below ACE) / Back to Explore; `index.html` `.gc-btns` wraps.
+- `8335abf` B4 — `index.html` `#playBtn` in the TOUR group; `src/ui.js` `onPlay`; `src/main.js` `playGame()` shared with the start screen; `game.start()` refuses when not IDLE.
+- `af08ebc` B5 — `src/tourGuide.js` dispatches `tour:ended {silent, reason, variantId}`; `src/ui.js` tour-ended card (Return to Bangkok / Explore here / Play), `startTour(id)`, title reset.
+- `88584fd` B6 — `src/inputGuard.js` labels **Continue (Esc)** / **Abort (Enter)** / **End (Enter)**, capture-phase Enter confirms.
+- `be2b376` B7 — `src/ui.js` coach (`kuson.coach.v1`, Fly → Look → Identify), grouped help card, `?`/`C`/Esc, `identifyUp`, `startScreenDismissed()` timer; `src/uiProfiles.js` learning profile hides `controlsHint`; `src/main.js` start-screen hand-off + `appMode.onChange` wiring; `index.html` `#controlsHintBody` rewrite + CSS.
+- `83585b5` B8 — `index.html` group order INFO / TOUR / VIEW / ADVANCED{WORLD, TRAFFIC, FLIGHT} + nested CSS; `src/ui.js` `PANEL_GROUP_DEFAULTS`.
+- `fff81b7` review fix pass — `src/ui.js` coach waits behind modal cards and the tour-ended card owns its keys; `src/inputGuard.js` confirm card dismisses on any app-mode change, callbacks re-check state, Enter defers to a focused card button; `test/e2e/core.test.mjs` items 2–3 select 100× first.
+- `docs/30-spec/SPEC.md` — §3 startup position, default preset, §3.6 panel IA + Play, §3.6.1 tour-ended card, §3.9/§3.9.1 help card + coach, §3.16 tutorial/debrief exits, input-scoping paragraph; §6 rows 17, 64, 74–82. `README.md` Controls table (spawn/1×, Play, Skip/End tour, Esc, `?`/`C`, coach note, Advanced group).
+
+### Decisions
+
+- Game sets 100× itself at wave begin and restores the previous preset on exit — because the 1× Explore default would make a wave unplayable.
+- Spawn at Pak Nam with the VTR1 wall ~0.9 km ahead (the city itself is inside VTBD-CTR, so "CTR wall" reads as the VTR1 wall) — the owner can move it by editing `EXPLORE_SPAWN`.
+- Next tier is offered only after a completed (not aborted) wave below ACE; the reviewer notes it also shows after a completed-but-lost wave — deferred.
+- `?`/`C` toggle the help card rather than the registry entry (see Findings).
+- Coach is marked seen when its first card renders (plan: "second load does not"), waits behind any modal card, and the tour-ended card parks an already-rendered coach with the flag cleared.
+- Stored `kuson.panel.v1` keeps its whole layout (plan: "a profile with saved prefs keeps its layout"); no `uiPrefs.js` change — the panel layout never lived there.
+- The journal commit carries no `[skip ci]` because it is the branch HEAD and a `[skip ci]` HEAD skips CI for the whole push.
+- Fresh-reviewer verdict "with fixes": Important 1–3 and the focused-button Enter fixed in `fff81b7`; deferred minors: Next tier after a lost wave; coach never shows on the start-screen construction-failure path; help-card copy says "Esc ends a tour / Esc aborts" where Esc opens a confirm first and the TOUR COMPLETE variant has no "(Esc)" label; Esc closes the help card only when the inputGuard ladder does not claim the press; tutorial done-card `dismiss` listener leak (pre-existing, harmless).
+
+### Pending verification
+
+- [ ] §6 rows 74–82 e2e halves — run `test/e2e` where Playwright resolves (core items 2–3 now select 100× before asserting movement).
+- [ ] A tour finishing naturally under an open END TOUR? card dismisses the card via the same `appMode.onChange` hook as the wave case — not separately exercised.
+- [ ] Merge check: `src/ui.js` `VIEW_KEY_HINTS` sits 2–3 lines below `DRONE_RULES_HTML`, which Stream C edits.
+
+### Session close
+
+- TaskList: all closed (B1–B8, review fix pass, journal).
+- Files written: `src/{geolocation,drone,main,ui,uiProfiles,inputGuard,tourGuide,appMode}.js`, `src/game/{gameMode,tutorial}.js`, `index.html`, `test/e2e/core.test.mjs`, `docs/30-spec/SPEC.md`, `README.md`, `docs/journal.md`.
+- Open follow-ups added to `state_TODO.md §3`: none — this session may only tick existing rows there and none match; the deferred minors above are the follow-up list.

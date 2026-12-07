@@ -53,6 +53,8 @@ Aircraft also drift in a **wind field** (Realistic mode only); the minimap draws
 
 ## Controls
 
+First run only: three coach cards (Fly → Look → Identify) appear once per browser when you first enter Explore — **Next (Enter)** / **Skip (Esc)**. Clear `localStorage` key `kuson.coach.v1` to see them again.
+
 | Input | Action |
 |---|---|
 | Click on the scene | Capture mouse (pointer-lock) |
@@ -73,10 +75,11 @@ Aircraft also drift in a **wind field** (Realistic mode only); the minimap draws
 | `U` | Toggle units (metric ↔ aeronautical kt/ft/NM) |
 | `M` | Toggle map-primary view (orthographic radar fills viewport; 3D scene becomes a small inset) |
 | `+` / `-` | Zoom the radar in/out (alongside mouse scroll) |
-| `T` / `C` | Toggle the info panel / the controls hint (both routed through the View registry) |
+| `T` | Toggle the info panel (routed through the View registry) |
+| `?` / `C` | Open / close the grouped help card (Fly · Look · Instruments · Modes · Tour and Play); `Esc` closes it. It opens for 5 s after the start screen, hides during a tour and under identify cards. The View registry's **Controls hint** checkbox removes the `?` pill entirely |
 | `F` | **Focus mode** — dim every airspace volume except the ones you're inside plus the current fly-to/tour/game target. Session-only; exits on mode change |
 | `` ` `` (backquote) | Debug overlay (renderer stats + frame time) |
-| `Esc` | One step at a time: dismiss confirm card → typing challenge → abort-mission confirm (wave) → close briefing/debrief → end-tour confirm |
+| `Esc` | One step at a time: dismiss confirm card → typing challenge → abort-mission confirm (wave) → close briefing/debrief → end-tour confirm. On a confirm card the buttons say what the keys do: **Continue (Esc)** / **Abort (Enter)** (or **End (Enter)** for a tour) |
 | HUD 1× / … / 100× | Sim-speed multiplier — and the aircraft-preset row doubles as the `1`–`5` selector |
 
 > **Note on key choices:** the standard drone convention `R` = Return-to-Home is used (the playbook's draft `H` was already the horizon toggle), and `K` toggles Easy↔Realistic (`M` was already map-primary). Both are shown in the in-app help.
@@ -96,15 +99,17 @@ Aircraft also drift in a **wind field** (Realistic mode only); the minimap draws
 | **CAAT: OFF/ON** toggle (HUD, bottom of telemetry) | Strict CAAT enforcement. **Default OFF** = advisory only, so the tour and jets fly unrestricted. **ON** = the Mavic 3 is clamped to 120 m AGL in controlled airspace and no-fly zones snap you back. Persists across reloads. |
 | Settings → **Ground detail** | Tile-zoom preset: Low (z10) / Med (z12) / High (z12) / Ultra (z13) / **Auto** (alt-adaptive). |
 | Panel → **VIEW** section | Show/hide every HUD and panel element (20 checkboxes with key hints, persisted), per-mode tabs (Auto/Freestyle/Learning/Game), **Reset layout**, and a **Theme** select — Classic / Daylight / NVG / Amber reskin the whole interface incl. the canvas instruments. |
-| Panel → **WORLD** toggles (B11) | **Interior fade** (volume fills drop to 15% while you're inside — the world stays readable in a CTR), **Declutter** (labels/beacons/rings fade by range + altitude), **Terrain shading** (hillshade relief on tiles), **Enhanced graphics** (night bloom on city lights). All default ON; turning them off restores the pre-Facelift render exactly. |
+| Panel → **ADVANCED** group | World / Traffic / Flight settings live under one collapsed **Advanced** head (P0-B8); the panel opens Info (Legend · Rules · Airspaces) first, then Tour. Each group's open state is remembered. |
+| Panel → **ADVANCED → WORLD** toggles (B11) | **Interior fade** (volume fills drop to 15% while you're inside — the world stays readable in a CTR), **Declutter** (labels/beacons/rings fade by range + altitude), **Terrain shading** (hillshade relief on tiles), **Enhanced graphics** (night bloom on city lights). All default ON; turning them off restores the pre-Facelift render exactly. |
 | Game / tour interface | During a SCRAMBLE/INTERCEPT wave the explore UI (panel, warp chips, history, identify) hides automatically and restores exactly on exit; per-mode visibility is editable in VIEW's mode tabs. Warp, undo and identify keys are blocked mid-wave. |
 | Night (Time of day → Night) | Data-generated city-light carpet (3,160 points across 42 cities), 1,200-star sky, moon opposite the sun, and gated bloom — all fade with the day/night cycle. |
 | **▶ FLIGHT HISTORY** strip | Collapsible (default collapsed) — a count badge; expand for the last 100 course/location/mode/preset/RTH/boundary changes (newest first). A camera view change is **not** logged. Undo/redo jumps between logged points. |
 | Panel → **Express tour (~5 min)** | Guided Bangkok takeoff → capital-region CTR/TMA/R/P/D highlights → Welcome to Explore, with a slow camera orbit at each stop. |
 | Panel → **Full country tour (~22 min)** | Nationwide rotorcraft-relevant volumes (major airports, royal zones, islands, training areas, rules recap). |
-| **Skip stop** / **End tour** (overlay) | Advance or exit the tour |
+| Panel → **🛸 Play — Sky Guardian** | Opens the Sky Guardian briefing from Explore at any time (same as **3** on the start screen). Cancel / `Esc` on the briefing returns to Explore; the debrief's **Back to Explore** does the same after a wave. |
+| **Skip stop** / **End tour** (overlay) | Advance or exit the tour. Ending a tour (button, `Esc` → End, or the finale) shows a **Tour ended** card: **Return to Bangkok** · **Explore here** (`Esc`) · **Play — Sky Guardian** |
 
-At 1× the Mavic cruises ~50 km/h; use the sim-speed buttons (up to 100×, the UFO) to cross the 300 km area faster, with `Shift` boost on top (capped per preset).
+Explore starts as the **1× Mavic 3** on the Chao Phraya at Pak Nam (13.598°N 100.592°E, 120 m AMSL), just outside the VTR1 circle and looking at its wall. At 1× the Mavic cruises ~50 km/h; use the sim-speed buttons (up to 100×, the UFO) to cross the 300 km area faster, with `Shift` boost on top (capped per preset). A Sky Guardian wave switches to the UFO by itself and puts your preset back when you leave the game.
 
 ## Drone systems (Realistic Mode)
 
