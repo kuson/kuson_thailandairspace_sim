@@ -357,7 +357,7 @@ export class RadioLink {
 //                      only; no constraint on movement. Cue the user that
 //                      they're approaching controlled airspace.
 //   - authorisation  : laterally inside a Class D CTR or TMA. Clamp
-//                      altitude to ≤ 120 m AGL (the CAAT recreational
+//                      altitude to ≤ 90 m AGL (the CAAT recreational
 //                      ceiling), red ribbon, outline flashes in the 3-D
 //                      view at 1 Hz so the user can find the volume.
 //   - noFly          : inside Prohibited or any military CTR (matched via
@@ -377,7 +377,7 @@ export class RadioLink {
 // host just swaps the agl source — Geofence itself is terrain-agnostic.
 const GEOFENCE_DEFAULTS = Object.freeze({
   advisoryRangeM: 5 * 1852,   // 5 NM (NM_TO_M = 1852)
-  authCeilingAGLM: 120,       // CAAT recreational ceiling
+  authCeilingAGLM: 90,        // CAAT recreational ceiling: 90 m (300 ft) AGL, matches the rules card
 });
 
 export class Geofence {
@@ -439,8 +439,8 @@ export class Geofence {
         kind: "authorisation",
         text: `⚠ AUTHORISATION REQUIRED — ${names} · ceiling ${this.authCeilingAGLM} m AGL`,
       };
-      // Clamp AMSL to ground + 120 m. Without T4, ground = y - agl = 0 most
-      // places, so the clamp resolves to 120 m AMSL.
+      // Clamp AMSL to ground + 90 m. Without T4, ground = y - agl = 0 most
+      // places, so the clamp resolves to 90 m AMSL.
       const ground = q.y - q.agl;
       const ceiling = ground + this.authCeilingAGLM;
       return {

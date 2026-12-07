@@ -9,7 +9,7 @@
 // only place that acts on these states, and only for the Mavic.
 //
 // The two ceilings are evaluated independently because they can use different
-// reference frames (Mavic regulated = 120 m AGL, operational = 6000 m AMSL).
+// reference frames (Mavic regulated = 90 m AGL, operational = 6000 m AMSL).
 // Each band carries its own NONE/NEAR/OVER status with hysteresis so the
 // banner doesn't flap at the boundary.
 

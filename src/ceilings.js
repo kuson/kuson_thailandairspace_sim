@@ -4,7 +4,7 @@
 // Settings editor (P2.T2). Defaults come from spec §10.2.1; the operator can
 // override the numeric metres per preset, persisted to localStorage. The
 // reference frame (AMSL vs AGL) is fixed per ceiling and not user-editable —
-// the Mavic's 120 m rule is terrain-relative by regulation, the rest are
+// the Mavic's 90 m rule is terrain-relative by regulation, the rest are
 // pressure altitudes.
 //
 // A `null` ceiling means "no limit / no warnings" (the UFO joke preset).
@@ -13,7 +13,7 @@ const LS_KEY = "kuson.sim.ceilings";
 
 // ref: "AMSL" (above mean sea level) | "AGL" (above ground level)
 export const DEFAULT_CEILINGS = Object.freeze({
-  "1x":        { operational: { m: 6000,  ref: "AMSL" }, regulated: { m: 120,   ref: "AGL"  } }, // Mavic 3: DJI svc / CAAT §2
+  "1x":        { operational: { m: 6000,  ref: "AMSL" }, regulated: { m: 90,    ref: "AGL"  } }, // Mavic 3: DJI svc / CAAT 90 m (300 ft) recreational ceiling
   "cessna172": { operational: { m: 4267,  ref: "AMSL" }, regulated: { m: 3048,  ref: "AMSL" } }, // 14 000 / 10 000 ft (no O₂)
   "learjet":   { operational: { m: 13716, ref: "AMSL" }, regulated: { m: 12497, ref: "AMSL" } }, // FL450 / FL410
   "b777":      { operational: { m: 13137, ref: "AMSL" }, regulated: { m: 12497, ref: "AMSL" } }, // FL431 / FL410 RVSM

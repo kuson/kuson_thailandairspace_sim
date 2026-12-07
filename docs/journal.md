@@ -1977,7 +1977,7 @@ Executed the full B5 + B6 playbook to completion (10 atomic commits) and first l
 
 ### Pending verification
 
-- [ ] Owner ruling: Strict CAAT clamp 120 m vs the rules card's 90 m AGL (Stream C question).
+- [x] Owner ruling (2026-12-08): Strict CAAT clamps at **90 m AGL**, matching the rules card. Changed `src/failures.js` (`authCeilingAGLM`), `src/ceilings.js` (Mavic regulated band), the CAAT tooltip in `index.html`, README and SPEC §3.12 / §10.2; `test/altitude/ceilings.test.js` pins the value and that the rules card agrees.
 - [ ] `PRIVACY.md` contact placeholder must be filled before sale.
 - [ ] Province outlines: upstream shapefile publisher unconfirmed (MIT notice bundled).
 - [ ] Stream B deferred minors: Next tier offered after a lost wave; coach absent on the start-screen fallback path; help copy says Esc ends a tour where it opens a confirm first; a saved `kuson.panel.v1` keeps the old layout.
