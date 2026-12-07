@@ -126,6 +126,18 @@ test("core interaction checklist", { timeout: 180_000 }, async (t) => {
     const spd = await text(page, "#speed");
     // metric default: "<mps> m/s · <kmh> km/h · <label> (<kmh> km/h)"
     assert.match(spd, /^\d+ m\/s · \d+ km\/h · .+ \(\d+ km\/h\)$/, `SPD line, got "${spd}"`);
+    // P0-B1: Explore boots as the 1× Mavic (main.js setSpeedPreset('1x')).
+    // Asserted here, first after the Explore click, because item 2 below
+    // selects 100× for its movement thresholds and item 1 runs after it.
+    assert.equal(
+      await page.evaluate(() => window.__sim.drone.speedPresetId),
+      "1x", "boot preset is 1× Mavic (P0-B1: main.js setSpeedPreset('1x'))",
+    );
+    assert.ok(spd.includes("1× (50 km/h)"), `SPD line shows the 1× boot preset, got "${spd}"`);
+    assert.equal(
+      await page.evaluate(() => document.querySelector("#speedControls .speed-btn.active")?.dataset.preset ?? null),
+      "1x", "active speed button is 1× at boot",
+    );
 
     const hdg = await text(page, "#heading");
     assert.match(hdg, /^\d+° [NESW]+/, `HDG readout, got "${hdg}"`);
@@ -213,7 +225,9 @@ test("core interaction checklist", { timeout: 180_000 }, async (t) => {
       }));
 
     const initial = await snapshot();
-    assert.equal(initial.preset, "1x", "boot preset is 1× Mavic (P0-B1: main.js setSpeedPreset('1x'))");
+    // Not the boot value: items 2–3 ran first and left 100× selected (the
+    // 1× boot is asserted in item 8). Pinned so a reorder fails loudly.
+    assert.equal(initial.preset, "100x", "items 2–3 leave the preset at 100× before item 1");
 
     // Key 2 → Cessna 172. SPEED_PRESETS[1] = { id: 'cessna172', kmh: 226 }.
     await pressKey(page, "2");
@@ -239,7 +253,7 @@ test("core interaction checklist", { timeout: 180_000 }, async (t) => {
       "HUD speed line shows the 1× preset label",
     );
 
-    // Key 5 → back to 100× UFO (restores the boot preset for later subtests).
+    // Key 5 → back to 100× UFO (later subtests assume it; boot is 1× since P0-B1).
     await pressKey(page, "5");
     await frames(page, 3);
     const ufo = await snapshot();

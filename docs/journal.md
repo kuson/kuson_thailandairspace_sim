@@ -1688,7 +1688,7 @@ Executed the full B5 + B6 playbook to completion (10 atomic commits) and first l
 - Files written: the two new docs above, the report edit, this block.
 - Open follow-ups: owner actions in ADR-0002 Consequences (checkout products, keypair, open-source stance, refund wording); session cards re-proposed for streams 0/B/C and A.
 
-## 2026-12-08 (p) — P0 launch-wave Stream B (B1–B8) · STATUS: IMPLEMENTED + REVIEWED · branch `claude/peaceful-spence-2a28cc` · NOT PUSHED
+## 2026-12-08 (r) — P0 launch-wave Stream B (B1–B8) · STATUS: IMPLEMENTED + REVIEWED · branch `claude/peaceful-spence-2a28cc` · NOT PUSHED
 
 **Operator:** Claude Fable 5.1 (Claude Code desktop app; side session of the P0-wave session, worktree `.claude/worktrees/peaceful-spence-2a28cc`).
 **Start:** 2026-12-07 ~23:40 → 2026-12-08 ~01:05 (Asia/Bangkok).
