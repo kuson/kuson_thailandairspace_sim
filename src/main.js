@@ -21,7 +21,8 @@ import { installRangeRings } from "./rangeRings.js";
 import * as declutter from "./declutter.js";
 import { getGroundDetailSettings, setGroundDetailSettings } from "./groundSettings.js";
 import { LiveFlightsLayer } from "./liveFlights.js";
-import { getLiveFlightsSettings, setLiveFlightsSettings } from "./flightSources.js";
+import { getLiveFlightsSettings, setLiveFlightsSettings, enrichmentAllowed } from "./flightSources.js";
+import { setEnrichmentEnabled } from "./flightEnrich.js";
 import { createPathHeatmapModule, getPathHeatmapSettings, setPathHeatmapSettings } from "./pathHeatmap/index.js";
 import { FollowController } from "./followController.js";
 import { RigidBody, QuadrotorModel, FixedWingModel } from "./physics.js";
@@ -196,7 +197,7 @@ installProvinceLines(scene)
   .catch((err) => console.warn("[provinces]", err));
 
 // Betterment-4: live ADS-B traffic overlay. Off by default; allocates nothing
-// and hits no network until the operator toggles "Show me live flights".
+// and hits no network until the operator toggles "Show air traffic".
 const liveFlights = new LiveFlightsLayer(scene, { camera, renderer });
 
 // Wide base plane beneath the tiles — reads as the open ocean/atmosphere
@@ -583,11 +584,17 @@ async function bootstrap() {
   // Betterment-4: live-flights wiring. Each UI control persists then drives the
   // layer; restore the persisted source/interval/enabled on load.
   const lfSettings = getLiveFlightsSettings();
+  const applyExtras = () => setEnrichmentEnabled(enrichmentAllowed(lfSettings));
+  const chooseTraffic = (patch) => { setLiveFlightsSettings(patch); Object.assign(lfSettings, patch); applyExtras(); };
+  applyExtras();
+  liveFlights.setCustomUrl(lfSettings.customUrl);
   liveFlights.setSource(lfSettings.source);
   liveFlights.setIntervalMs(lfSettings.intervalMs);
   if (lfSettings.proxyBase) liveFlights.setProxyBase(lfSettings.proxyBase);
   liveFlights.onStatusChange = (s) => ui.setLiveFlightsStatus(s);
-  ui.onFlightSourceChange = (id) => { setLiveFlightsSettings({ source: id }); liveFlights.setSource(id); };
+  ui.onFlightSourceChange = (id) => { chooseTraffic({ source: id }); liveFlights.setSource(id); };
+  ui.onFlightUrlChange = (url) => { chooseTraffic({ customUrl: url }); liveFlights.setCustomUrl(url); };
+  ui.onFlightExtrasChange = (on) => chooseTraffic({ enrich: on });
   ui.onFlightIntervalChange = (ms) => { setLiveFlightsSettings({ intervalMs: ms }); liveFlights.setIntervalMs(ms); };
   ui.onSelectFlight = (icao) => { liveFlights.selectedId = icao || null; };
   ui.onFollowFlight = (icao) => {

@@ -11,6 +11,13 @@
 //
 // Everything is cached (incl. negative results) and de-duped, and is only ever
 // called for flights the user lists / labels / selects — never the whole fleet.
+//
+// All three services are third parties with their own terms: nothing is
+// requested until the user opts in (setEnrichmentEnabled).
+
+let _enabled = false;
+export function setEnrichmentEnabled(on) { _enabled = !!on; }
+export function isEnrichmentEnabled() { return _enabled; }
 
 const NM_PER_M = 1 / 1852;
 const EARTH_NM = 3440.065;
@@ -63,7 +70,7 @@ export function airlineFor(callsign, route) {
  */
 export function enrichRoute(callsign) {
   const cs = _normCs(callsign);
-  if (!cs) return Promise.resolve(null);
+  if (!cs || !_enabled) return Promise.resolve(null);
   const cached = _routeCache.get(cs);
   if (cached !== undefined) return Promise.resolve(cached);
   const p = (async () => {
@@ -130,7 +137,7 @@ const _logoCache = new Map();   // iata → HTMLImageElement | null
 
 /** Cached airline logo <img> by IATA (avs.io). Returns null when unavailable. */
 export function airlineLogo(iata) {
-  if (!iata) return null;
+  if (!iata || !_enabled) return null;
   const key = iata.toUpperCase();
   if (_logoCache.has(key)) return _logoCache.get(key);
   const img = new Image();
@@ -164,7 +171,7 @@ const _photoCache = new Map();   // hex → {thumb,link} | null | Promise
 
 /** Best-effort aircraft photo by ICAO24 hex (planespotters). Cached; never throws. */
 export function aircraftPhoto(hex) {
-  if (!hex) return Promise.resolve(null);
+  if (!hex || !_enabled) return Promise.resolve(null);
   const cached = _photoCache.get(hex);
   if (cached !== undefined) return Promise.resolve(cached);
   const p = (async () => {

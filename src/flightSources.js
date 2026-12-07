@@ -18,14 +18,14 @@
 //     tEpoch,        // ms epoch of the fix
 //   }
 //
-// Sources (operator-selectable):
-//   airplaneslive / adsbfi / adsblol — ADSBexchange-format community APIs, no
-//     key. DEFAULT is airplanes.live (verified CORS-enabled for browser fetch).
-//     adsb.lol does NOT send CORS headers, so it is usable only via a proxy.
-//   mock        — synthetic fleet, no network; deterministic; the error fallback.
-//   opensky-proxy — OpenSky /states/all via a user-supplied proxy base. OpenSky
-//     now requires OAuth2 client-credentials + lacks browser CORS, so it is
-//     inert until `proxyBase` is set (cannot be called from a static page).
+// Sources (user-selectable):
+//   mock        — DEFAULT. Synthetic fleet, no network, deterministic.
+//   custom      — the user's own tar1090/readsb `aircraft.json` URL.
+//   airplaneslive / adsbfi / adsblol — community APIs in ADSBexchange format.
+//     Their terms are non-commercial, so they are used only when the user picks
+//     one. adsb.lol sends no CORS headers, so it needs a proxy.
+//   opensky-proxy — OpenSky /states/all via a user-supplied proxy base (OAuth2,
+//     no browser CORS), inert until `proxyBase` is set.
 import { FT_TO_M } from "./coords.js";
 
 const KT_TO_MS = 0.514444;
@@ -49,32 +49,58 @@ const ADSBX_BASE = {
 // Thailand bbox for the OpenSky source.
 export const THAILAND_BBOX = { lamin: 5.5, lomin: 97, lamax: 20.5, lomax: 106 };
 
+const COMMUNITY_SOURCES = new Set(["airplaneslive", "adsbfi", "adsblol", "opensky-proxy"]);
+const KNOWN_SOURCES = new Set(["mock", "custom", ...COMMUNITY_SOURCES]);
+
+/** True for feeds whose terms forbid commercial use. */
+export function isCommunitySource(id) { return COMMUNITY_SOURCES.has(id); }
+
+/** The URL to request for a custom feed, or null unless it is http(s). */
+export function customFeedUrl(value) {
+  try {
+    const url = new URL(String(value ?? "").trim());
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 // ---------------- normalisation ----------------
+// Feed rows are untrusted (any URL can be the source) and their text ends up in
+// the panel's HTML, so strings lose markup characters here and numbers must be
+// numbers.
+
+function cleanText(value, max = 40) {
+  if (value == null) return null;
+  return String(value).replace(/[<>"'&`\u0000-\u001f]/g, "").trim().slice(0, max) || null;
+}
+const cleanId = (value) => String(value ?? "").replace(/[^A-Za-z0-9~]/g, "").slice(0, 12);
+const num = (value) => (Number.isFinite(value) ? value : null);
 
 /** Map one ADSBexchange `ac[]` row → NormalizedFlight (or null to drop). */
 function normalizeAdsbx(a) {
-  if (a == null || typeof a.lat !== "number" || typeof a.lon !== "number") return null;
+  if (a == null || num(a.lat) == null || num(a.lon) == null) return null;
   const onGround = a.alt_baro === "ground";
-  const altFt = onGround ? 0 : (typeof a.alt_baro === "number" ? a.alt_baro : (a.alt_geom ?? 0));
+  const altFt = onGround ? 0 : (num(a.alt_baro) ?? num(a.alt_geom) ?? 0);
   // true_heading has the best coverage (~91%) and is the airframe nose direction.
-  const heading = a.true_heading ?? a.track ?? a.mag_heading ?? 0;
-  const seen = a.seen_pos ?? a.seen ?? 0;
+  const heading = num(a.true_heading) ?? num(a.track) ?? num(a.mag_heading) ?? 0;
+  const seen = num(a.seen_pos) ?? num(a.seen) ?? 0;
   return {
-    id: a.hex,
-    callsign: (a.flight || "").trim() || null,
-    icaoType: a.t || null,
-    category: a.category || null,
+    id: cleanId(a.hex),
+    callsign: cleanText(a.flight, 12),
+    icaoType: cleanText(a.t, 8),
+    category: cleanText(a.category, 4),
     lat: a.lat,
     lon: a.lon,
     altM: altFt * FT_TO_M,
     headingDeg: heading,
-    rollDeg: (typeof a.roll === "number") ? a.roll : null,   // bank, when broadcast
-    velMs: (a.gs ?? 0) * KT_TO_MS,
-    vertRateMs: (a.baro_rate ?? a.geom_rate ?? 0) * FPM_TO_MS,
+    rollDeg: num(a.roll),   // bank, when broadcast
+    velMs: (num(a.gs) ?? 0) * KT_TO_MS,
+    vertRateMs: (num(a.baro_rate) ?? num(a.geom_rate) ?? 0) * FPM_TO_MS,
     onGround,
-    reg: a.r || null,
-    desc: a.desc || null,
-    squawk: a.squawk || null,
+    reg: cleanText(a.r, 12),
+    desc: cleanText(a.desc),
+    squawk: cleanText(a.squawk, 4),
     tEpoch: Date.now() - seen * 1000,
   };
 }
@@ -84,8 +110,8 @@ function normalizeOpenSky(s) {
   if (!s || s[5] == null || s[6] == null) return null;
   const onGround = !!s[8];
   return {
-    id: s[0],
-    callsign: (s[1] || "").trim() || null,
+    id: cleanId(s[0]),
+    callsign: cleanText(s[1], 12),
     icaoType: null,
     category: s[17] != null ? "A" + s[17] : null,   // extended=1 emitter category
     lat: s[6],
@@ -143,6 +169,22 @@ function makeOpenSkySource(proxyBase) {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const data = await r.json();
       return (data.states ?? []).map(normalizeOpenSky).filter(Boolean);
+    },
+  };
+}
+
+/** The user's own receiver: tar1090 / readsb `aircraft.json`. */
+function makeCustomSource(customUrl) {
+  return {
+    id: "custom",
+    async fetchStates() {
+      const url = customFeedUrl(customUrl);
+      if (!url) throw new Error("Custom feed needs an http(s) URL to an aircraft.json");
+      const r = await fetch(url, { cache: "no-store" });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const data = await r.json();
+      if (!Array.isArray(data?.aircraft)) throw new Error('Not an aircraft.json (no "aircraft" list)');
+      return data.aircraft.map(normalizeAdsbx).filter((f) => f && f.id);
     },
   };
 }
@@ -205,17 +247,12 @@ function makeMockSource() {
   };
 }
 
-/** Build a FlightDataSource by id. */
-export function makeSource(id, { proxyBase = "" } = {}) {
-  switch (id) {
-    case "airplaneslive": return makeAdsbxSource(id, ADSBX_BASE.airplaneslive, proxyBase);
-    case "adsbfi": return makeAdsbxSource(id, ADSBX_BASE.adsbfi, proxyBase);
-    case "opensky-proxy": return makeOpenSkySource(proxyBase);
-    case "mock": return makeMockSource();
-    case "adsblol": return makeAdsbxSource("adsblol", ADSBX_BASE.adsblol, proxyBase);
-    case "airplaneslive":
-    default: return makeAdsbxSource("airplaneslive", ADSBX_BASE.airplaneslive, proxyBase);
-  }
+/** Build a FlightDataSource by id. Anything unknown is the simulated fleet. */
+export function makeSource(id, { proxyBase = "", customUrl = "" } = {}) {
+  if (id === "opensky-proxy") return makeOpenSkySource(proxyBase);
+  if (id === "custom") return makeCustomSource(customUrl);
+  if (Object.hasOwn(ADSBX_BASE, id)) return makeAdsbxSource(id, ADSBX_BASE[id], proxyBase);
+  return makeMockSource();
 }
 
 // ---------------- model bucket mapping ----------------
@@ -247,23 +284,37 @@ const LS_KEY = "kuson.liveflights.settings.v1";
 
 export const DEFAULT_LIVEFLIGHTS_SETTINGS = Object.freeze({
   enabled: false,
-  source: "airplaneslive",   // verified CORS-OK browser-direct; adsb.lol is not
+  source: "mock",
   intervalMs: 60000,   // operator's "every minute"; interpolation keeps it smooth
   proxyBase: "",
+  customUrl: "",
+  enrich: false,          // third-party photos, logos and routes
+  communityAck: false,    // set when the user picks a community feed
 });
 
+/** Third-party lookups need the user's opt-in and real traffic to look up. */
+export function enrichmentAllowed({ enrich, source }) {
+  return !!enrich && source !== "mock";
+}
+
 export function getLiveFlightsSettings() {
+  let stored = null;
   try {
-    const raw = globalThis.localStorage?.getItem(LS_KEY);
-    if (!raw) return { ...DEFAULT_LIVEFLIGHTS_SETTINGS };
-    return { ...DEFAULT_LIVEFLIGHTS_SETTINGS, ...JSON.parse(raw) };
+    stored = JSON.parse(globalThis.localStorage?.getItem(LS_KEY) || "null");
   } catch {
-    return { ...DEFAULT_LIVEFLIGHTS_SETTINGS };
+    /* unreadable settings → defaults */
   }
+  const next = { ...DEFAULT_LIVEFLIGHTS_SETTINGS, ...stored };
+  // Earlier builds saved a community feed as the default: that was never a choice.
+  if (!KNOWN_SOURCES.has(next.source) || (isCommunitySource(next.source) && !next.communityAck)) {
+    next.source = "mock";
+  }
+  return next;
 }
 
 export function setLiveFlightsSettings(patch) {
   const next = { ...getLiveFlightsSettings(), ...patch };
+  if (isCommunitySource(patch.source)) next.communityAck = true;
   try {
     globalThis.localStorage?.setItem(LS_KEY, JSON.stringify(next));
   } catch {

@@ -8,7 +8,8 @@ import { getGroundDetailSettings } from "./groundSettings.js";
 import { getDayNightSettings } from "./daynight.js";
 import { elevationAt, isLoaded as terrainLoaded } from "./terrain.js";
 import { SPEED_PRESETS } from "./drone.js";
-import { getLiveFlightsSettings } from "./flightSources.js";
+import { getLiveFlightsSettings, isCommunitySource, customFeedUrl } from "./flightSources.js";
+import { isolateTyping } from "./textField.js";
 import { getPathHeatmapSettings } from "./pathHeatmap/settings.js";
 import { airlineLogo, chipColor, etaFor, fmtEta, enrichRoute, aircraftPhoto, altColor } from "./flightEnrich.js";
 import { FlightMode, EasyMode } from "./modes.js";
@@ -594,17 +595,24 @@ export class UI {
       <label class="opt"><input type="checkbox" id="optInteriorFade" /> Interior fade</label>
       <label class="opt"><input type="checkbox" id="optDeclutter" /> Declutter</label>
       <label class="opt"><input type="checkbox" id="optEnhancedGfx" /> Enhanced graphics</label>
-      <label class="opt"><input type="checkbox" id="optLiveFlights" /> Show me live flights</label>
+      <label class="opt"><input type="checkbox" id="optLiveFlights" /> Show air traffic</label>
       <label class="opt">
         Flight source
         <select id="optFlightSource" class="opt-select">
+          <option value="mock">Simulated (offline)</option>
+          <option value="custom">My receiver (aircraft.json)</option>
           <option value="airplaneslive">airplanes.live (community)</option>
           <option value="adsbfi">adsb.fi (community)</option>
-          <option value="mock">Mock / replay (offline)</option>
-          <option value="adsblol">adsb.lol (needs proxy)</option>
+          <option value="adsblol">adsb.lol (community, needs proxy)</option>
           <option value="opensky-proxy">OpenSky (needs proxy)</option>
         </select>
       </label>
+      <label class="opt" id="feedUrlRow">
+        Receiver URL
+        <input type="url" id="optFeedUrl" spellcheck="false" placeholder="http://…/data/aircraft.json" />
+      </label>
+      <label class="opt"><input type="checkbox" id="optFlightExtras" /> Photos, logos, routes (third-party)</label>
+      <div id="communityNotice" class="opt" style="font-size:11px;color:#ffb454">Community feed — non-commercial terms; you are responsible for your use</div>
       <label class="opt">
         Update interval
         <select id="optFlightInterval" class="opt-select">
@@ -615,7 +623,7 @@ export class UI {
           <option value="60000">60 s</option>
         </select>
       </label>
-      <div id="liveFlightsStatus" class="opt" style="opacity:.75;font-size:11px">Live flights: off</div>
+      <div id="liveFlightsStatus" class="opt" style="opacity:.75;font-size:11px">Air traffic: off</div>
       <div id="trafficHeatBlock">
         <div class="opt" style="margin-top:6px;font-size:11px;opacity:.6;text-transform:uppercase;letter-spacing:.06em">Traffic heat</div>
         <label class="opt"><input type="checkbox" id="optHeatRecord" /> Record traffic heat</label>
@@ -727,7 +735,27 @@ export class UI {
     if (liveSrc) liveSrc.value = lf.source;
     if (liveIvl) liveIvl.value = String(lf.intervalMs);
     liveChk?.addEventListener("change", () => this.onLiveFlightsToggle?.(liveChk.checked));
-    liveSrc?.addEventListener("change", () => this.onFlightSourceChange?.(liveSrc.value));
+    const feedUrl = el.querySelector("#optFeedUrl");
+    const extras = el.querySelector("#optFlightExtras");
+    if (feedUrl) feedUrl.value = lf.customUrl;
+    if (extras) extras.checked = lf.enrich;
+    const syncFeedRows = () => {
+      el.querySelector("#feedUrlRow").style.display = liveSrc.value === "custom" ? "" : "none";
+      el.querySelector("#communityNotice").style.display =
+        isCommunitySource(liveSrc.value) || extras.checked ? "" : "none";
+    };
+    syncFeedRows();
+    liveSrc?.addEventListener("change", () => { syncFeedRows(); this.onFlightSourceChange?.(liveSrc.value); });
+    extras?.addEventListener("change", () => { syncFeedRows(); this.onFlightExtrasChange?.(extras.checked); });
+    isolateTyping(feedUrl);
+    feedUrl?.addEventListener("change", () => {
+      const value = feedUrl.value.trim();
+      if (value && !customFeedUrl(value)) {
+        el.querySelector("#liveFlightsStatus").textContent = "Receiver URL must start with http:// or https://";
+        return;
+      }
+      this.onFlightUrlChange?.(value);
+    });
     liveIvl?.addEventListener("change", () => this.onFlightIntervalChange?.(Number(liveIvl.value)));
 
     const heat = getPathHeatmapSettings();
@@ -872,16 +900,19 @@ export class UI {
   setLiveFlightsStatus(status) {
     const el = document.getElementById("liveFlightsStatus");
     if (!el) return;
-    const { state, count, lastUpdated } = status || {};
+    const { state, count, lastUpdated, sourceId } = status || {};
+    const name = sourceId === "mock" ? "Simulated traffic" : "Live flights";
     let txt;
     switch (state) {
-      case "loading": txt = "Live flights: updating…"; break;
+      case "loading": txt = `${name}: updating…`; break;
       case "ok":
-        txt = `Live flights: ${count} aircraft · updated ${lastUpdated ? new Date(lastUpdated).toLocaleTimeString() : ""}`;
+        txt = `${name}: ${count} aircraft · updated ${lastUpdated ? new Date(lastUpdated).toLocaleTimeString() : ""}`;
         break;
-      case "empty": txt = "Live flights: no aircraft in range"; break;
-      case "error": txt = "Live flights: source unreachable"; break;
-      default: txt = "Live flights: off";
+      case "empty": txt = `${name}: no aircraft in range`; break;
+      case "error":
+        txt = sourceId === "custom" ? "Receiver unreachable — check the URL and CORS" : `${name}: source unreachable`;
+        break;
+      default: txt = "Air traffic: off";
     }
     el.textContent = txt;
   }
@@ -947,7 +978,7 @@ export class UI {
       const sub = [a.name || "", route, eta ? `· ${eta.minsRemaining}m` : ""].filter(Boolean).join(" ");
       return `<li class="${lf.selectedId === f.id ? "sel" : ""}" data-icao="${f.id}">${this._lfBadge(a, cs)}<span class="lf-main"><span class="lf-cs">${cs}</span><br><span class="lf-sub">${sub || "…"}</span></span><button class="lf-view" data-icao="${f.id}">View</button></li>`;
     }).join("");
-    listEl.innerHTML = rows || `<li class="empty-list">No live flights — enable in Display options.</li>`;
+    listEl.innerHTML = rows || `<li class="empty-list">No air traffic — enable in Display options.</li>`;
     listEl.querySelectorAll("li[data-icao]").forEach((li) =>
       li.addEventListener("click", () => this._selectFlight(li.dataset.icao)));
     listEl.querySelectorAll("button.lf-view").forEach((b) =>
@@ -986,7 +1017,8 @@ export class UI {
       `<div class="lf-btns"><button data-act="follow">▶ Follow</button><button data-act="clear">✕ Clear</button></div>`;
     card.querySelector('[data-act="follow"]')?.addEventListener("click", () => this.onFollowFlight?.(icao));
     card.querySelector('[data-act="clear"]')?.addEventListener("click", () => { this.onSelectFlight?.(null); card.className = ""; card.innerHTML = ""; });
-    if (!f.route) enrichRoute(f.callsign).then((r) => { f.route = r; if (lf.selectedId === icao) this._renderFlightCard(icao); });
+    // Re-render only when a route arrives: an empty answer would render forever.
+    if (!f.route) enrichRoute(f.callsign).then((r) => { if (!r) return; f.route = r; if (lf.selectedId === icao) this._renderFlightCard(icao); });
     aircraftPhoto(f.id).then((ph) => { const el = document.getElementById("lfPhoto"); if (ph?.thumb && el && lf.selectedId === icao) el.innerHTML = `<img class="lf-photo" src="${ph.thumb}" alt="">`; });
   }
 
