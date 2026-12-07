@@ -43,16 +43,28 @@ const CAT_DESCR = {
   Danger: "Danger (D) — activities hazardous to aircraft may exist (often military training).",
 };
 
+// Drone-rules card. Every line names its source; re-check all of them before
+// moving the date. Last checked 2026-12-08 (CAAT Notice No. 16 in force).
+const RULES_AS_OF = "8 December 2026";
+const SRC_CAAT_FLY = "https://www.caat.or.th/wp-content/uploads/2025/09/Flying-a-drone-in-Thailand-ENG.pdf";
+const SRC_TAT = "https://www.tatnews.org/2026/06/flying-a-drone-in-thailand-updated-guide-for-tourists/";
+const SRC_NATION = "https://www.nationthailand.com/news/general/40066155";
+
 const DRONE_RULES_HTML = `
-  <p><strong>Thailand drone rules — the short version:</strong></p>
+  <p><strong>Thailand drone rules — the short version</strong><br><span style="opacity:0.7">Rules as of ${RULES_AS_OF}</span></p>
   <ul>
-    <li>Register every drone &gt;250 g with <strong>CAAT</strong> and NBTC before flying.</li>
-    <li>Recreational ceiling is <strong>90 m AGL (≈295 ft)</strong>.</li>
-    <li>Stay <strong>≥9 km</strong> away from any airport (and out of CTR/TMA entirely).</li>
-    <li>Daylight, VLOS, no flying over crowds or government buildings.</li>
-    <li>Heavy fines/jail for violations — and yes, the AIP rules above still apply.</li>
+    <li><!-- ${SRC_TAT} -->Register before flying: <strong>every drone with NBTC</strong>, and drone and pilot with <strong>CAAT</strong> if it has a camera or weighs over 2 kg. Over 25 kg also needs the Transport Minister's written approval.</li>
+    <li><!-- ${SRC_CAAT_FLY} -->Hold third-party insurance of at least <strong>฿1,000,000</strong>.</li>
+    <li><!-- ${SRC_TAT} -->For <strong>each flight</strong>, file area, date, time and purpose on the UAS Portal at least 3 days ahead, and tell the police Anti-Drone Centre before the approved flight.</li>
+    <li><!-- ${SRC_TAT} -->No flying in listed border districts of Ubon Ratchathani, Si Sa Ket, Surin, Buri Ram, Sa Kaeo, Chanthaburi and Trat (CAAT Notice No. 16).</li>
+    <li><!-- ${SRC_CAAT_FLY} -->No higher than <strong>90 m (300 ft) above ground</strong>.</li>
+    <li><!-- ${SRC_CAAT_FLY} -->Not within <strong>9 km of an aerodrome</strong> without approval.</li>
+    <li><!-- ${SRC_TAT} -->Daylight and clear weather only, drone in your own sight (no FPV-only flying).</li>
+    <li><!-- ${SRC_TAT} -->Not over towns or crowds, or near government buildings, hospitals, military or restricted areas, without permission.</li>
+    <li><!-- ${SRC_NATION} -->Commercial, filming, survey and other <strong>Specific category</strong> flying (from 17 May 2026) needs CAAT-certified training, a risk assessment and CAAT approval. New permits last 5 years.</li>
+    <li><!-- ${SRC_TAT} -->Breaking the CAAT notice: up to 1 year in prison, a ฿40,000 fine, or both.</li>
   </ul>
-  <p style="opacity:0.7;font-size:11px">Always confirm against current CAAT guidance.</p>`;
+  <p style="opacity:0.8;font-size:11px">Check before you fly: <a href="https://uasportal.caat.or.th" target="_blank" rel="noopener">uasportal.caat.or.th</a>. A summary for learning, not legal advice.</p>`;
 
 // B11.T2 — View panel: key hints, registry-group display order, and which
 // ids get the ⚠ prefix. See uiPrefs.js UI_ELEMENTS for the registry itself.
@@ -2498,6 +2510,9 @@ export class UI {
       + branches.map(([name, col, desc]) => rowHtml(col, name, desc)).join("");
 
     document.getElementById("droneRules").innerHTML = DRONE_RULES_HTML;
+    // Footer: name the AIP issue the loaded catalog was built from.
+    const aip = document.getElementById("aipSource");
+    if (aip && this.layer?.meta?.sourceAIRAC) aip.textContent = `AIP data: ${this.layer.meta.sourceAIRAC}.`;
     const rulesToggle = document.getElementById("droneRulesToggle");
     const rulesBody = document.getElementById("droneRules");
     if (rulesToggle && rulesBody) {

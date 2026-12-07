@@ -581,9 +581,8 @@ A reviewer should be able to verify Phase 1 by:
 
 ## 8. Source data
 
-- AIP Thailand ENR 2.1 (FIR/UIR/TMA, 2021-08-12 AIRAC)
-- AIP Thailand ENR 5.1 (Prohibited/Restricted/Danger, 2020-11-05 AIRAC)
-- Both at <https://aip.caat.or.th/>.
+- AIP Thailand ENR 2.1 (FIR/UIR/TMA) and ENR 5.1 (Prohibited/Restricted/Danger), at <https://aip.caat.or.th/>. The AIRAC issue is recorded in `data/airspaces.json` → `meta.sourceAIRAC` (currently 2025-08-07) and shown in the footer as **AIP data: …**, read from the loaded catalog.
+- Drone-rules card (`DRONE_RULES_HTML` in `src/ui.js`): dated **Rules as of 8 December 2026**, links <https://uasportal.caat.or.th>, and names a source per line in an HTML comment — CAAT "Flying a drone in Thailand" (2025-09 PDF), TAT Newsroom 2026-06-29 (CAAT Notice No. 16), Nation Thailand 2026-05-13 (2026 Specific category). Re-check all sources before moving the date; the tour's rules stop (`data/airspaceTour.json`) must agree.
 - `scripts/build_airspaces.py` merges AIP extracts with `scripts/data/curated_prd.json` for nationwide airport CTR/TMA approximations.
 - Approximate volumes' polygons are interpreted from DDMMSS notation and explicitly marked `approximate: true` with a source note.
 
