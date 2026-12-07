@@ -100,6 +100,7 @@ Aircraft also drift in a **wind field** (Realistic mode only); the minimap draws
 | **▶ FLIGHT HISTORY** strip | Collapsible (default collapsed) — a count badge; expand for the last 100 course/location/mode/preset/RTH/boundary changes (newest first). A camera view change is **not** logged. Undo/redo jumps between logged points. |
 | Panel → **Express tour (~5 min)** | Guided Bangkok takeoff → capital-region CTR/TMA/R/P/D highlights → Welcome to Explore, with a slow camera orbit at each stop. |
 | Panel → **Full country tour (~22 min)** | Nationwide rotorcraft-relevant volumes (major airports, royal zones, islands, training areas, rules recap). |
+| Panel → **🛸 Play — Sky Guardian** | Opens the Sky Guardian briefing from Explore at any time (same as **3** on the start screen). Cancel / `Esc` on the briefing returns to Explore; the debrief's **Back to Explore** does the same after a wave. |
 | **Skip stop** / **End tour** (overlay) | Advance or exit the tour |
 
 Explore starts as the **1× Mavic 3** on the Chao Phraya at Pak Nam (13.598°N 100.592°E, 120 m AMSL), just outside the VTR1 circle and looking at its wall. At 1× the Mavic cruises ~50 km/h; use the sim-speed buttons (up to 100×, the UFO) to cross the 300 km area faster, with `Shift` boost on top (capped per preset). A Sky Guardian wave switches to the UFO by itself and puts your preset back when you leave the game.

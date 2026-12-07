@@ -164,6 +164,7 @@ Nationwide airport CTR/TMA overlays (including RTAF bases Takhli, Khorat, Kampha
 - **Filter box** above the airspace list (client-side text filter).
 - Clickable list of every airspace; clicking starts a **warp fly-to** (`FlyToController`, **0.45 s** smoothstep) to a 40 000 ft AMSL overview framed to fit the volume; target volume highlights with fill + identify-style label. Position is pushed onto the flight-history stack on arrival.
 - **No resume-flight row** — navigation history is handled by Undo/Redo in the HUD.
+- **Play — Sky Guardian** button (P0-B4, 2026-12-07) in the TOUR group opens the game briefing from Explore at any time — the same entry the start screen's 3 uses (`playGame` in `src/main.js`, exposed as `ui.onPlay`); disabled while a tour runs, and `game.start()` is a quiet no-op outside IDLE. Cancel / Esc on the briefing returns to Explore.
 - Overview algorithm (`airspace.overviewVantage(id, fov)`):
   - Compute ring centroid + max radius `rmax`.
   - Altitude = 40 000 ft AMSL.
@@ -550,6 +551,7 @@ A reviewer should be able to verify Phase 1 by:
 74. **P0-B1 Explore spawn + 1× default (2026-12-07):** start screen → Explore lands on the Chao Phraya at Pak Nam (13.598°N 100.592°E) at 120 m AMSL with the VTR1 wall ahead, the HUD preset row shows **1×** active, `window.__sim.drone.speedPresetId === "1x"`, and one tap of `W` reads ≤ 50 km/h on the SPD line; Play → Begin switches the drone to 100× for the wave and Esc → Abort (or End on the debrief) puts the pre-game preset back (browser-verified at 1440×900; e2e `[?]` — Playwright does not resolve on the build Mac).
 75. **P0-B2 tutorial Esc returns to the briefing (2026-12-07):** Play → `T` → `Esc` on the first tutorial step shows the briefing card again with `window.__sim.game.state === "BRIEFING"` (not IDLE); `Esc` again lands in Explore with the game IDLE; finishing the tutorial and dismissing the done card also returns to the briefing, with the "First time?" offer gone (`tutorialDone`) (browser-verified at 1440×900; e2e `[?]`).
 76. **P0-B3 debrief on abort and completion (2026-12-07):** during a wave `Esc` → **Abort** shows the debrief card titled `WAVE n — TIER — ABORTED` with Retry wave (Enter) and Back to Explore (Esc) (Next wave / Next tier hidden); a completed CADET wave shows Retry wave · Next tier → PILOT · Next wave (Enter) · Back to Explore (Esc); **Back to Explore** returns to Explore with the panel visible, `game.state === "IDLE"` and the pre-game speed preset restored; **Retry wave** restarts the same wave index (browser-verified at 1440×900, completion forced via `__sim.game._wave._done`; e2e `[?]`).
+77. **P0-B4 Play from the panel (2026-12-07):** in Explore, panel TOUR → **🛸 Play — Sky Guardian** opens the briefing (`game.state === "BRIEFING"`); **Cancel (Esc)** returns to Explore (IDLE, panel visible); clicking Play again opens the briefing again without a reload; the button is disabled while a tour runs (browser-verified at 1440×900; e2e `[?]`).
 
 ---
 

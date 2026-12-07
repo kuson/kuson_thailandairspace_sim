@@ -175,6 +175,9 @@ export class GameMode {
 
   /** Transition IDLE → BRIEFING: show briefing card. */
   start() {
+    // P0-B4: the panel's Play button can be clicked while a briefing or
+    // tutorial is up — a quiet no-op, not an illegal-transition error.
+    if (this.state !== "IDLE") return false;
     // B11.T5: refuse while a tour is running (guard wired in main.js;
     // publishes the "End the tour first" chip). No state change on refusal.
     if (this.startGuard && !this.startGuard()) return false;

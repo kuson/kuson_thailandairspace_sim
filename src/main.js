@@ -374,6 +374,15 @@ function applySnapshot(s) {
   _applyingHistory = false;
 }
 
+// P0-B4 (audit §5 "Explore → Play (any time)"): the one Play entry, shared
+// by the start screen and the panel's #playBtn, so the game is reachable
+// without a reload. game.start() refuses (with a chip) while a tour runs
+// and is a no-op outside IDLE.
+function playGame() {
+  audio.unlock();
+  game.start();
+}
+
 function resetDrone() {
   const c = geoToWorld(ORIGIN.lat, ORIGIN.lon);
   drone.teleport(c.x, 200, c.z, 0, -0.05);
@@ -545,6 +554,7 @@ async function bootstrap() {
   // Re-publish ui on __sim now that it exists — the top-level assignment
   // captured it as undefined because bootstrap() is async.
   window.__sim.ui = ui;
+  ui.onPlay = playGame;   // P0-B4
   startScreen.tick("Building UI…");
 
   // B7.T5: wire ATC radio log → UI panel.
@@ -777,7 +787,7 @@ async function bootstrap() {
   startScreen.ready({
     onExplore: () => { audio.unlock(); },
     onTour:    () => { audio.unlock(); tourGuide.start("short"); },
-    onPlay:    () => { audio.unlock(); game.start(); },
+    onPlay:    playGame,
   });
 }
 

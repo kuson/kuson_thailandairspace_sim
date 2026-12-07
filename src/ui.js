@@ -142,6 +142,7 @@ export class UI {
     this.controlsToggle = document.getElementById("controlsToggle");
     this.airspaceList = document.getElementById("airspaceList");
     this.resetBtn = document.getElementById("resetBtn");
+    this.playBtn = document.getElementById("playBtn");   // P0-B4: main.js sets this.onPlay
     this.currentInside = document.getElementById("currentInside");
     this.speedControls = document.getElementById("speedControls");
     this.modeChip = document.getElementById("modeChip");
@@ -292,6 +293,7 @@ export class UI {
     if (this.tourFullBtn) this.tourFullBtn.disabled = on;
     if (this.tourSkipBtn) this.tourSkipBtn.disabled = !on;
     if (this.tourEndBtn) this.tourEndBtn.disabled = !on;
+    if (this.playBtn) this.playBtn.disabled = on;   // game.start() refuses mid-tour anyway
     if (this.panelTitle && on) {
       this.panelTitle.textContent = "Airspace Tour · In flight";
     }
@@ -1163,6 +1165,7 @@ export class UI {
     this.controlsToggle.addEventListener("click", () => {
       this.controlsHint.classList.toggle("collapsed");
     });
+    this.playBtn?.addEventListener("click", () => this.onPlay?.());
     this.resetBtn.addEventListener("click", () => {
       if (this._tourRunning) this.tourGuide?.stop({ silent: true });
       this._flyToTargetId = null;
