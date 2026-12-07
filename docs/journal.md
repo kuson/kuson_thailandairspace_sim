@@ -1654,3 +1654,36 @@ Executed the full B5 + B6 playbook to completion (10 atomic commits) and first l
 - TaskList: all closed.
 - Files written: `docs/LaunchAuditReport-2026-10-20.md`, `.claude/launch.json`, this block.
 - Open follow-ups: report §10 P0 items 1–5 are the next wave; `STATUS.yaml` health should move to yellow until P0-1 and P0-5 land (not edited here because it carries the prior session's uncommitted changes).
+
+## 2026-12-07 (o) — Pricing decision adopted + P0 launch-wave plan · STATUS: PLANNED
+
+**Operator:** Claude Fable 5.1 (Claude Code, desktop app).
+**Start:** session resumed 2026-12-07 (Asia/Bangkok).
+**Objective:** Record the owner's adoption of the audit's pricing model and plan the P0 wave around it.
+
+### Findings
+
+- Repo unchanged since the audit commit `5dae6e7` (2026-10-20): the data-accuracy pass (journal (l), (m)) is still uncommitted in this working tree; the three session cards proposed on 2026-10-20 expired unused.
+- Owner decision (2026-12-07): adopt free Explore tier + one-time Full unlock at ฿349 / US$9.99 + education site licence ฿6 000–15 000 per site per year, instead of US$20 one-time.
+
+### Changes applied
+
+- `docs/40-decisions/ADR-0002-launch-pricing.md` — new: tiers, prices, escalation rule, offline Ed25519 licence-key mechanism, two refinements (no 300 km geo-cut; CADET wave 1 free), open-source stance as a default for the owner to confirm.
+- `docs/superpowers/plans/2026-12-07-p0-launch-wave.md` — new: four streams (0 data-pass commit; A licence keys/tier gating/unlock card/pricing page; B UX exits, spawn, coach, panel order; C licence hygiene, rules card, privacy), merge order 0 → B → C → A, tasks with files, interfaces, tests and verification.
+- `docs/LaunchAuditReport-2026-10-20.md` — "Decision taken (2026-12-07)" line under the header.
+
+### Decisions
+
+- Stream A runs after B and C merge — because it hooks the panel group B reorders, the briefing B changes, and the live-flights selector C adds.
+- Licence keys verify offline with WebCrypto Ed25519 (Node ≥ 22 shares `crypto.subtle`, so the same module is unit-tested) — because the app has no backend and must not gain one for a ฿349 unlock.
+- Expiry governs only the data-refresh entitlement; Full features never lapse — because the price is one-time.
+
+### Pending verification
+
+- [ ] Nothing in code changed this session. Stream 0 (commit the data pass) is the first executable step.
+
+### Session close
+
+- TaskList: all closed.
+- Files written: the two new docs above, the report edit, this block.
+- Open follow-ups: owner actions in ADR-0002 Consequences (checkout products, keypair, open-source stance, refund wording); session cards re-proposed for streams 0/B/C and A.

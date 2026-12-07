@@ -17,6 +17,7 @@ superseded_by: []
 **Role:** Gaming Software Director pre-release audit, run from five reviewer personas
 **Build audited:** `main` @ `eace014` (2026-08-28) plus the uncommitted working tree (airspace data-accuracy pass, journal blocks (l) and (m))
 **Decision requested:** release at US$20?
+**Decision taken (2026-12-07):** the owner adopted §9.2 (free tier + ฿349 / US$9.99 Full unlock + education site licence) — recorded in `docs/40-decisions/ADR-0002-launch-pricing.md`; the P0 wave is planned in `docs/superpowers/plans/2026-12-07-p0-launch-wave.md`.
 
 ---
 
