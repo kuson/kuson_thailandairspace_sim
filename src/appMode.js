@@ -16,8 +16,8 @@ let _detail = null;
 
 // Remembers the last known game-FSM state string so tutorial-end can
 // re-derive the correct {game, detail} instead of hardcoding freestyle —
-// tutorial is entered via BRIEFING→IDLE (B8) but must restore to whatever
-// game state is "really" current (e.g. back to {game, briefing}).
+// the FSM stays in BRIEFING during the tutorial (P0-B2) so this restores
+// {game, briefing}; kept general in case a future caller goes IDLE first.
 let _lastGameState = "IDLE";
 
 // Tracks whether a tour is currently running, purely to decide what
@@ -97,8 +97,9 @@ export function notifyTourStop() {
 // ── Tutorial notifiers ───────────────────────────────────────────────────
 
 /**
- * Tutorial entered. The game FSM hands tutorial through BRIEFING→IDLE (B8),
- * but app-mode-wise the tutorial is still "game" activity — game/tutorial.
+ * Tutorial entered. The game FSM stays in BRIEFING while the tutorial runs
+ * (P0-B2; it used to hand through BRIEFING→IDLE) and app-mode-wise the
+ * tutorial is "game" activity — game/tutorial.
  */
 export function notifyTutorialStart() {
   _transition("game", "tutorial");

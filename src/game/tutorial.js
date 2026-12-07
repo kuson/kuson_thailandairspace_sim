@@ -101,6 +101,8 @@ export class Tutorial {
 
     // Esc listener reference (stored to gate correctly; registered once).
     this._escListener = null;
+    /** P0-B2: host callback fired on every exit path (abort or done-dismiss). */
+    this.onEnd = null;
   }
 
   // ── Public API ─────────────────────────────────────────────────────────────
@@ -169,6 +171,7 @@ export class Tutorial {
     this._active = false;
     this._disposeRings();
     this._hideCard();
+    this.onEnd?.({ reason: "abort" });
   }
 
   // ── Step entry ─────────────────────────────────────────────────────────────
@@ -378,6 +381,7 @@ export class Tutorial {
       this._active = false;
       this._disposeRings();
       this._hideCard();
+      this.onEnd?.({ reason: "done" });
     };
 
     window.addEventListener("keydown", dismiss, true);

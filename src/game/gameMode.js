@@ -331,13 +331,20 @@ export class GameMode {
   }
 
   _startTutorial() {
+    // P0-B2 (audit §5 "Briefing → Tutorial → Esc"): the game stays in
+    // BRIEFING for the whole tutorial — only the card hides — so skipping
+    // or finishing it lands back on the briefing instead of in Explore
+    // with the game IDLE and no way back in. appMode still sees
+    // game/tutorial via main.js's tutorial.active edge detector.
+    if (!this.tutorial) return;
     this._hideBriefing();
-    if (!this._enter("IDLE")) {
-      this.state = "IDLE";
-      this._emit("state", "IDLE");
-      this._notifyState("IDLE");
-    }
-    this.tutorial?.start();
+    this.tutorial.onEnd = () => this._onTutorialEnd();
+    this.tutorial.start();
+  }
+
+  /** P0-B2: tutorial exited (Esc or done-dismiss) → back to the briefing. */
+  _onTutorialEnd() {
+    if (this.state === "BRIEFING") this._showBriefing();
   }
 
   _hideBriefing() {

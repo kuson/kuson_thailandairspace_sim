@@ -325,7 +325,7 @@ const game   = new GameMode({
   getUi: () => window.__sim.ui,
 });
 // B11.T5: appMode.js source-of-truth wiring — every game-FSM state change
-// (including tutorial's BRIEFING→IDLE hand-through) feeds notifyGameState.
+// feeds notifyGameState (the tutorial no longer leaves BRIEFING — P0-B2).
 game.onState((st) => appMode.notifyGameState(st));
 
 // B9.T7: Player shadow blob — always on, no toggle, no game-state gate.
@@ -1188,8 +1188,9 @@ function loop(t) {
   // gameMode.js's update() are out of scope for this task (inert-while-IDLE
   // contract on the latter), so this polls the existing public `active`
   // getter at the call site main.js already owns — rising edge = start
-  // (entered via gameMode._startTutorial's BRIEFING→IDLE hand-through),
-  // falling edge = end (tutorial.abort() or the done-dismiss handler).
+  // (entered from gameMode._startTutorial, which keeps the FSM in BRIEFING
+  // since P0-B2), falling edge = end (tutorial.abort() or the done-dismiss
+  // handler — both fire tutorial.onEnd, which re-shows the briefing).
   _safe("tutorial-appmode", () => {
     const nowActive = !!tutorial.active;
     if (nowActive && !_tutorialWasActive) appMode.notifyTutorialStart();
