@@ -215,7 +215,8 @@ export class ReturnToHome {
     const dx = this.home.x - pos.x;
     const dz = this.home.z - pos.z;
     const lateralDist = Math.hypot(dx, dz);
-    const targetY = this.home.y + this.rthAltitudeAGL;
+    // maxY (AMSL): the host's height cap. Aiming above it would never end the climb.
+    const targetY = Math.min(this.home.y + this.rthAltitudeAGL, telemetry.maxY ?? Infinity);
 
     let pitchStick = 0, rollStick = 0, throttleStick = 0;
     let yaw = telemetry.yaw;

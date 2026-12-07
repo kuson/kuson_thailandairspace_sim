@@ -63,9 +63,10 @@ export class AltitudeAdvisor {
    * @param altM       altitude AMSL (metres)
    * @param aglM       altitude above ground (metres)
    * @param unitSystem "metric" | "aero" — for message formatting
+   * @param heldAglM   height above ground Strict CAAT is holding the aircraft at, or null
    * @returns the headline state id (NORMAL/AT_OP/OVER_OP/AT_REG/OVER_REG)
    */
-  tick(presetId, altM, aglM, unitSystem = "metric") {
+  tick(presetId, altM, aglM, unitSystem = "metric", heldAglM = null) {
     const c = getCeilings(presetId);
 
     // Unlimited preset (UFO): never warn.
@@ -82,6 +83,10 @@ export class AltitudeAdvisor {
     this.opStatus = c.operational
       ? nextBandStatus(this.opStatus, valFor(c.operational), c.operational.m)
       : "NONE";
+    // Sitting on the enforced cap is at the limit, not over it (and float noise
+    // or the OVER hysteresis must not say otherwise).
+    const held = heldAglM != null && c.regulated?.m >= heldAglM && Math.abs(aglM - heldAglM) <= 0.5;
+    if (held) this.regStatus = "NEAR";
 
     // Headline: most physically severe condition first.
     let tier = null;
@@ -101,7 +106,9 @@ export class AltitudeAdvisor {
     } else if (this.regStatus === "NEAR") {
       this.state = "AT_REG";
       tier = AlertTier.ALT_AT_REG;
-      message = `Approaching regulated ceiling ${fmtCeil(c.regulated, unitSystem)}`;
+      message = held
+        ? `Held at ${fmtCeil({ m: heldAglM, ref: "AGL" }, unitSystem)} — Strict CAAT`
+        : `Approaching regulated ceiling ${fmtCeil(c.regulated, unitSystem)}`;
     } else {
       this.state = "NORMAL";
     }

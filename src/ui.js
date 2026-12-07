@@ -2968,7 +2968,7 @@ export class UI {
     // active preset's ceilings.
     const presetId = this.drone.activePreset?.()?.id ?? null;
     if (presetId) {
-      this.altitudeAdvisor.tick(presetId, altM, Math.max(0, altM - groundM), this.unitSystem);
+      this.altitudeAdvisor.tick(presetId, altM, Math.max(0, altM - groundM), this.unitSystem, this.drone.heldAglM);
     }
 
     // (2) Geofence — its own tier (advisory/authorisation/noFly) is already

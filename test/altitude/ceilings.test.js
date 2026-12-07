@@ -6,8 +6,9 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { DEFAULT_CEILINGS, getCeilings } from "../../src/ceilings.js";
-import { Geofence } from "../../src/failures.js";
+import { Geofence, ReturnToHome } from "../../src/failures.js";
 import { EXPLORE_SPAWN } from "../../src/geolocation.js";
+import { AltitudeAdvisor } from "../../src/altitudeAdvisor.js";
 
 const CAAT_CEILING_AGL_M = 90;
 const TMA = [{ id: "VTBD-TMA", shortName: "Bangkok TMA" }];
@@ -49,5 +50,27 @@ describe("CAAT recreational ceiling (90 m AGL)", () => {
   it("leaves the Explore spawn below the height where the warning begins", () => {
     // The advisor says "approaching" from 90 % of a ceiling.
     assert.ok(EXPLORE_SPAWN.altM < 0.9 * CAAT_CEILING_AGL_M, `spawns at ${EXPLORE_SPAWN.altM} m`);
+  });
+
+  it("says held, not out of range, while Strict CAAT holds the drone on the limit", () => {
+    let message = null;
+    const advisor = new AltitudeAdvisor({ publish: (a) => { message = a.message; }, retract: () => { message = null; } });
+    advisor.tick("1x", 300, 300);
+    assert.match(message, /OUT OF REGULATED RANGE/);
+    // Strict CAAT pulls it down: float noise can leave it a hair over 90.
+    advisor.tick("1x", 90.0000001, 90.0000001, "metric", 90);
+    assert.equal(message, "Held at 90 m AGL — Strict CAAT");
+    // Not held (flag stale, aircraft moved elsewhere): the normal rules apply.
+    advisor.tick("1x", 300, 300, "metric", 90);
+    assert.match(message, /OUT OF REGULATED RANGE/);
+  });
+
+  it("does not leave Return-to-Home climbing for a height the cap forbids", () => {
+    const rth = new ReturnToHome();
+    rth.setHome({ x: 0, y: 60, z: 0 });   // wants to climb to 120 before heading back
+    rth.engage("manual");
+    const position = { x: 500, y: 94, z: 0 };   // held: ground 4 + 90
+    rth.step(0.01, { position, yaw: 0, batteryPct: 80, signalLostS: 0, maxY: 94 });
+    assert.equal(rth.state, "FLY_HOME");
   });
 });
