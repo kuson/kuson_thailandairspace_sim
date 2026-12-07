@@ -786,7 +786,7 @@ async function bootstrap() {
   // B7.T9: hand off to the start-screen for mode selection.
   startScreen.ready({
     onExplore: () => { audio.unlock(); },
-    onTour:    () => { audio.unlock(); tourGuide.start("short"); },
+    onTour:    () => { audio.unlock(); ui.startTour("short"); },   // P0-B5: via ui so the panel enters its tour state
     onPlay:    playGame,
   });
 }

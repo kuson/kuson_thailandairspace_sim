@@ -99,7 +99,7 @@ export class TourGuide {
     return true;
   }
 
-  stop({ silent = false } = {}) {
+  stop({ silent = false, reason = "ended" } = {}) {
     this.running = false;
     this._phase = "idle";
     this.flyTo.cancel();
@@ -111,6 +111,12 @@ export class TourGuide {
     // not whether it fires. Previous behaviour left UI._tourRunning stuck
     // when reset-during-tour took the silent path — see doc/flyto_state_machine.md.
     this.onStop?.({ silent });
+    // P0-B5 (audit §5 "Tour → End tour"): tell the UI the tour is over so it
+    // can offer the next step (Return to Bangkok · Explore here · Play).
+    // reason: "finished" = the finale ran out, "ended" = the user stopped it.
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("tour:ended", { detail: { silent, reason, variantId: this.variantId } }));
+    }
   }
 
   skipToNext() {
@@ -119,7 +125,7 @@ export class TourGuide {
     this._dwellT = 0;
     this.index += 1;
     if (this.index >= this.stops.length) {
-      this.stop();
+      this.stop({ reason: "finished" });
       return;
     }
     this._runCurrentStop();
@@ -156,7 +162,7 @@ export class TourGuide {
     if (this._dwellT >= dwell) {
       this.index += 1;
       if (this.index >= this.stops.length) {
-        this.stop();
+        this.stop({ reason: "finished" });
         return;
       }
       this._runCurrentStop();
@@ -195,7 +201,7 @@ export class TourGuide {
   _runCurrentStop() {
     const stop = this.stops[this.index];
     if (!stop) {
-      this.stop();
+      this.stop({ reason: "finished" });
       return;
     }
     this._dwellT = 0;

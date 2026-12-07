@@ -285,6 +285,7 @@ export class UI {
     this._scheduleHintCollapse();
     this._initEasyModeIntro();
     this._initHudMode();
+    this._initTourEndedCard();
   }
 
   setTourRunning(on) {
@@ -296,7 +297,93 @@ export class UI {
     if (this.playBtn) this.playBtn.disabled = on;   // game.start() refuses mid-tour anyway
     if (this.panelTitle && on) {
       this.panelTitle.textContent = "Airspace Tour · In flight";
+    } else if (this.panelTitle && !on) {
+      // P0-B5: the inside-chip rebuild only rewrites the title when the
+      // containing set changes, so the header stayed "In flight" after a
+      // tour. Put the explore title back and drop the cache key so the next
+      // HUD tick recomputes it from the current position.
+      this.panelTitle.textContent = "Thai Airspace · Bangkok";
+      if (this._hudCache) this._hudCache.insideKey = null;
     }
+    if (on) this._hideTourEndedCard();
+  }
+
+  // ── P0-B5: tour-ended card ──────────────────────────────────────────────
+  // Shown on every non-silent tour stop (End tour, Esc → End, natural
+  // finale) so the player is never left at 40 000 ft with no next step.
+  // Reuses the gc-card idiom; Esc = Explore here, Enter = the primary.
+
+  _initTourEndedCard() {
+    window.addEventListener("tour:ended", (e) => {
+      const d = e.detail ?? {};
+      if (d.silent) return;   // reset-during-tour: the reset is the next step
+      this._showTourEndedCard(d.reason === "finished");
+    });
+    window.addEventListener("keydown", (e) => {
+      const card = this._tourEndedCard;
+      if (!card || card.hasAttribute("hidden")) return;
+      if (e.key === "Escape") { e.preventDefault(); this._hideTourEndedCard(); }
+      else if (e.key === "Enter") { e.preventDefault(); card.querySelector(".gc-btn-primary")?.click(); }
+    });
+  }
+
+  _buildTourEndedCard() {
+    const overlay = document.createElement("div");
+    overlay.id = "tourEndedCard";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", "Tour ended");
+    overlay.setAttribute("hidden", "");
+    const card = document.createElement("div");
+    card.className = "gc-card";
+    const title = document.createElement("div");
+    title.className = "gc-title";
+    title.id = "tourEndedTitle";
+    const body = document.createElement("div");
+    body.className = "gc-body";
+    body.id = "tourEndedBody";
+    const btns = document.createElement("div");
+    btns.className = "gc-btns";
+    const mk = (id, text, onClick) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.id = id; b.textContent = text;
+      b.addEventListener("click", () => { this._hideTourEndedCard(); onClick(); });
+      btns.appendChild(b);
+      return b;
+    };
+    mk("tourEndedReturnBtn", "Return to Bangkok", () => this._doReset());
+    mk("tourEndedHereBtn",   "Explore here",      () => {});
+    mk("tourEndedPlayBtn",   "Play — Sky Guardian", () => this.onPlay?.());
+    card.appendChild(title);
+    card.appendChild(body);
+    card.appendChild(btns);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+    this._tourEndedCard = overlay;
+  }
+
+  _showTourEndedCard(finished) {
+    if (!this._tourEndedCard) this._buildTourEndedCard();
+    const c = this._tourEndedCard;
+    c.querySelector("#tourEndedTitle").textContent = finished ? "TOUR COMPLETE" : "TOUR ENDED";
+    c.querySelector("#tourEndedBody").textContent  = finished
+      ? "Welcome to Explore — you are back over Bangkok. Where next?"
+      : "Where next?";
+    const ret  = c.querySelector("#tourEndedReturnBtn");
+    const here = c.querySelector("#tourEndedHereBtn");
+    const play = c.querySelector("#tourEndedPlayBtn");
+    // After the finale the player is already home, so "Explore here" leads.
+    ret.className  = finished ? "gc-btn-secondary" : "gc-btn-primary";
+    here.className = finished ? "gc-btn-primary"   : "gc-btn-secondary";
+    play.className = "gc-btn-secondary";
+    ret.textContent  = finished ? "Return to Bangkok" : "Return to Bangkok (Enter)";
+    here.textContent = finished ? "Explore here (Enter)" : "Explore here (Esc)";
+    play.textContent = "Play — Sky Guardian";
+    c.removeAttribute("hidden");
+  }
+
+  _hideTourEndedCard() {
+    this._tourEndedCard?.setAttribute("hidden", "");
   }
 
   _buildTourSection() {
@@ -317,20 +404,28 @@ export class UI {
     this._bindTour();
   }
 
+  /**
+   * Start a tour variant and put the panel into its tour state (buttons,
+   * "In flight" title). P0-B5: also the start screen's Tour entry (main.js),
+   * which used to call tourGuide.start() directly and skipped this state.
+   * @returns {boolean} whether the tour started
+   */
+  startTour(id) {
+    if (!this.tourGuide || this._tourRunning) return false;
+    const ok = this.tourGuide.start(id);
+    if (ok) {
+      this.setTourRunning(true);
+      this._flyToTargetId = null;
+      this.panel?.classList.remove("collapsed");
+    }
+    return !!ok;
+  }
+
   _bindTour() {
     if (this._tourBound) return;
     this._tourBound = true;
-    const start = (id) => {
-      if (!this.tourGuide || this._tourRunning) return;
-      const ok = this.tourGuide.start(id);
-      if (ok) {
-        this.setTourRunning(true);
-        this._flyToTargetId = null;
-        this.panel?.classList.remove("collapsed");
-      }
-    };
-    this.tourShortBtn?.addEventListener("click", () => start("short"));
-    this.tourFullBtn?.addEventListener("click", () => start("full"));
+    this.tourShortBtn?.addEventListener("click", () => this.startTour("short"));
+    this.tourFullBtn?.addEventListener("click", () => this.startTour("full"));
     this.tourSkipBtn?.addEventListener("click", () => this.tourGuide?.skipToNext());
     this.tourEndBtn?.addEventListener("click", () => this.tourGuide?.stop());
   }
@@ -1165,13 +1260,8 @@ export class UI {
     this.controlsToggle.addEventListener("click", () => {
       this.controlsHint.classList.toggle("collapsed");
     });
-    this.playBtn?.addEventListener("click", () => this.onPlay?.());
-    this.resetBtn.addEventListener("click", () => {
-      if (this._tourRunning) this.tourGuide?.stop({ silent: true });
-      this._flyToTargetId = null;
-      this.onReset();
-      this._refreshAirspaceList();
-    });
+    this.playBtn?.addEventListener("click", () => { this._hideTourEndedCard(); this.onPlay?.(); });
+    this.resetBtn.addEventListener("click", () => this._doReset());
     this.undoBtn?.addEventListener("click", () => { if (inputAllowed("historyUndo")) this.onUndo?.(); });
     this.redoBtn?.addEventListener("click", () => { if (inputAllowed("historyUndo")) this.onRedo?.(); });
     this.airspaceFilter?.addEventListener("input", () => {
@@ -2349,6 +2439,14 @@ export class UI {
       el.classList.add("fade");
       setTimeout(() => { el.hidden = true; }, 400);
     }, 2600);
+  }
+
+  /** The Reset button's handler (also the tour-ended card's "Return to Bangkok"). */
+  _doReset() {
+    if (this._tourRunning) this.tourGuide?.stop({ silent: true });
+    this._flyToTargetId = null;
+    this.onReset();
+    this._refreshAirspaceList();
   }
 
   _scheduleHintCollapse() {
