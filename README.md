@@ -116,7 +116,7 @@ When you fly the Mavic 3 in Realistic Mode, a full CAAT-flavoured systems stack 
 
 ## What you see
 
-- **Ground:** zoom-9 base grid plus zoom-12 detail tiles (Medium) that follow the aircraft (`DynamicGround` in `src/ground.js`), over CARTO Positron basemap tiles; bolder province boundaries and prominence-tinted city beacon halos. Bangkok (13.7563°N, 100.5018°E) is at the origin.
+- **Ground:** zoom-9 base grid plus zoom-12 detail tiles (Medium) that follow the aircraft (`DynamicGround` in `src/ground.js`). The basemap is drawn in the browser from bundled terrain and province outlines, so no map service is contacted; to use your own XYZ tiles, paste the template under Settings → World → "Own map tiles" (ADR-0003). Also: bolder province boundaries and prominence-tinted city beacon halos. Bangkok (13.7563°N, 100.5018°E) is at the origin.
 - **Sky:** the three.js `Sky` shader (Rayleigh/Mie scattering) with a sun disc, **re-centred on the camera every frame** so the blue dome always surrounds you (no black void when you fly far out). Vivid blue up to ~60 km AMSL, fading to space-black by ~100 km.
 - **Airspaces:** continuous **translucent extruded walls** with a floor→ceiling colour gradient and outline rings — not wireframe cages. Optional 3D sprite labels. Colored by category — red CTR, orange TMA, yellow Class D, solid-red Prohibited, purple Restricted, deep-orange Danger. Prohibited/Restricted also get a colorblind-safe pattern — diagonal hatch / dot grid — on both the 3-D walls (procedural, world-space) and the radar.
 - **Cities & provinces:** Thai city beacons and a muted province-boundary overlay for spatial orientation.
@@ -217,6 +217,7 @@ kuson_thailandairspace_sim/
 │   ├── airspace.js     # JSON loader, translucent wall meshes, AABB point-in-volume, predict
 │   ├── identify.js     # analytical ray-vs-prism center pick
 │   ├── ground.js       # dynamic ground tiles + minimap tile cache
+│   ├── basemap.js / basemapField.js / proceduralTile.js   # tile source + locally drawn basemap
 │   ├── sky.js          # three.js Sky shader + sun (camera-following dome)
 │   ├── cities.js / provinces.js  # Thai city beacons (halos) + province overlay
 │   ├── coords.js       # lat/lon ↔ world XZ (equirectangular + cos(lat) scale)

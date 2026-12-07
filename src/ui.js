@@ -2843,7 +2843,7 @@ export class UI {
     for (let ty = centerTy - tileRadius; ty <= centerTy + tileRadius; ty++) {
       for (let tx = centerTx - tileRadius; tx <= centerTx + tileRadius; tx++) {
         const img = this._minimapTiles.getTile(tx, ty);
-        if (!img || !img.complete || !img.naturalWidth) continue;
+        if (!img) continue;   // the cache holds only drawable tiles
         const lonW = tileXToLon(tx, z);
         const lonE = tileXToLon(tx + 1, z);
         const latN = tileYToLat(ty, z);

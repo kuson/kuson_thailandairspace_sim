@@ -5,6 +5,7 @@ import { AirspaceLayer, setVolumeGlow } from "./airspace.js";
 import { UI } from "./ui.js";
 import { loadTerrain, elevationAt } from "./terrain.js";
 import { DynamicGround } from "./ground.js";
+import { mountBasemapField } from "./basemapField.js";
 import { FlyToController } from "./flyto.js";
 import { FlightHistory, HISTORY_EVENT_TYPES } from "./flightHistory.js";
 import { EasyMode, FlightMode } from "./modes.js";
@@ -546,6 +547,10 @@ async function bootstrap() {
   // captured it as undefined because bootstrap() is async.
   window.__sim.ui = ui;
   startScreen.tick("Building UI…");
+  mountBasemapField({
+    anchor: document.getElementById("optEnhancedGfx")?.closest("label"),
+    attribution: document.getElementById("basemapAttribution"),
+  });
 
   // B7.T5: wire ATC radio log → UI panel.
   atc.onMessage((e) => ui?.appendRadioLog(e));

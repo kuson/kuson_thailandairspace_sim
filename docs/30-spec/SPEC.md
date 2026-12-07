@@ -20,7 +20,7 @@ superseded_by: []
 
 ## 1. Purpose
 
-A single-page, zero-build, browser-only 3D simulator that teaches a Thailand-based hobbyist or teenager what the colored shapes on Thai aeronautical charts actually mean. Users fly a 6-DoF drone through transparent extruded airspace volumes laid over an OSM ground map.
+A single-page, zero-build, browser-only 3D simulator that teaches a Thailand-based hobbyist or teenager what the colored shapes on Thai aeronautical charts actually mean. Users fly a 6-DoF drone through transparent extruded airspace volumes laid over a ground map.
 
 Not a flight planner. Not a real-time avionics product. The data resolution and the flat-Earth model are explicitly chosen for clarity, not legal compliance.
 
@@ -47,7 +47,7 @@ Out-of-scope for Phase 1: terrain, weather, NOTAMs, real-time tracking, mobile/t
 - 3D scene rendered with **Three.js r0.170.0** via CDN importmap.
 - Sky: **`three.js` `Sky` shader** (Rayleigh/Mie scattering) — see `src/sky.js`. Drives a sun disc sprite + a `DirectionalLight`; fog far-plane is altitude-lerped. **Betterment-2 (§10.4) raises the "fade-to-space" floor** so the blue dome stays vivid up to ~60 km AMSL; only above ~100 km does it darken. (Pre-betterment flat `0x89b4dc` background is retired.) **Betterment-3 (§11.1)** retunes the dome bluer (`turbidity 6→3`, `rayleigh 3→4`) and the fog tint `0xc8d4dc → 0xa6cdee`.
 - Fog: altitude-driven `THREE.Fog`; near/far interpolated by `lerp(altM, 0..15_000)` between sea-level haze and high-altitude clarity.
-- Ground (`DynamicGround`): zoom-9 base **7×7 following drone** + zoom-11 detail 5×5; detail tiles at **Y=0.4**, base at Y=0 (prevents z-fight streaks). Fallback plane follows drone. **Betterment-3 (§11.2):** basemap is **CARTO Voyager** (was Positron); base/fallback plane is deep ocean blue `0x125a96`.
+- Ground (`DynamicGround`): zoom-9 base **7×7 following drone** + zoom-11 detail 5×5; detail tiles at **Y=0.4**, base at Y=0 (prevents z-fight streaks). Fallback plane follows drone. Base/fallback plane is deep ocean blue `0x125a96`. **Basemap (ADR-0003):** tiles are drawn in the browser from the province outlines and terrain grid (`src/proceduralTile.js`) — no map service is contacted — unless the user enters an `http(s)` XYZ template under Settings → World → "Own map tiles" (`kuson.basemap.v1`); a failed tile is drawn locally. The footer credit follows the active source.
 - Compass: N/S/E/W at **200 km** on the horizon ring **around the aircraft** (sprites + poles reposition each frame at drone position + world cardinal offset); 192 px font on 12 km sprites.
 - Camera: fixed `near=2`, `far=600_000` (do not mutate clip planes per frame while panning).
 
@@ -147,7 +147,7 @@ Nationwide airport CTR/TMA overlays (including RTAF bases Takhli, Khorat, Kampha
 ### 3.5 Minimap / radar (bottom-left, 260×260 canvas)
 - Top-down view; default ~300 km radius (scroll wheel zoom/pan).
 - **Center aircraft** toggle (default **on** at startup): when on, radar center follows drone each frame; drag-pan disabled. When off: click & drag to pan; scroll wheel to zoom (400 m–8 km per px clamp); double-click recenters on drone.
-- **Map underlay** toggle (default **on** at startup): OSM zoom-8 tiles drawn with **per-tile world bounds** and circular clip (pans with radar center).
+- **Map underlay** toggle (default **on** at startup): zoom-8 basemap tiles (ADR-0003) drawn with **per-tile world bounds** and circular clip (pans with radar center).
 - **FOV cone** toggle (default on): dashed triangle from the drone arrow, half-angle = camera FoV/2 (35°), reach 80 km — shows horizontal field of view (body heading).
 - In **down view**, a crosshair is drawn on the drone marker on the radar.
 - Range rings at 50/100/200/300 km, labelled on the east side.
@@ -422,7 +422,7 @@ Master toggle **"Declutter"** (`kuson.grounddetail.v1.declutter`, default ON).
 | Tile delivery | `https://{a,b,c}.tile.openstreetmap.org/{z}/{x}/{y}.png` — zoom 9 base + zoom 11 detail |
 | Geocoding | Nominatim reverse API (`nominatim.openstreetmap.org`), throttled + cached |
 | Geolocation | `navigator.geolocation.getCurrentPosition` with Thailand bounds check; 12 s timeout |
-| Offline behavior | Falls back to procedural dark ground if tiles fail; airspaces load from local JSON; geocode shows "…" offline |
+| Offline behavior | With the built-in basemap nothing external is needed: ground, minimap, airspaces and Province label all come from bundled files. A custom tile service that fails falls back to locally drawn tiles |
 | Frame rate target | 60 FPS on a 2020-era laptop iGPU |
 | Render stability | Shaded translucent walls with shared materials + outline pool (Betterment-1 P2.T7 / P5.T5); `logarithmicDepthBuffer`; fixed camera clip; detail tiles follow drone; baked minimap polygons (P5.T4); dynamic DPR under frame pressure (P5.T8) |
 | Error UX | Catch in bootstrap; loading splash text replaced with a failure message |
@@ -438,6 +438,8 @@ kuson_thailandairspace_sim/
 ├── src/
 │   ├── main.js               # Three.js scene + ground + compass + bootstrap loop
 │   ├── ground.js             # DynamicGround (zoom-9 base + zoom-11 detail tiles)
+│   ├── basemap.js            # tile-source setting + attribution (ADR-0003)
+│   ├── proceduralTile.js     # draws the default basemap tiles in the browser
 │   ├── geocode.js            # HUD place label (offline Province)
 │   ├── provinceLookup.js     # point-in-polygon against provinces.geojson
 │   ├── geolocation.js        # Browser GPS startup with Thailand bounds check
@@ -476,7 +478,7 @@ A reviewer should be able to verify Phase 1 by:
 1. `python3 -m http.server 8000` from the project root.
 2. Open `http://localhost:8000/index.html` in a modern desktop browser.
 3. **Loading splash disappears** within ~2 s and the HUD appears (GPS prompt may appear first).
-4. **OSM tiles render** within ~5 s at startup location; fallback plane visible until tiles load.
+4. **Ground tiles render** within ~5 s at startup location with no request to a map service; fallback plane visible until tiles are drawn.
 5. Click the scene → cursor lock acquired; WASD/QE move the drone; mouse looks.
 6. Press `Space` → "HOVER" appears in the heading line; **all WASD/QE input is ignored** until pressed again.
 7. Press `Esc` → cursor releases; LMB-drag also looks (fallback).
@@ -492,7 +494,7 @@ A reviewer should be able to verify Phase 1 by:
 17. Click sim-speed presets → SPD line shows preset name and target km/h; **100×** default is visibly fast.
 18. HDG slip compass: large cyan N/E/S/W, bottom lubber triangle (no centerline), inertial tape lag; digital degrees update immediately.
 19. Toggle **3D airspace labels** → sprite labels appear at volume centroids; floor/ceiling toggle updates label text.
-20. Toggle **Map underlay** on radar → OSM tiles appear beneath airspace polygons (on by default).
+20. Toggle **Map underlay** on radar → basemap tiles appear beneath airspace polygons (on by default).
 21. **Center aircraft** on by default; uncheck to drag-pan radar; recheck to follow.
 22. FOV cone visible on radar (dashed triangle); toggling off hides it.
 23. Radar: scroll to zoom; drag to pan when center-aircraft off; double-click to recenter.
@@ -786,7 +788,7 @@ Closes operator field report E3 second half.
   once the basemap supplies coastline + water (§11.4).
 
 ### 11.2 Basemap — high contrast, much more detail
-- **`src/ground.js` switched CARTO Positron → CARTO Voyager** (single
+- *(Superseded 2026-12-08 by ADR-0003: no CARTO tiles.)* **`src/ground.js` switched CARTO Positron → CARTO Voyager** (single
   `BASEMAP_STYLE` constant). Positron was deliberately low-saturation; Voyager is
   colourful, blue-water, and shows more coastline/road/river detail. The app's own
   overlays (city beacons, province lines, airspace volumes + labels) sit on top,

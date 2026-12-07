@@ -9,8 +9,7 @@
 //
 // The browser gets NO real network: a catch-all abort route blocks every
 // non-localhost request, then three@0.170.0 CDN URLs are fulfilled from a
-// vendored copy of the npm package (test/e2e/.cache/three/) and carto
-// basemap tiles are stubbed with a 1×1 transparent PNG. The repo root is
+// vendored copy of the npm package (test/e2e/.cache/three/). The repo root is
 // served by a throwaway node:http server on an ephemeral port so concurrent
 // runs never collide.
 
@@ -24,12 +23,6 @@ const E2E_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(E2E_DIR, "..", "..");
 const VENDOR_DIR = path.join(E2E_DIR, ".cache", "three");
 const THREE_TGZ_URL = "https://registry.npmjs.org/three/-/three-0.170.0.tgz";
-
-// 1×1 transparent PNG for basemap-tile stubs.
-const BLANK_PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
-  "base64",
-);
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -171,9 +164,6 @@ export async function launchSim({ url } = {}) {
     } else {
       route.abort();
     }
-  });
-  await page.route(/^https:\/\/[a-z0-9]+\.basemaps\.cartocdn\.com\/.*\.png/, (route) => {
-    route.fulfill({ body: BLANK_PNG, contentType: "image/png" });
   });
 
   await page.goto(url ?? `${baseURL}/index.html`, {
