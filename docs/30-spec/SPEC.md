@@ -4,7 +4,7 @@ title: Thai Airspace Sim — Specification
 class: spec
 version: 1.0.0
 status: active
-updated: 2026-07-29
+updated: 2026-12-08
 owner: kuson
 applies_to: []
 supersedes: []
@@ -571,6 +571,12 @@ A reviewer should be able to verify Phase 1 by:
 80. **P0-B7 first-run coach (2026-12-07):** with `localStorage["kuson.coach.v1"]` absent, start screen → Explore shows `#coachCard` reading "Fly: W A S D move · Q / E down and up" with Skip (Esc) / Next (Enter); `Enter` → "Look: click the scene to capture the mouse · Esc releases it" → `Enter` → "Identify: press I inside a volume to read its card" with Done (Enter) only; `Enter` hides the card and `localStorage["kuson.coach.v1"] === "1"`; a reload → Explore shows no coach. `Esc` on any card hides it. Tour-first: start screen → Tour → `Esc` → `Enter` shows the TOUR ENDED card with no coach and `kuson.coach.v1` still absent; closing it shows the coach. [x] 2026-12-08 browser 1440×900.
 81. **P0-B7 grouped help card (2026-12-07):** after Explore `#controlsHint` is open (no `collapsed` class) with the groups Fly · Look · Instruments · Modes · Tour and Play and collapses ~5 s after the start screen hand-off; `?` opens it, `Esc` closes it, `C` toggles it; during an Express tour `#controlsHint` carries `uiHidden`; with identify cards up it carries `identifyUp` and `getComputedStyle` reports `display: none`; the View panel's Controls hint row shows no key hint. [x] 2026-12-08 browser 1440×900.
 82. **P0-B8 info-first panel (2026-12-07):** with `kuson.panel.v1` absent, at 1440×900 the panel reads INFO → TOUR → VIEW → ADVANCED top to bottom, INFO and TOUR are expanded, VIEW / ADVANCED / WORLD / TRAFFIC / FLIGHT collapsed, and `#legend` is fully inside `.panel-body`'s visible box without scrolling (`scrollTop === 0`); clicking ADVANCED reveals the three nested heads collapsed; a stored `{"INFO":true,"WORLD":false}` loads with INFO collapsed, ADVANCED collapsed and WORLD expanded inside it. Note: `setPanelGroupSettings` persists the full merged object, so a profile that ever clicked a group before P0-B8 keeps the whole old layout (INFO collapsed) until it clicks INFO or clears `kuson.panel.v1`. [x] 2026-12-08 browser 1440×900.
+83. **P0-A1 licence key verifier (2026-12-08):** `src/licence.js` parses `TAS1.<b64url payload>.<b64url sig>` after stripping all whitespace, verifies the Ed25519 signature over the decoded payload bytes with WebCrypto, and resolves `{ok, tier, payload, reason}` without ever throwing; a tampered payload → `reason: "signature"`, garbage or a missing prefix → `"format"`; an expired `exp` still verifies as `full` and only `refreshEntitled()` turns false (end of `exp` in Bangkok time); `LICENCE_PUBKEY_HEX` ships as the marked `"00"×32` placeholder. [x] 2026-12-08 `node --test test/licence/licence.test.js` 6/6.
+84. **P0-A2 issuer CLI (2026-12-08):** `LICENCE_PRIVKEY_PEM=… node scripts/issue_licence.mjs --tier full|edu [--months 12] [--site …] [--seats 0]` prints a key that verifies against the hex `--pubkey` prints; months count on the Bangkok calendar (2026-12-07T20:00Z issues as 2026-12-08; Jan 31 + 1 month → Feb 28); no PEM → "LICENCE_PRIVKEY_PEM missing"; edu without `--site` refuses; a key never verifies against another public key. Procedure: `docs/70-ops/RUNBOOK-licence.md`. [x] 2026-12-08 `node --test test/licence/issue.test.js` 6/6 + CLI smoke with a throwaway keypair.
+85. **P0-A3 tier state (2026-12-08):** `tier.load()` re-verifies `localStorage["kuson.licence.v1"].key` and a `?licence=` param (the param is stripped with `replaceState`, other params kept); a stored `tier` field is never trusted; `unlock()` persists `{key}` exactly as pasted; a storage whose `setItem` throws still unlocks the session; no storage/location/history never crashes boot; `gated(id)` is true only while free and `edu` behaves as full; listeners fire once per change and unsubscribe. [x] 2026-12-08 `node --test test/licence/tier.test.js` 11/11; e2e `test/e2e/licence.test.mjs` A1, A4, C1.
+86. **P0-A4 gate points (2026-12-08):** free at 1440×900: `#tourFullBtn`, the briefing's PILOT/ACE tabs and the debrief's Next wave / Next tier buttons carry `data-gated` and a visible "Full" badge; the theme options read "Daylight · Full / NVG · Full / Amber · Full"; the receiver option reads "My receiver (aircraft.json) · Full"; `#trafficHeatBlock` controls are disabled under the note "Traffic-heat recorder is part of Full · Unlock Full". Clicking Full tour, picking a locked theme (reverts to Classic), picking the receiver source (reverts to Simulated), `K` (toast "Realistic mode is in Full", mode chip stays EASY MODE), the PILOT tab, key `2`, Next wave or Next tier opens `#unlockCard` with "<feature> is part of Full." and changes nothing else; a running wave is never interrupted (gates are selection-time only) and CADET wave 1 plus every Free feature stay untouched; a stored PILOT/ACE, non-Classic theme, `custom` source or `recordingOn` falls back on a locked boot. After a key: no badges, no suffixes, heat controls enabled, PILOT selectable with no card. [x] 2026-12-08 e2e `licence.test.mjs` A2–A3, B1–B6b; browser 1440×900 (Playwright screenshots).
+87. **P0-A5 unlock card + footer chip (2026-12-08):** `#unlockCard` (z-index 330, below the confirm card) reads "Unlock Full", "฿349 one-time in Thailand · US$9.99 elsewhere", the six ADR-0002 bullets, "Buy in Thailand (PromptPay)" / "Buy internationally (card)" (hrefs = `CHECKOUT`), the textarea "Paste your licence key (TAS1.…)" and "Activate"; a pasted key with line breaks → "Key accepted — Full unlocked" and the buy/paste rows hide; an expired key → "Key accepted — data refresh ended <YYYY-MM-DD>"; a bad paste or a bad `?licence=` → "That key is not valid" (the boot-time card opens once the start screen is gone); Esc closes the card before anything else in the Escape ladder, so Esc from a locked tier tab stays on the briefing with CADET active; the card refuses to open during a wave and closes on wave entry; typing in the textarea never reaches the flight hotkeys; footer `#tierChip` reads "Free · Unlock Full" (click opens the card) / "Full · refresh until <date>" / "Full · refresh ended". [x] 2026-12-08 `node --test test/licence/unlockCard.test.js` 6/6; e2e B2, B6–B8, C1–C2; browser 1440×900 (Playwright screenshots).
+88. **P0-A6 pricing docs (2026-12-08):** `docs/PRICING.md` carries the ADR-0002 table and prices verbatim, the 14-day no-questions refund default, the education enquiry line, the refresh-entitlement explanation and the MIT/self-hosting sentence; README "Pricing and tiers" and SPEC §16 agree with it; `CHECKOUT` in `src/tier.js` points at the pricing page until the owner creates the checkout products. [x] 2026-12-08 read against ADR-0002.
 
 ---
 
@@ -1006,3 +1012,62 @@ Full-viewport overlay; mounts before `main.js` creates the Three.js scene so the
 ### 15.8 Debug overlay (`src/debugOverlay.js`)
 
 Backtick `` ` `` toggles a fixed HUD panel. When **hidden**: zero DOM writes. When **visible**: `renderer.info` snapshot (`drawCalls`, `triangles`, `geometries`, `textures`, `programs`) + 30-frame rolling FPS, written ≤ 4 Hz. Used to verify the UFO banish leak-free invariant and establish the Betterment-7 baselines (start view: 294 calls / 16 352 tris / 262 geoms / 55 textures / 15 programs).
+
+---
+
+## 16. Tiers and licence keys (ADR-0002 · P0 Stream A · 2026-12-08)
+
+Three tiers, fixed by `docs/40-decisions/ADR-0002-launch-pricing.md`; the user-facing page is `docs/PRICING.md`.
+
+| Tier | Price | Gate ids opened |
+|---|---|---|
+| Free | ฿0 | — (Explore, Express tour, Legend, Rules card, Identify, HUD, Sky Guardian CADET wave 1) |
+| Full | ฿349 one-time in Thailand · US$9.99 elsewhere | all six below + data refresh for 12 months |
+| Education site licence | ฿6 000–15 000 per site per year | as Full for every seat (`t: "edu"`, `site`, `seats`; `seats: 0` = unlimited) |
+
+### 16.1 Key format and verifier (`src/licence.js`)
+
+- `TAS1.<base64url(payload JSON)>.<base64url(Ed25519 signature over the decoded payload bytes)>`. Payload: `{ v: 1, t: "full"|"edu", id: <8 lowercase hex>, iss, exp: "YYYY-MM-DD", site?, seats? }`.
+- `parseKey(str)` strips all whitespace first and returns `null` for anything that is not `TAS1.<b64url>.<b64url>` with a JSON-object payload. `verifyKey(str, {pubkeyHex, now, subtle})` resolves `{ok, tier, payload, reason?}` with `reason` ∈ `format | signature | payload`; it never rejects. `refreshEntitled(payload, now)` is true up to the end of `exp` in Asia/Bangkok.
+- `exp` governs only the data-refresh entitlement. A key is never revoked offline; replacing `LICENCE_PUBKEY_HEX` (rotation) is the only lever and invalidates every issued key (`docs/70-ops/RUNBOOK-licence.md` §4).
+- `LICENCE_PUBKEY_HEX` is 64 hex chars of the raw public key. Until the owner embeds the real key it is the marked placeholder `"00" × 32`, against which nothing verifies.
+- WebCrypto Ed25519 needs a secure context (`https://` or `localhost`); on a plain `http://<LAN IP>` origin `verifyKey` reports `signature` and the app stays Free.
+
+### 16.2 Issuing (`scripts/lib/issue.mjs`, `scripts/issue_licence.mjs`)
+
+Node-only. The private key arrives only through `LICENCE_PRIVKEY_PEM`; `issue({privateKeyPem, tier, months=12, site, seats=0, now, id})` returns the key string; `--pubkey` prints the hex to embed. `months` counts on the Bangkok calendar (same day of month, clamped to month end).
+
+### 16.3 Tier state (`src/tier.js`)
+
+- `GATED = { fullTour, gamePilotAce, realistic, themes, trafficHeat, liveCustom }`, `GATE_LABELS` (card copy), `CHECKOUT = { th, intl }` (placeholders → `docs/PRICING.md` until the products exist), `LICENCE_LS_KEY = "kuson.licence.v1"`.
+- `tier.load({storage, location, history})` runs in `bootstrap()` before `new UI(...)`: a `?licence=` key wins and is persisted (the param is removed with `replaceState`, other params kept), else the stored `{key}` is re-verified. A stored tier is never trusted. `tier.lastUrlResult` records a URL key's outcome for the boot-time card/toast.
+- `tier.unlock(keyStr)` verifies as pasted, persists `{key}` on success (a storage that throws → session-only unlock), and notifies `tier.on` listeners once per tier change. `tier.gated(id)` is true only while `current === "free"`; `edu` behaves as `full`. `tier.refreshUntil` is `exp` while entitled, else `null`. `window.__sim.tier` is the debug surface.
+
+### 16.4 Gate points (selection-time only; a running wave or tour is never interrupted)
+
+| Gate id | Control | Locked behaviour |
+|---|---|---|
+| `fullTour` | `#tourFullBtn` (`data-gated`, `.badge-full`) | `ui.startTour("full")` opens the unlock card and returns false; Express tour untouched |
+| `gamePilotAce` | briefing `.gc-tier[data-tier-key=pilot|ace]`, keys `2`/`3`; debrief `#gameDebriefNextBtn`, `#gameDebriefTierBtn` | `src/game/gameGates.js`: `canSelectTier` (CADET always), `canStartWave` (free = CADET wave 1 only, ADR-0002 "one free wave"), `firstAllowedTier` (a stored PILOT/ACE falls back to CADET). `gameMode.canSelectTier(key)` delegates. Locked picks open the card and change nothing; Next tier never bypasses the lock |
+| `realistic` | `K` in `src/drone.js`; gamepad snapshot | turning Realistic on is refused → `drone.onGated` → toast "Realistic mode is in Full" + card; a connected gamepad's input is dropped and `drone.onGamepadGated` fires once per session |
+| `themes` | `#optTheme` (label `data-gated`) | options other than Classic read "… · Full"; a locked pick reverts to Classic and opens the card; a persisted non-Classic theme is reset to Classic on a locked boot |
+| `trafficHeat` | `#trafficHeatBlock` (`data-gated`) | every input/select/button disabled, gate note with an "Unlock Full" link; `recordingOn` forced false on a locked boot; the record toggle is guarded in both `ui.js` and `main.js` |
+| `liveCustom` | `#optFlightSource` option `custom` | reads "My receiver (aircraft.json) · Full"; a locked pick reverts to the previous source and opens the card; a stored `custom` source boots as `mock` |
+
+`[data-gated]` elements get `.is-locked` from `refreshGateBadges()` (called by `ui._applyTierState()` on boot and on every `tier.on` change, and per card by `gameMode`); `.badge-full` and `.gate-note` are displayed only inside `.is-locked`.
+
+### 16.5 Unlock card and footer chip (`src/unlockCard.js`, `index.html`)
+
+- `openUnlockCard(reasonOrGateId, {status})` builds `#unlockCard` lazily (pattern of `#inputGuardConfirm`, z-index 330: above briefing/debrief, below the confirm card), shows "<label> is part of Full." when a gate id or text is given, and refuses while `appMode` is `game/wave`; `appMode.onChange` into a wave closes it. Copy is `UNLOCK_COPY` (ADR-0002 verbatim: title, price line, six bullets, two buy buttons, placeholder, Activate, status lines). `statusFor(result, now)` / `activate(text, {unlock, now})` are the unit-tested core; the paste reaches `tier.unlock` unchanged.
+- Escape: `inputGuard._onEscapeCapture` closes the unlock card right after the confirm-card check and stops; the briefing/debrief key listeners ignore keys while the card is up; `isolateTyping` keeps flight hotkeys out of the textarea.
+- Boot: `main.js` reports `tier.lastUrlResult` once the start screen is dismissed (`announceLicence`): toast "Key accepted — Full unlocked" or the card with "That key is not valid".
+- Footer `#tierChip` (`ui._refreshTierChip`): "Free · Unlock Full" (button, opens the card) / "Full · refresh until <date>" / "Full · refresh ended" (disabled).
+
+### 16.6 Tests
+
+- Unit (`node --test test/licence`): `licence.test.js`, `issue.test.js`, `tier.test.js`, `gates.test.js`, `unlockCard.test.js` — each generates its own keypair or injects `tier._verify`; none depends on the embedded constant.
+- Browser (`test/e2e/licence.test.mjs`): the harness's `licenceKit()` generates a keypair per run and `installLicenceRoute(page)` serves a patched `src/licence.js`, so `launchSim({ tier: "full" })` boots unlocked without any production test hook. Full-only features elsewhere in the suite (traffic heat, own receiver) use that option.
+
+### 16.7 Owner actions outside the repo (ADR-0002 Consequences)
+
+Generate the Ed25519 keypair and embed the public key (`RUNBOOK-licence.md` §1–2); create the THB (PromptPay) and USD (card) checkout products and put their URLs in `CHECKOUT`; confirm the open-source stance and the 14-day refund wording in `docs/PRICING.md`; fill the education enquiry contact.
