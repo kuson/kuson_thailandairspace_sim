@@ -1426,6 +1426,8 @@ export class Drone {
   }
 
   _applyGeofence(dt) {
+    this._capY = null;       // Strict-CAAT height cap here (m AMSL), when one applies
+    this.heldAglM = null;    // ...and its height above ground while the drone sits on it
     const layer = this._airspaceLayer;
     if (!layer) return;
     const p = this.position;
@@ -1488,20 +1490,21 @@ export class Drone {
       // jets/airliners back to ~120 m AGL the instant they entered any TMA
       // (operator report E1: "fly to 1.5 km, get kicked back to 100 m").
       // Instead emit a transition-edged event for the alert queue (P2.T4) to
-      // surface as a warning. Strict-CAAT mode (P2.T6) re-applies the clamp
-      // for the Mavic 3 only, inside altitudeAdvisor.js.
+      // surface as a warning. Strict-CAAT mode re-applies a clamp for the
+      // Mavic 3 only, below.
       this._authCeilingExceeded ??= false;
       const exceeded = out.clampY != null && p.y > out.clampY;
-      // P2.T6: Strict-CAAT enforcement. Only the Mavic 3 (drone) clamps to the
-      // auth-tier ceiling, and only when the operator opted into CAAT. Every
-      // other preset stays advisory even with CAAT on; CAAT off never clamps.
-      // The altitude advisor surfaces the warning regardless of this clamp.
-      const isMavic = this.activePreset?.()?.id === "1x";
-      if (exceeded && isMavic && simState.isStrictCaat()) {
-        this.position.y = out.clampY;
-        if (this._quadrotor && this._quadrotor.velocityVert > 0) {
-          this._quadrotor.velocityVert = 0;
+      // Strict CAAT holds the Mavic 3 (the drone) at 90 m above ground
+      // everywhere, in or out of controlled airspace (owner ruling 2026-12-08).
+      // Every other preset stays advisory; CAAT off never clamps.
+      if (simState.isStrictCaat() && this.activePreset?.()?.id === "1x") {
+        this._capY = p.y - agl + this.geofence.authCeilingAGLM;
+        if (p.y > this._capY) {
+          this.position.y = this._capY;
+          if (this._quadrotor?.currentClimb > 0) this._quadrotor.currentClimb = 0;
         }
+        // Read by the altitude advisor: a drone held on the limit is not in breach.
+        if (p.y > this._capY - 0.5) this.heldAglM = this.geofence.authCeilingAGLM;
       }
       if (exceeded !== this._authCeilingExceeded) {
         this._authCeilingExceeded = exceeded;
@@ -1648,6 +1651,7 @@ export class Drone {
       yaw: this.bodyYaw,
       batteryPct: this.battery.pct,
       signalLostS: this.radio.lostS,
+      maxY: this._capY,
     });
     if (rthOut) {
       this.bodyYaw = rthOut.yaw;

@@ -239,7 +239,9 @@ A single **boolean contract** that gates all altitude / geofence physical enforc
 - **Accessor:** `simState.isStrictCaat()` — the **only** sanctioned read path. No scattered `if (window.__sim.strict)` checks. Code that observes the flag through any other route is a defect.
 - **UI:** visible HUD toggle on the telemetry column (top or bottom — confirmed during P1.T4 smoke). Label: `CAAT: OFF` / `CAAT: ON`. Not buried in Settings.
 - **Effects when ON:**
-  - The auth-tier ceiling becomes enforceable for the **Mavic 3 preset only** inside controlled airspace — `Drone._applyGeofence` (in `src/drone.js`) re-applies the 90 m AGL clamp (owner ruling 2026-12-08: 90 m / 300 ft to match the rules card; was 120 m), gated on `simState.isStrictCaat()` + Mavic. The pure `Geofence` class in `failures.js` never clamps. **Implementation note:** the clamp lives at the drone-integration site (where `clampY`, the preset, and `position` all coexist), not inside `altitudeAdvisor.js` as the planning draft proposed — the advisor has neither the airspace membership nor the drone position.
+  - The **Mavic 3 preset only** is held to **90 m above ground everywhere**, in or out of controlled airspace (owner rulings 2026-12-08: 90 m / 300 ft to match the rules card, was 120 m; everywhere, was Class D and TMA only). `Drone._applyGeofence` (in `src/drone.js`) clamps `position.y`, gated on `simState.isStrictCaat()` + Mavic; the height is `Geofence.authCeilingAGLM`, not the operator-editable warning ceiling. The pure `Geofence` class in `failures.js` never moves the aircraft.
+  - While held, the altitude banner reads `Held at 90 m AGL — Strict CAAT` (§10.2). Return-to-Home is given the cap as `maxY`, so it does not wait to climb past it.
+  - Warps and fly-tos that arrive higher than 90 m above ground drop to 90 m.
   - Other presets remain warning-only even with the toggle on — a Cessna in VTBD-TMA still receives an `ALT_OVER_REG` banner, never a clamp.
 - **Effects when OFF (default):**
   - No altitude clamp from any source.
@@ -663,7 +665,8 @@ substep with an accumulator.
 - **RadioLink** — `quality = clamp(1 − distKm/10)`, bars 5→0; Poisson dropouts
   (0.5–3 s) below 50 % quality; contiguous loss feeds RTH.
 - **Geofence** — tiers *advisory* (≤5 NM lateral of CTR/TMA), *authorisation*
-  (inside Class D/TMA → clamp to ground+90 m AGL), *no-fly* (Prohibited or
+  (inside Class D/TMA → authorisation ribbon; the 90 m clamp is Strict CAAT's
+  and applies everywhere, §3.12), *no-fly* (Prohibited or
   `isMilitaryAirspace` → revert to last-safe position). Evaluated against
   `airspacesAtUnfiltered` so hidden military zones still enforce.
 
@@ -717,11 +720,11 @@ Implements [20260529_betterment2.md](20260529_betterment2.md), which addresses o
 
 See §3.12. The single architectural seam for all altitude / geofence physical enforcement. Read through `simState.isStrictCaat()` only.
 
-**Migration:** the unconditional 120 m AGL clamp was removed from `Drone._applyGeofence`. By default it emits a transition-edged `geofence:authCeilingExceeded` window event (a hook for future consumers; the alert queue currently surfaces the same condition via the altitude advisor's OVER_REG state, so the event has no subscriber yet). The clamp re-applies in `Drone._applyGeofence` only for the Mavic 3 preset when `isStrictCaat() === true`. The no-fly snapback (revert to last-safe) is likewise gated on `isStrictCaat()`.
+**Migration:** the unconditional 120 m AGL clamp was removed from `Drone._applyGeofence`. By default it emits a transition-edged `geofence:authCeilingExceeded` window event (a hook for future consumers; the alert queue currently surfaces the same condition via the altitude advisor's OVER_REG state, so the event has no subscriber yet). The clamp re-applies in `Drone._applyGeofence` only for the Mavic 3 preset when `isStrictCaat() === true` (since 2026-12-08 everywhere, at 90 m; §3.12). The no-fly snapback (revert to last-safe) is likewise gated on `isStrictCaat()`.
 
 ### 10.2 Altitude advisor (`src/altitudeAdvisor.js`) + ceilings (`src/ceilings.js`)
 
-Owner of the altitude-**warning** state machine; no altitude-warning logic in `failures.js`, `drone.js`, or `physics.js`. (The Strict-CAAT *enforcement* clamp is separate — §10.1 — and lives in `Drone._applyGeofence`.) The advisor is **CAAT-independent by construction**: it never reads `isStrictCaat()`, so warnings always show regardless of the toggle.
+Owner of the altitude-**warning** state machine; no altitude-warning logic in `failures.js`, `drone.js`, or `physics.js`. (The Strict-CAAT *enforcement* clamp is separate — §10.1 — and lives in `Drone._applyGeofence`.) The advisor is **CAAT-independent by construction**: it never reads `isStrictCaat()`, so warnings always show regardless of the toggle. The one thing the host tells it is `heldAglM`: while the clamp holds the aircraft on the ceiling, the banner says `Held at 90 m AGL — Strict CAAT` instead of reporting a breach.
 
 - **Single state, two independent bands.** Operational and regulated ceilings are evaluated independently (each in its own reference frame) so the Mavic's 90 m **AGL** regulated limit and 6 000 m **AMSL** operational limit coexist cleanly. Headline state = most severe of the two: `OVER_OP > OVER_REG > AT_OP > AT_REG > NORMAL`.
 - **Per-band hysteresis:** enter `NEAR` at 90% of ceiling, `OVER` at 100%, leave `NEAR` at 85%, leave `OVER` at 95%. Prevents flapping.
