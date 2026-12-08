@@ -1995,3 +1995,56 @@ Executed the full B5 + B6 playbook to completion (10 atomic commits) and first l
   - [ ] Owner ruling: the Strict CAAT clamp applies only inside Class D CTRs and TMAs (one Class D in the catalog, Chiang Rai; TMAs start at 3,000 ft). Over the Bangkok CTR (Class C) with Strict CAAT on, the Mavic is not held at 90 m. Should it hold the drone at 90 m everywhere, as the rules card states the limit?
   - [ ] With location allowed, the start height is the device's altitude or 200 m AMSL (`getStartLocation` in `src/geolocation.js`), so a GPS start can still open above the limit.
   - [ ] A warp into a no-fly volume with Strict CAAT on bounces back but keeps the destination's ground height (`Drone._applyGeofence`, cached `_terrainFloor`).
+
+## 2026-12-08 (t) — P0 Stream A: licence keys, tiers, unlock card, pricing · STATUS: ON BRANCH (not merged, not pushed)
+
+**Operator:** Claude Fable 5.1 (Claude Code, desktop app; side session of block (s)'s planning session, worktree `nervous-clarke-5686a3`, branch `claude/nervous-clarke-5686a3`).
+**Start:** 2026-12-08 (Asia/Bangkok), from `main` `c53a8bb`.
+**Objective:** Land Stream A (A1–A6) of `docs/superpowers/plans/2026-12-07-p0-launch-wave.md`: offline Ed25519 licence keys, tier state and Full gates, the Unlock Full card, and the ADR-0002 pricing docs.
+
+### Findings
+
+- WebCrypto Ed25519 is in the browser and in Node 26, so one verifier (`src/licence.js`) serves both. The signature covers the payload bytes as they sit in the key, so the issuer's JSON never has to match a re-serialisation.
+- `src/game/gameMode.js` imports three.js and cannot load under `node --test`; its gate decisions live in the pure `src/game/gameGates.js`.
+- The start screen (z 400) sits above the card (z 330), so a `?licence=` outcome is reported once the start screen is gone (`announceLicence` in `src/main.js`).
+- Every other module reads localStorage inside a try; the first `tier.load()` read it in a default parameter, outside one. Fixed in the review pass.
+- `pollGamepad` returns a snapshot for any connected pad, so the first gamepad gate fired for an idle controller. Fixed in the review pass (`gamepadActive` in `src/input.js`).
+- The e2e harness serves a patched `src/licence.js` through a Playwright route with a per-run keypair (`licenceKit` in `test/e2e/harness.mjs`), so the Full-tier specs run with no production test hook.
+- The fresh whole-branch review could not be dispatched as a subagent: a plugin hook rewrites every Agent prompt after auto mode reviews it, and a side-session start is refused on a turn another session started. A self-review ran first (two Important findings, fixed in `7d7f0d9`); the owner then started the proposed Opus review session, which read the branch at `7d7f0d9` and returned fix-first: one Critical (the stored key was no longer re-read on reload, a regression of `7d7f0d9` that e2e run 3 had also surfaced here), one Important (a browser without Ed25519 WebCrypto told a buyer their paid key was invalid), four minors. Both entered the fix pass; the minors are deferred below. Its report: the shared notes folder, `review-stream-a-opus.md`.
+
+### Changes applied
+
+- `8b0f08e` — A1: `src/licence.js` (parse, verify, `refreshEntitled`, placeholder `LICENCE_PUBKEY_HEX`), `test/licence/licence.test.js`.
+- `1a125c8` — A2: `scripts/issue_licence.mjs`, `scripts/lib/issue.mjs` (Bangkok months, month-end clamp), `docs/70-ops/RUNBOOK-licence.md`, pointer in `docs/70-ops/RUNBOOK.md`.
+- `4318ce3` — A3: `src/tier.js` (`tier`, `GATED`, `GATE_LABELS`, `CHECKOUT`, `kuson.licence.v1`, `?licence=` stripping).
+- `271d91f` — A5 module `src/unlockCard.js` and `src/game/gameGates.js`.
+- `3f8468d` — A4/A5 wiring: `src/main.js`, `src/ui.js`, `src/drone.js`, `src/inputGuard.js`, `src/game/gameMode.js`, `index.html` (card, badges, footer `#tierChip`); `test/e2e/licence.test.mjs`, harness `licenceKit`; `.claude/launch.json` `static-alt` on 8091.
+- `ba4d142` — A6 docs: `docs/PRICING.md`, README "Pricing and tiers", SPEC §16 and §6 rows 83–88, `docs/state_TODO.md`, `STATUS.yaml`.
+- `7d7f0d9` — review fixes 1: `src/input.js:gamepadActive`, `src/drone.js` gamepad gate on use, `src/tier.js` guarded storage read; tests in `test/licence/gates.test.js` and `test/licence/tier.test.js`.
+- `140fc01` — review fixes 2: `src/tier.js` reads the stored key through the resolved storage (the reload regression); `src/licence.js` reports `unsupported` where Ed25519 WebCrypto is missing, `src/unlockCard.js` shows "This browser can't check licence keys — update it, or open the app over https" for it, `src/main.js` uses the same mapping at boot; `test/licence/unsupported.test.js`, one more case in `tier.test.js`; SPEC §16.4 gamepad wording and §16.1 reason codes; `docs/PRICING.md` no longer says "Nothing is sent anywhere" (an activation link carries the key in the URL).
+- This block.
+
+### Decisions
+
+- Runbook as its own file `docs/70-ops/RUNBOOK-licence.md` with a pointer in RUNBOOK.md — because the orchestrator asked for a file with KDS frontmatter.
+- `tier.lastUrlResult` added — because the card must show the error line for a bad `?licence=` key (pass criterion).
+- "Next wave" after CADET wave 1 is gated with PILOT/ACE — because ADR-0002 says Free is one wave; "Next tier" never bypasses the lock.
+- Full-only e2e specs (traffic heat, own receiver) run under `launchSim({ tier: "full" })` with the harness keypair — because the committed placeholder key must stay all zeros.
+- The card closes on Done/Not now and on a backdrop click as well as Esc — because a mouse user needs an exit.
+- A bad `?licence=` key's card opens before the first-run coach; the coach defers (not marked seen) — one card at a time beats stacking.
+- A locked boot persists Simulated source and `recordingOn: false` — the stored value must not silently re-arm on unlock; `customUrl` is kept.
+- Reviewer's declined-to-judge lines, ruled: `window.__sim.tier` stays exposed (ADR-0002 honour-system gate; e2e surface); the all-zeros placeholder key ships until the owner embeds the real one (nothing to protect pre-launch); community live sources stay free, only the custom receiver is gated (ADR "bring-your-own"); no focus trap on the card (a11y is P1); the core "holding W" failure under two concurrent e2e suites is a load flake (passes alone); an off-centre HOTAS throttle counts as gamepad use.
+- Not pushed — the owner pushes. `ba4d142` carries `[skip ci]`; the tip does not.
+
+### Pending verification
+
+- [ ] Owner actions (ADR-0002 Consequences): generate the real Ed25519 keypair, embed the public key in `src/licence.js` (`node scripts/issue_licence.mjs --pubkey`), create the THB and USD checkout products and set `CHECKOUT` in `src/tier.js`, confirm the 14-day refund wording and fill the education contact in `docs/PRICING.md`.
+- [ ] Deferred minors (reviewer #3–#5): no way to paste a replacement or renewal key once Full (card hides the paste row, chip disabled; bites from month 12, refresh is not gated in code yet); the card can open over a running tour (bad `?licence=` on the Tour start path, K or gamepad use mid-tour; Esc closes it and the tour continues), an expired URL key's toast lacks the refresh-ended wording, and a bad URL key over a good stored key shows the accepted state; key normalisation strips only `\s` (zero-width spaces, soft hyphens, full-width ASCII, surrounding quotes fail cleanly but cost a support exchange).
+
+### Session close
+
+- Tests: unit `node --test test/data test/geo test/liveFlights test/pathHeatmap test/licence` 124/124; e2e `node --test test/e2e/*.test.mjs` 50/50 (run 5, final code) (run 4, after the reload fix: 50/50).
+- Browser evidence: 17 screenshots at 1440×900 (free badges, card from each gate, PILOT tab → card → Esc stays on briefing, debrief gates, paste accepted, bad URL key, URL key toast), console clean; SPEC §6 rows 83–88.
+- TaskList: all closed (A1–A6, review fix pass, journal).
+- Files written: `src/{licence,tier,unlockCard,input,drone,main,ui,inputGuard}.js`, `src/game/{gameGates,gameMode}.js`, `index.html`, `scripts/issue_licence.mjs`, `scripts/lib/issue.mjs`, `test/licence/*`, `test/e2e/{licence.test,harness,features.test,live-traffic.test}.mjs`, `docs/PRICING.md`, `docs/70-ops/RUNBOOK-licence.md`, `docs/70-ops/RUNBOOK.md`, `docs/30-spec/SPEC.md`, `README.md`, `docs/state_TODO.md`, `STATUS.yaml`, `.claude/launch.json`, `docs/journal.md`.
+- Open follow-ups added to `state_TODO.md`: section "P0 launch wave — Stream A" (A1–A6 ticked; two `[ ]` follow-ups: full-width IME characters; `docs/claude.md` §4 `window.__sim` list lacks `tier`).

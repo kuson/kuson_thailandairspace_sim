@@ -1,8 +1,9 @@
 // drone.js — 6DoF drone movement with WASD + Q/E + mouse-look, plus pointer-lock.
 import * as THREE from "three";
 import { FlightMode, EasyMode, resolveMode } from "./modes.js";
+import { tier, GATED } from "./tier.js";
 import { QuadrotorModel, FixedWingModel } from "./physics.js";
-import { getInputSettings, pollGamepad } from "./input.js";
+import { getInputSettings, pollGamepad, gamepadActive } from "./input.js";
 import { currentWind, DEFAULT_WIND } from "./wind.js";
 import { BatterySystem, ReturnToHome, RadioLink, Geofence } from "./failures.js";
 import { isMilitaryAirspace } from "./airspace.js";
@@ -953,6 +954,8 @@ export class Drone {
     this.onPauseChange = null;
     this.onPresetKeySwitch = null;     // notify UI to sync speed buttons
     this.onFlightModeChange = null;    // notify UI when flightMode resolves to a different value
+    this.onGated = null;               // A4: Realistic (K) refused while free — main.js shows toast + unlock card
+    this.onGamepadGated = null;        // A4: a gamepad seen while free — once per session
 
     // Hoisted scratch vectors — avoid per-frame allocation in hot paths.
     this._fwdVec = new THREE.Vector3();
@@ -1198,6 +1201,9 @@ export class Drone {
       // ui.toggleMapPrimary; K was the next unused mnemonic ("Kinematic").
       if (k === "k") {
         if (!inputAllowed("viewToggles")) { e.preventDefault(); return; }
+        // A4: the Realistic flight model is Full. Turning it on while free is
+        // refused (toast + unlock card via main.js); turning it off is always allowed.
+        if (EasyMode.enabled && tier.gated(GATED.realistic)) { this.onGated?.(GATED.realistic); e.preventDefault(); return; }
         EasyMode.enabled = !EasyMode.enabled;
         this.setSpeedPreset(this.speedPresetId);
         e.preventDefault();
@@ -1341,6 +1347,14 @@ export class Drone {
     // null if no controller is connected, so keyboard-only paths are
     // unchanged when no pad is present.
     this._padState = pollGamepad(this._inputSettings);
+    // A4: gamepad control is Full. The snapshot is dropped while free; the
+    // first *use* of a pad in a session (a stick, button or trigger, not a
+    // pad merely plugged in) gets one toast + the unlock card.
+    if (this._padState && tier.gated(GATED.realistic)) {
+      const used = gamepadActive(this._padState);
+      this._padState = null;
+      if (used && !this._gamepadGateShown) { this._gamepadGateShown = true; this.onGamepadGated?.(); }
+    }
 
     let realistic = false;
     // B10.T8: default n = 1.0; the airplane branch overwrites it from the

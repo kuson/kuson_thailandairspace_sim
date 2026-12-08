@@ -252,6 +252,18 @@ kuson_thailandairspace_sim/
 
 Built for a Bangkok-based hobbyist or teenager learning what those colored shapes on aeronautical charts actually mean, and what CAAT drone rules feel like in practice. English UI. Focused on Bangkok and the ~300 km around it; terrain coverage extends nationwide.
 
+## Pricing and tiers
+
+The app is free in the browser; one licence key unlocks Full. Prices and tiers are fixed by [ADR-0002](docs/40-decisions/ADR-0002-launch-pricing.md); the full page is [docs/PRICING.md](docs/PRICING.md).
+
+| Tier | Price | Includes |
+|---|---|---|
+| **Free** | ฿0 | Explore (whole catalog, Easy mode), Express tour, Legend, Rules card, Identify, MIN/PRO HUD, Sky Guardian CADET wave 1 |
+| **Full** | **฿349 one-time in Thailand · US$9.99 elsewhere** | Full country tour, Sky Guardian PILOT/ACE and next waves, Realistic flight model + gamepad, Daylight/NVG/Amber themes, traffic-heat recorder, your own live-traffic feed, airspace data refreshes for 12 months |
+| **Education site licence** | ฿6 000–15 000 per site per year | Full for every seat, instructor pack, offline tiles, priority refresh, THB invoice |
+
+Activate a key from the footer chip **Free · Unlock Full** (paste, then **Activate**) or by opening `?licence=<key>`. Keys are verified offline with the Ed25519 public key in `src/licence.js` and stored only in your browser (`kuson.licence.v1`). The repository stays MIT; self-hosting is allowed, and the gate is an honour-system gate for self-hosters. Issuing keys: `docs/70-ops/RUNBOOK-licence.md`.
+
 ## Privacy
 
 No accounts, analytics or cookies, and nothing is sent anywhere unless you turn on a map or traffic service. Details: [PRIVACY.md](PRIVACY.md).

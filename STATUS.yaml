@@ -5,7 +5,7 @@
 
 schema: kstat/1
 project: kuson_thailandairspace_sim
-updated: 2026-12-07T23:46:00+07:00
+updated: 2026-12-08T13:40:00+07:00
 updated_by: claude-code        # claude-code | cursor | human
 
 status: active                 # active | paused | blocked | shipped | archived | incubating
@@ -15,9 +15,9 @@ one_liner: "Thai Airspace Sim — no-build Three.js app for flying a virtual air
 # progress_pct omitted — open-ended betterment project, no defined end state
 
 next_action:
-  desc: "Run P0 launch wave Streams B and C (docs/superpowers/plans/2026-12-07-p0-launch-wave.md), then Stream A; also still open: tag data-accuracy-complete and merge betterment11-20260702 + tag betterment11-complete (owner decisions)"
+  desc: "Merge P0 Stream A (branch claude/nervous-clarke-5686a3: licence keys, tier gates, unlock card, pricing page; Opus-reviewed, fix-first findings fixed in 7d7f0d9 + 140fc01, unit 124/124, e2e 50/50), then the owner actions in ADR-0002 Consequences: generate the Ed25519 keypair and embed LICENCE_PUBKEY_HEX, create the THB/USD checkout products (CHECKOUT in src/tier.js), confirm refund wording and open-source stance, fill the education contact in docs/PRICING.md; also still open: tag data-accuracy-complete and merge betterment11-20260702 + tag betterment11-complete"
   owner: human                 # human | agent
-  since: 2026-12-07
+  since: 2026-12-08
 
 blockers: []                   # empty list when unblocked
 # - id: B-001
@@ -27,6 +27,8 @@ blockers: []                   # empty list when unblocked
 #   resolved: null             # or YYYY-MM-DD; keep resolved rows for history
 
 recent:                        # newest first, keep last ~5
+  - date: 2026-12-08
+    summary: "P0 Stream A on branch claude/nervous-clarke-5686a3 (not merged, not pushed): Ed25519 licence keys (TAS1, offline WebCrypto verify), issuer CLI + runbook, tier state (kuson.licence.v1, ?licence=), six gate points with Full badges, Unlock Full card + footer chip, docs/PRICING.md + README/SPEC §16; Opus review fix-first → fixed (reload persistence, unsupported-browser line, gamepad gate on use); unit 124/124, e2e 50/50"
   - date: 2026-12-07
     summary: "Airspace data-accuracy pass (done 2026-08-28/29) committed to main: 22 geometries and 55 vertical limits corrected, VTR8 verified exact, VTR62 traced along the Cambodian border, AIP arcs sampled, catalog invariant tests added; 49/49 unit+data tests green"
   - date: 2026-08-28
@@ -90,9 +92,9 @@ next_prompts:                  # copy-paste-ready prompts for the next session
   - title: "Extend e2e coverage to the remaining manual §2 rows"
     kind: build                # build | fix | decide | review | chore
     prompt: "Extend test/e2e/ (see test/e2e/README.md and harness.mjs) to cover more of docs/state_TODO.md §2 rows still marked [?]: Space hover, arrow-view camera badges, Reset-clears-history, ground-quality presets, express-tour completion. Skip pointer-lock/mouse-look if headless Chromium can't do them faithfully — document skips in state_TODO §2."
-  - title: "P0 launch wave, Streams B and C"
-    kind: build
-    prompt: "Execute Streams B and C of docs/superpowers/plans/2026-12-07-p0-launch-wave.md in worktrees p0-ux-exits and p0-licence-hygiene (see the plan's wave-order table). Merge order into main is 0 → B → C → A. Commit only; do not push."
+  - title: "Embed the production licence public key"
+    kind: chore
+    prompt: "Follow docs/70-ops/RUNBOOK-licence.md §1–2: the owner has generated the Ed25519 keypair and will paste the 64-hex public key; replace LICENCE_PUBKEY_HEX in src/licence.js, remove the PLACEHOLDER banner, run node --test test/licence and the e2e suite (they generate their own keypair, so they stay green), and commit as chore(licence): embed production public key. Then set CHECKOUT in src/tier.js to the real THB/USD checkout URLs once the owner supplies them."
   - title: "Decide the fate of betterment11-20260702"
     kind: decide
     prompt: "Branch betterment11-20260702 (Facelift, gates C1-C4 passed 2026-07-03) has never been merged; main has moved on since. Check whether its commits are already contained in main, and if not, either merge + tag betterment11-complete or close it out in docs/state_TODO.md §0f with the reason."

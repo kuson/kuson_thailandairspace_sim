@@ -12,3 +12,7 @@ superseded_by: null
 ---
 
 # kuson_thailandairspace_sim — Local runbook
+
+Topic runbooks live beside this file:
+
+- `RUNBOOK-licence.md` — Ed25519 licence keypair, issuing keys after a checkout, rotating the embedded public key (ADR-0002).

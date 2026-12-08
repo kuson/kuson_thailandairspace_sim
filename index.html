@@ -1225,6 +1225,7 @@
     #gameBriefing,
     #gameDebrief,
     #tourEndedCard,
+    #unlockCard,
     #inputGuardConfirm {
       position: fixed;
       inset: 0;
@@ -1241,7 +1242,53 @@
     #gameBriefing[hidden],
     #gameDebrief[hidden],
     #tourEndedCard[hidden],
+    #unlockCard[hidden],
     #inputGuardConfirm[hidden] { display: none; }
+
+    /* ---- A5: Unlock Full card — above the briefing/debrief it interrupts, below the confirm card ---- */
+    #unlockCard { z-index: 330; }
+    .uc-card { width: min(520px, calc(100vw - 48px)); }
+    .uc-reason { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+    .uc-price { font-family: var(--mono); font-size: 13px; color: #e8f1ff; letter-spacing: 0.02em; }
+    .uc-list { list-style: disc; }
+    .uc-buy { justify-content: flex-start; }
+    .uc-buy a { text-decoration: none; display: inline-block; }
+    .uc-paste { display: flex; flex-direction: column; gap: 6px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .uc-paste[hidden], .uc-buy[hidden], .uc-reason[hidden] { display: none; }
+    #unlockKey {
+      width: 100%; box-sizing: border-box; resize: vertical;
+      font-family: var(--mono); font-size: 11px; padding: 8px; border-radius: 6px;
+      border: 1px solid var(--panel-border);
+      background: color-mix(in srgb, var(--bg) 70%, transparent); color: #e8f1ff;
+    }
+    .uc-status { min-height: 1.4em; font-family: var(--mono); font-size: 12px; color: var(--accent); }
+    .uc-status.is-error { color: #ff6b6b; }
+
+    /* ---- A4: gated controls — the "Full" badge and gate note show only while locked ---- */
+    .badge-full {
+      display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px;
+      font-family: var(--mono); font-size: 9px; line-height: 1.6; letter-spacing: 0.08em;
+      text-transform: uppercase; vertical-align: middle; color: #ffb454;
+      border: 1px solid color-mix(in srgb, #ffb454 55%, transparent);
+      background: color-mix(in srgb, #ffb454 12%, transparent);
+    }
+    [data-gated]:not(.is-locked) .badge-full,
+    [data-gated]:not(.is-locked) .gate-note { display: none; }
+    .gate-note { font-size: 11px; color: #ffb454; }
+    .gate-note a { color: var(--accent); }
+    [data-gated].is-locked select:disabled,
+    [data-gated].is-locked input:disabled,
+    [data-gated].is-locked button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* ---- A5: footer tier chip ---- */
+    #tierChip {
+      pointer-events: auto; font: inherit; font-size: 10px; line-height: 1.2;
+      padding: 1px 7px; border-radius: 999px; vertical-align: middle; cursor: default;
+      border: 1px solid var(--panel-border);
+      background: color-mix(in srgb, var(--panel) 80%, transparent); color: var(--muted);
+    }
+    #tierChip.is-free { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); cursor: pointer; }
+    #tierChip.is-free:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 
     /* B9.T2: aim-mode reticle — centered crosshair, z-index 55 (above HUD layers) */
     #reticle {
@@ -1680,7 +1727,7 @@
   </div>
 
   <div id="footer">
-    <span id="basemapAttribution"></span> Airspace interpreted from AIP Thailand (CAAT). <span id="aipSource"></span> <strong>Educational visualization only. Not for flight planning. Data may be approximate or out of date. Consult CAAT and current AIP Thailand.</strong> · <a href="privacy.html" target="_blank" rel="noopener">Privacy</a>
+    <span id="basemapAttribution"></span> Airspace interpreted from AIP Thailand (CAAT). <span id="aipSource"></span> <strong>Educational visualization only. Not for flight planning. Data may be approximate or out of date. Consult CAAT and current AIP Thailand.</strong> · <a href="privacy.html" target="_blank" rel="noopener">Privacy</a> · <button type="button" id="tierChip" class="is-free" title="Current tier">Free · Unlock Full</button>
   </div>
 
   <script type="importmap">

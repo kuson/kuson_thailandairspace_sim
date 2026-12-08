@@ -379,6 +379,17 @@ Operator should walk through `spec.md §6` in a real browser. Until then these a
 - [ ] `test/e2e/core.test.mjs` movement checks (2, 3) fail now and then on a loaded machine ("moved 0.0 m").
 - [ ] `docs/claude.md` and `docs/70-ops/CLAUDE-full.md` still call three.js "CDN-loaded".
 
+### P0 launch wave — Stream A: licence keys, tiers, unlock card, pricing (2026-12-08, `node --test` + e2e + browser 1440×900; SPEC §6 rows 83–88, §16)
+- [x] **A1 licence verifier** — `src/licence.js` (TAS1 format, WebCrypto Ed25519, whitespace-tolerant, `exp` only governs refresh); `test/licence/licence.test.js` 6/6.
+- [x] **A2 issuer CLI** — `scripts/lib/issue.mjs`, `scripts/issue_licence.mjs` (`LICENCE_PRIVKEY_PEM` only), `docs/70-ops/RUNBOOK-licence.md`; `test/licence/issue.test.js` 6/6.
+- [x] **A3 tier state** — `src/tier.js` (`kuson.licence.v1`, `?licence=`, GATED, CHECKOUT placeholders); `test/licence/tier.test.js` 11/11.
+- [x] **A4 gate points** — full tour, PILOT/ACE + next wave, Realistic/gamepad, themes, traffic heat, own receiver; `src/game/gameGates.js`; `test/licence/gates.test.js` 5/5; e2e `test/e2e/licence.test.mjs`.
+- [x] **A5 unlock card + footer chip** — `src/unlockCard.js`, `index.html`; Esc stays on the briefing; `test/licence/unlockCard.test.js` 6/6.
+- [x] **A6 pricing docs** — `docs/PRICING.md`, README "Pricing and tiers", SPEC §16.
+- Owner actions before announcing (ADR-0002): generate the keypair and replace `LICENCE_PUBKEY_HEX`; create the THB/USD checkout products and set `CHECKOUT`; confirm the refund wording and the open-source stance; fill the education contact in `docs/PRICING.md`.
+- [ ] Full-width (Thai IME) characters in a pasted key fail as "That key is not valid" rather than being normalised (plan Review Focus 1 allows either; a `！–～` → ASCII map would accept them).
+- [ ] `docs/claude.md` §4 lists `window.__sim` keys without `tier`.
+
 ### Out of scope for Phase 1 (parked)
 - [ ] Terrain, AGL/AMSL split, FL conversion, NOTAMs, mobile/touch.
 

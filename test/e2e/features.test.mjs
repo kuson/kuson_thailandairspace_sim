@@ -242,7 +242,8 @@ test("warp fly-to, flight-history undo/redo, express tour (shared session)", { t
 // ───────────────── session 2: persistence + traffic heat (incl. IDB error path) ─────────────────
 
 test("Strict-CAAT + traffic-heat persistence and IndexedDB error path (shared session)", { timeout: 300_000 }, async (t) => {
-  const sim = await launchSim();
+  // Stream A: the traffic-heat recorder is a Full feature, so this session boots unlocked.
+  const sim = await launchSim({ tier: "full" });
   t.after(() => sim.close());
   const { page } = sim;
   await waitForSim(page);

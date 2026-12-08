@@ -6,6 +6,12 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": ["scripts/devserver.py", "8089"],
       "port": 8089
+    },
+    {
+      "name": "static-alt",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["scripts/devserver.py", "8091"],
+      "port": 8091
     }
   ]
 }

@@ -16,9 +16,41 @@ import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
 import { fileURLToPath } from "node:url";
+import { generateKeyPairSync } from "node:crypto";
+import { issue, pubkeyHexFromPrivatePem } from "../../scripts/lib/issue.mjs";
 
 const E2E_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(E2E_DIR, "..", "..");
+
+// ── Licence kit (Stream A) ────────────────────────────────────────────────
+// Full-tier features (traffic heat, own receiver, full tour, PILOT/ACE…) sit
+// behind an Ed25519 licence gate. A throwaway keypair is generated once per
+// process; the browser is served a copy of src/licence.js carrying its public
+// key (page.route), so the committed LICENCE_PUBKEY_HEX stays untouched and
+// production code carries no test hook.
+let _kit = null;
+export function licenceKit() {
+  if (_kit) return _kit;
+  const { privateKey } = generateKeyPairSync("ed25519");
+  const privateKeyPem = privateKey.export({ type: "pkcs8", format: "pem" });
+  const pubHex = pubkeyHexFromPrivatePem(privateKeyPem);
+  const src = fs.readFileSync(path.join(REPO_ROOT, "src", "licence.js"), "utf8");
+  const patched = src.replace(/export const LICENCE_PUBKEY_HEX = [^;]+;/, `export const LICENCE_PUBKEY_HEX = "${pubHex}";`);
+  if (patched === src) throw new Error("harness: LICENCE_PUBKEY_HEX line not found in src/licence.js");
+  _kit = {
+    pubHex,
+    patched,
+    /** A key signed by this run's private key; defaults to a 12-month Full key. */
+    issue: (opts = {}) => issue({ privateKeyPem, tier: "full", ...opts }),
+  };
+  return _kit;
+}
+
+/** Serve the patched src/licence.js on this page (survives navigation). */
+export async function installLicenceRoute(page) {
+  const { patched } = licenceKit();
+  await page.route(/\/src\/licence\.js(\?.*)?$/, (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: patched }));
+}
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -86,7 +118,12 @@ function startStaticServer() {
  * consoleErrors collects console.error text plus "pageerror: …" entries as
  * the page produces them. Always await close() (closes browser AND server).
  */
-export async function launchSim({ url, serviceWorkers = "block" } = {}) {
+/**
+ * `tier: "full"` boots unlocked: the licence route is installed and the first
+ * navigation carries a fresh `?licence=` key (persisted by the app, so reloads
+ * stay Full). Default is the free tier, exactly what a visitor gets.
+ */
+export async function launchSim({ url, serviceWorkers = "block", tier = "free" } = {}) {
   const { chromium } = await loadPlaywright();
   const { server, baseURL } = await startStaticServer();
 
@@ -103,8 +140,10 @@ export async function launchSim({ url, serviceWorkers = "block" } = {}) {
   page.on("pageerror", (e) => consoleErrors.push("pageerror: " + String(e)));
 
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (r) => r.abort());
+  if (tier === "full") await installLicenceRoute(page);
 
-  await page.goto(url ?? `${baseURL}/index.html`, {
+  const startURL = url ?? (tier === "full" ? `${baseURL}/index.html?licence=${licenceKit().issue()}` : `${baseURL}/index.html`);
+  await page.goto(startURL, {
     waitUntil: "domcontentloaded",
     timeout: 60_000,
   });
