@@ -1992,11 +1992,11 @@ Executed the full B5 + B6 playbook to completion (10 atomic commits) and first l
 - Owner ruling: clamp at 90 m. `99a5230` moved the geofence authorisation ceiling (`src/failures.js`) and the Mavic regulated band (`src/ceilings.js`) from 120 m to 90 m AGL, with `test/altitude/ceilings.test.js`; unit 84/84, e2e 32/32.
 - Side effect seen in the preview: the Explore spawn (120 m AMSL) booted under "OUT OF REGULATED RANGE — descend to 90 m AGL". Owner chose 75 m. Taken from Stream C's `b8e5f66` (60 m, its spawn unit case, and the browser case in `test/e2e/legal-text.test.mjs` that sees the drone held at 90 m in the Chiang Rai CTR) and set to 75 m AMSL: under the limit and clear of the advisor's 81 m "approaching" band. Stream C's branch `claude/epic-faraday-e3abdc` (60 m, plus its journal block (t)) is superseded and not merged.
 - Stream C's findings carried here, not acted on:
-  - [x] Owner ruling, "yes, everywhere" (block (t)): the Strict CAAT clamp applied only inside Class D CTRs and TMAs (one Class D in the catalog, Chiang Rai; TMAs start at 3,000 ft). Over the Bangkok CTR (Class C) with Strict CAAT on, the Mavic is not held at 90 m. Should it hold the drone at 90 m everywhere, as the rules card states the limit?
+  - [x] Owner ruling, "yes, everywhere" (block (u)): the Strict CAAT clamp applied only inside Class D CTRs and TMAs (one Class D in the catalog, Chiang Rai; TMAs start at 3,000 ft). Over the Bangkok CTR (Class C) with Strict CAAT on, the Mavic is not held at 90 m. Should it hold the drone at 90 m everywhere, as the rules card states the limit?
   - [ ] With location allowed, the start height is the device's altitude or 200 m AMSL (`getStartLocation` in `src/geolocation.js`), so a GPS start can still open above the limit.
   - [ ] A warp into a no-fly volume with Strict CAAT on bounces back but keeps the destination's ground height (`Drone._applyGeofence`, cached `_terrainFloor`).
 
-## 2026-12-08 (t) — P0 Stream A: licence keys, tiers, unlock card, pricing · STATUS: ON BRANCH (not merged, not pushed)
+## 2026-12-08 (t) — P0 Stream A: licence keys, tiers, unlock card, pricing · STATUS: MERGED into main (1a2d13e, 2026-12-08; not pushed)
 
 **Operator:** Claude Fable 5.1 (Claude Code, desktop app; side session of block (s)'s planning session, worktree `nervous-clarke-5686a3`, branch `claude/nervous-clarke-5686a3`).
 **Start:** 2026-12-08 (Asia/Bangkok), from `main` `c53a8bb`.
@@ -2049,7 +2049,7 @@ Executed the full B5 + B6 playbook to completion (10 atomic commits) and first l
 - Files written: `src/{licence,tier,unlockCard,input,drone,main,ui,inputGuard}.js`, `src/game/{gameGates,gameMode}.js`, `index.html`, `scripts/issue_licence.mjs`, `scripts/lib/issue.mjs`, `test/licence/*`, `test/e2e/{licence.test,harness,features.test,live-traffic.test}.mjs`, `docs/PRICING.md`, `docs/70-ops/RUNBOOK-licence.md`, `docs/70-ops/RUNBOOK.md`, `docs/30-spec/SPEC.md`, `README.md`, `docs/state_TODO.md`, `STATUS.yaml`, `.claude/launch.json`, `docs/journal.md`.
 - Open follow-ups added to `state_TODO.md`: section "P0 launch wave — Stream A" (A1–A6 ticked; two `[ ]` follow-ups: full-width IME characters; `docs/claude.md` §4 `window.__sim` list lacks `tier`).
 
-## 2026-12-08 (u) — Strict CAAT holds the drone at 90 m everywhere · STATUS: COMMITTED (not pushed, not in main)
+## 2026-12-08 (u) — Strict CAAT holds the drone at 90 m everywhere · STATUS: MERGED into main (9421d9c, 2026-12-08; not pushed)
 
 **Operator:** Claude Sonnet 5.5 (Claude Code, desktop app; Stream C session).
 **Objective:** Carry out the owner's "yes, everywhere" on the clamp's reach (block (s) addendum).
@@ -2080,3 +2080,13 @@ Executed the full B5 + B6 playbook to completion (10 atomic commits) and first l
 - [ ] Return-to-Home barely gains against the default wind (about 7 m/s airspeed into 8 m/s; the same with Strict CAAT off).
 - [ ] Return-to-Home lands only below 2 m above sea level (`ReturnToHome.landY`), so over high ground it never reports LANDED (read in code, not tried).
 - [ ] The GPS start height and no-fly warp items in the block (s) addendum are still open.
+
+### Addendum (2026-12-08, evening) — Streams A and C merged into main
+
+- Operator: Claude Fable 5.1 (the block (s) planning session). Owner: "Merge A, then C".
+- `1a2d13e` merge --no-ff of `claude/nervous-clarke-5686a3` (Stream A, tip `938865a`, block (t)). Only `docs/journal.md` conflicted; resolved as a union, the (s) addendum then block (t). Verified in a detached scratch worktree before main was fast-forwarded to the same commit (tree `c8e2321…`): unit 128/128, e2e 51/51.
+- `9421d9c` merge --no-ff of `claude/epic-faraday-e3abdc` (Stream C follow-up, `74fa368` + `b558da9`). `src/drone.js` and `src/ui.js` auto-merged (A's hunks sit earlier in both files); only the journal conflicted. C's block relettered (t) → (u) because A's block already took (t); the (s) addendum's cross-reference updated to match. C's branch on its own: unit 87/87, e2e 33/33. Merged tree: unit 130/130, e2e 49/51; the two failures were `test/e2e/core.test.mjs` "moved 0.0 m" (the known load flake listed under Stream C follow-ups), and that file passed 9/9 when run alone. Main fast-forwarded to the verified commit (tree `f8d7e4d…`).
+- Preview smoke on main (`static`, port 8089, service worker cache cleared): boot at 75 m AMSL with no altitude banner, footer chip "Free · Unlock Full", `window.__sim.tier` present, 4 `data-gated` controls and 3 Full badges visible, console clean. Explore chosen, Strict CAAT on, drone set to 300 m over the spawn (outside any Class D CTR, where the old clamp never applied): held at 94.03 m = ground + 90 m, advisor AT_REG with "Held at 90 m AGL — Strict CAAT", console clean.
+- Not pushed: main is 15 commits ahead of `origin/main` (A's nine, C's two, `99a5230`, `72b6ba7`, the two merges). The tip to push is `9421d9c`; this docs commit carries `[skip ci]`, so push the code first (`git push origin 9421d9c:main`) and this commit after, or CI skips the whole push.
+- Scratch worktrees `wt-a` and `wt-merge` removed. The app's own worktrees for Streams A, B and C are untouched.
+- Owner actions unchanged (ADR-0002 Consequences, block (t)): generate the Ed25519 keypair and replace `LICENCE_PUBKEY_HEX`; create the THB/USD checkout products and set `CHECKOUT`; confirm refund wording and the open-source stance; fill the education contact in `docs/PRICING.md`. Open from block (u): RTH gains little against the default wind; RTH lands only below 2 m AMSL; the GPS start height and no-fly warp items from the (s) addendum.
