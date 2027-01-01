@@ -229,10 +229,10 @@ export function installCityBeacons(scene, { y = 200, topN = null } = {}) {
       e.label.scale.set(cw * clamped, ch * clamped, 1);
       // Dot size — roughly the line height of the label, but in world units.
       // P4.T2: +30% so beacons read more clearly on the busier z12 ground.
-      const dotR = Math.max(80, targetPx * worldPerPx * 4) * 1.3;
+      // A small mark a few pixels wide, never a dome over the land.
+      const dotR = worldPerPx * (2 + e.city.prominence);
       e.dot.scale.setScalar(dotR / 120);  // sphere geom radius 120
-      // Halo glow sits behind the dot at ~3.5× its radius.
-      if (e.halo) e.halo.scale.setScalar(dotR * 3.5);
+      if (e.halo) e.halo.scale.setScalar(dotR * 7);
       // Long-distance fade: prominence-1 cities fade out beyond 250 km, 2 at
       // 400 km, 3 (Bangkok/Chiang Mai/Phuket) never fade.
       const fadeStart = [0, 250_000, 400_000, Infinity][e.city.prominence] ?? Infinity;

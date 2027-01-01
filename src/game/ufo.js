@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { FT_TO_M } from "../coords.js";
 import { buildLiveAircraftModel } from "../drone.js";
+import { animateAircraft, disposeAircraft } from "../aircraft/index.js";
 import { worldToGeo } from "../coords.js";
 import { elevationAt } from "../terrain.js";
 import { makeShadowBlob } from "./shadows.js";
@@ -27,8 +28,6 @@ const _glowTex = (() => {
 })();
 
 // Temp vectors reused in update() — no per-frame allocation.
-const _tmpBox  = new THREE.Box3();
-const _tmpSize = new THREE.Vector3();
 const _tmpVec  = new THREE.Vector3();
 
 // Constants for combat behaviors.
@@ -90,10 +89,7 @@ export class UfoLayer {
 
     // Build and normalise model to bounding-sphere diameter ≈ 30 m.
     const mesh = buildLiveAircraftModel("ufo");
-    _tmpBox.setFromObject(mesh);
-    _tmpBox.getSize(_tmpSize);
-    const span = Math.max(_tmpSize.x, _tmpSize.y, _tmpSize.z) || 1;
-    mesh.scale.setScalar(30 / span);
+    mesh.scale.setScalar(30 / mesh.userData.size.span);
 
     // Glow sprite — shared texture, per-UFO material so we can set its colour.
     const colour = c.color ?? 0x66ffcc;
@@ -116,19 +112,16 @@ export class UfoLayer {
     const id = ++this._seq;
     const orbitRadius = (opts.combat && opts.orbitRadius != null) ? opts.orbitRadius : 2000;
 
-    // ── Combat: clone materials per-entity so white flash can't cross-leak ──
-    // modelUFO() already builds fresh materials per call (called above), but
-    // we clone them explicitly for combat spawns as a belt-and-suspenders
-    // guarantee — harmless for non-combat since we never mutate them there.
+    // ── Own copies of the shared paint: the hit flash and the fade-out change it ──
     let combatMats = null;
-    if (opts.combat) {
+    {
       combatMats = [];
       mesh.traverse((o) => {
         if (o.isMesh && o.material) {
           const mats = Array.isArray(o.material) ? o.material : [o.material];
           const cloned = mats.map((m) => {
             const cm = m.clone();
-            cm.transparent = true;
+            cm.userData.shared = false;
             return cm;
           });
           o.material = cloned.length === 1 ? cloned[0] : cloned;
@@ -145,7 +138,7 @@ export class UfoLayer {
       holder,
       mesh,
       glow,
-      combatMats,           // null for non-combat
+      combatMats,           // own copies of the paint
       center:   { x: c.centroid.x, z: c.centroid.z },
       baseY,
       angle:    Math.random() * Math.PI * 2,
@@ -296,6 +289,7 @@ export class UfoLayer {
   update(dt) {
     for (const u of this.ufos.values()) {
       u.t += dt;
+      animateAircraft(u.mesh, dt, { speed: 0.8 });
 
       // ── White flash (combat non-fatal hit) ────────────────────────────────
       if (u.flashTimer > 0) {
@@ -616,6 +610,7 @@ export class UfoLayer {
     u.flashTimer = 0;
     if (u.combatMats) {
       for (const m of u.combatMats) {
+        m.transparent = true;
         if (m.emissive !== undefined) m.emissive.setScalar(0);
       }
     }
@@ -626,13 +621,7 @@ export class UfoLayer {
   _dispose(u) {
     this.group.remove(u.holder);
     // Traverse mesh geometry + materials; do NOT dispose the shared _glowTex.
-    u.mesh.traverse((o) => {
-      o.geometry?.dispose?.();
-      if (o.material) {
-        const mats = Array.isArray(o.material) ? o.material : [o.material];
-        for (const m of mats) m.dispose();
-      }
-    });
+    disposeAircraft(u.mesh);
     // Dispose the per-UFO glow material only (texture is shared — skip it).
     u.glow.material.map = null;   // detach shared texture before dispose
     u.glow.material.dispose();

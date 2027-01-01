@@ -120,6 +120,8 @@ export function setHudSettings(patch) {
 // full merged object, so a stored kuson.panel.v1 keeps its whole layout;
 // only a key it lacks (ADVANCED for pre-B8 profiles) takes these defaults.
 const PANEL_KEY = "kuson.panel.v1";
+// No "kuson." in front: harness and first visits must not look like an old user to getHudSettings().
+const PANEL_OPEN_KEY = "sim.panelOpen";
 const PANEL_GROUP_DEFAULTS = { INFO: false, TOUR: false, VIEW: true, ADVANCED: true, WORLD: true, TRAFFIC: true, FLIGHT: true };
 // ^ value = collapsed. INFO/TOUR start expanded (false); rest start collapsed (true).
 
@@ -451,7 +453,6 @@ export class UI {
     if (ok) {
       this.setTourRunning(true);
       this._flyToTargetId = null;
-      this.panel?.classList.remove("collapsed");
     }
     return !!ok;
   }
@@ -1360,8 +1361,15 @@ export class UI {
   }
 
   _bind() {
+    // Closed on a first visit, so the sky is the first thing seen; the choice is kept.
+    const showPanel = (open) => { this.panel.classList.toggle("collapsed", !open); this.panelToggle.textContent = open ? "Close" : "Menu"; this.panelToggle.setAttribute("aria-expanded", String(open)); };
+    let panelOpen = false;
+    try { panelOpen = localStorage.getItem(PANEL_OPEN_KEY) === "1"; } catch { /* private mode */ }
+    showPanel(panelOpen);
     this.panelToggle.addEventListener("click", () => {
-      this.panel.classList.toggle("collapsed");
+      const open = this.panel.classList.contains("collapsed");
+      showPanel(open);
+      try { localStorage.setItem(PANEL_OPEN_KEY, open ? "1" : "0"); } catch { /* private mode */ }
     });
     this.controlsToggle.addEventListener("click", () => this.toggleHelpCard());
     this.playBtn?.addEventListener("click", () => { this._hideTourEndedCard(); this.onPlay?.(); });
@@ -2909,7 +2917,7 @@ export class UI {
     const adminText = this._adminCache?.label ?? "…";
     if (this._hudCache.admin !== adminText) {
       this._hudCache.admin = adminText;
-      if (this.placeLabel) this.placeLabel.textContent = adminText;
+      if (this.placeLabel) this.placeLabel.textContent = adminText === "—" ? "" : adminText;
     }
 
     // P4.T4: ground elevation from the SRTM-baked grid. Returns 0 until

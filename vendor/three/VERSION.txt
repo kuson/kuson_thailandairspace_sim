@@ -1,3 +1,4 @@
-three@0.170.0, unmodified, from https://registry.npmjs.org/three/-/three-0.170.0.tgz
-integrity sha512-FQK+LEpYc0fBD+J8g6oSEyyNzjp+Q7Ks1C568WWaoMRLW+TkNNWmenWeGgJjV105Gd+p/2ql1ZcjYvNiPZBhuQ==
+three@0.186.0, unmodified, from https://registry.npmjs.org/three/-/three-0.186.0.tgz
+integrity sha512-cr/fIM2ddMSVbYVgkfD4jLJv7Fh/8ZTjvo+7gQeSVGUZHxpx9FDwoL5iC7hUz/LiRA8wMbqfnb90xKfm1/HHkQ==
 Only the files the importmap reaches, plus LICENSE. A new three/addons import needs its files added here.
+The shared 3D map (kuson_bangkok) uses the same version: its modules run on this copy, so move both together.

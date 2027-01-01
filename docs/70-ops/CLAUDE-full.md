@@ -95,7 +95,7 @@ Match the Golden-project methodology used elsewhere in `/Volumes/ExtremeProApple
 ## 4. Architectural conventions
 
 - **No build step.** ES modules + importmap. If a feature needs npm packaging, file a `[?]` row in `state_TODO.md`, do not unilaterally bring in `node_modules`.
-- **Three.js version pinned** to `0.170.0` via importmap. Bumping requires a session block that re-verifies §6.
+- **Three.js version pinned** to `0.186.0` via importmap. Bumping requires a session block that re-verifies §6.
 - **Coordinates:** local tangent plane around `ORIGIN = (13.7563°N, 100.5018°E)`. East = +x, Up = +y, South = +z. Never use latitude/longitude past `coords.js` boundaries — convert at the edges.
 - **Airspaces:** JSON-driven. Adding a new volume = one JSON entry. No code change should be needed for typical new volumes.
 - **Materials:** `MeshBasicMaterial` everywhere. Unlit by design. Sky and ground use `CanvasTexture` / `TextureLoader` with `colorSpace = SRGBColorSpace`.

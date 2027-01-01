@@ -60,22 +60,22 @@ const FOG_NIGHT = 0x0a1020;
 // HemisphereLight: sky / ground
 const HEMI_SKY_DAY   = 0xc6d8f0;
 const HEMI_GND_DAY   = 0x394a3a;
-const HEMI_INT_DAY   = 1.0;
+const HEMI_INT_DAY   = 1.5;
 
 const HEMI_SKY_DUSK  = 0xc6d8f0;  // same hues as spec
 const HEMI_GND_DUSK  = 0x394a3a;
-const HEMI_INT_DUSK  = 0.55;
+const HEMI_INT_DUSK  = 0.9;
 
 const HEMI_SKY_NIGHT = 0x223048;
 const HEMI_GND_NIGHT = 0x0a0f0a;
-const HEMI_INT_NIGHT = 0.12;
+const HEMI_INT_NIGHT = 1.1;
 
 // DirectionalLight (sun)
 const SUN_COL_DAY   = 0xfff2d8;
-const SUN_INT_DAY   = 1.1;
+const SUN_INT_DAY   = 3.0;
 const SUN_COL_DUSK  = 0xffb070;
-const SUN_INT_DUSK  = 0.5;
-const SUN_INT_NIGHT = 0.0;
+const SUN_INT_DUSK  = 1.6;
+const SUN_INT_NIGHT = 0.35;
 
 // Tile tint (scalar)
 const TILE_DAY   = 0xffffff;

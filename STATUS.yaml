@@ -5,13 +5,13 @@
 
 schema: kstat/1
 project: kuson_thailandairspace_sim
-updated: 2026-12-08T16:30:00+07:00
+updated: 2027-01-02T03:30:00+07:00
 updated_by: claude-code        # claude-code | cursor | human
 
 status: active                 # active | paused | blocked | shipped | archived | incubating
 health: yellow                 # green | yellow | red
 phase: "Mature and usable; iterative betterment waves"
-one_liner: "Thai Airspace Sim — no-build Three.js app for flying a virtual aircraft through Bangkok's 3D airspace volumes; headless e2e smoke rig green (67 tests), evolving through betterment waves"
+one_liner: "Thai Airspace Sim — no-build Three.js app for flying a virtual aircraft through Bangkok's 3D airspace volumes; headless tests green (142 unit, 54 browser), evolving through betterment waves"
 # progress_pct omitted — open-ended betterment project, no defined end state
 
 next_action:
@@ -27,6 +27,8 @@ blockers: []                   # empty list when unblocked
 #   resolved: null             # or YYYY-MM-DD; keep resolved rows for history
 
 recent:                        # newest first, keep last ~5
+  - date: 2027-01-02
+    summary: "Branch claude/project-thread-za6xsz (PR, not merged): six new aircraft models passed by GPT-6.3 Astra, common 3D map of Thailand as ground, airspace redrawn, side view, new start screen; unit 142/142, e2e 54/54"
   - date: 2026-12-08
     summary: "P0 Streams A and C MERGED to main (1a2d13e, 9421d9c; not pushed): Strict CAAT holds the Mavic at 90 m AGL everywhere (RTH capped, advisor says Held); merged tree unit 130/130, e2e 51/51 (core flake re-run alone), preview smoke clean"
   - date: 2026-12-08
@@ -45,6 +47,10 @@ recent:                        # newest first, keep last ~5
     summary: "Betterment 11 wave merged to main with follow-up fix wave (C1/C2, I1-I4)"
 
 todo:                          # session handoff (R-29); done items keep date
+  - desc: "Choose where the common 3D map is hosted for the public site and set common-map.json"
+    done: false
+  - desc: "Measure the frame rate on a real graphics card and a phone, with the map on"
+    done: false
   - desc: "Add smoke-test rig (Playwright/Puppeteer) covering the state_TODO §2 verification checklist"
     done: true
     date: 2026-08-28

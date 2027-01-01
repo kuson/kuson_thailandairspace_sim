@@ -44,7 +44,7 @@ Out-of-scope for Phase 1: terrain, weather, NOTAMs, real-time tracking, mobile/t
 ## 3. Functional requirements
 
 ### 3.1 Scene
-- 3D scene rendered with **Three.js r0.170.0**, vendored in `vendor/three/` and resolved by the importmap.
+- 3D scene rendered with **Three.js r0.186.0**, vendored in `vendor/three/` and resolved by the importmap.
 - Sky: **`three.js` `Sky` shader** (Rayleigh/Mie scattering) — see `src/sky.js`. Drives a sun disc sprite + a `DirectionalLight`; fog far-plane is altitude-lerped. **Betterment-2 (§10.4) raises the "fade-to-space" floor** so the blue dome stays vivid up to ~60 km AMSL; only above ~100 km does it darken. (Pre-betterment flat `0x89b4dc` background is retired.) **Betterment-3 (§11.1)** retunes the dome bluer (`turbidity 6→3`, `rayleigh 3→4`) and the fog tint `0xc8d4dc → 0xa6cdee`.
 - Fog: altitude-driven `THREE.Fog`; near/far interpolated by `lerp(altM, 0..15_000)` between sea-level haze and high-altitude clarity.
 - Ground (`DynamicGround`): zoom-9 base **7×7 following drone** + zoom-11 detail 5×5; detail tiles at **Y=0.4**, base at Y=0 (prevents z-fight streaks). Fallback plane follows drone. Base/fallback plane is deep ocean blue `0x125a96`. **Basemap (ADR-0003):** tiles are drawn in the browser from the province outlines and terrain grid (`src/proceduralTile.js`) — no map service is contacted — unless the user enters an `http(s)` XYZ template under Settings → World → "Own map tiles" (`kuson.basemap.v1`); a failed tile is drawn locally. The footer credit follows the active source.
@@ -427,12 +427,19 @@ Master toggle **"Declutter"** (`kuson.grounddetail.v1.declutter`, default ON).
 
 **Persistence keys added:** `kuson.uiprefs.v1`, `kuson.theme.v1`, `kuson.panel.v1`, `kuson.gfx.v1`; `kuson.grounddetail.v1` gains `{interiorFade, declutter, terrainShade}`.
 
+### 3.20 Aircraft, common 3D map, side view (2027-01-01)
+- **Aircraft** (`src/aircraft/`): six models at real size with moving parts, invented liveries. Nearby live traffic uses the full models (at most 10 to 14), the rest merged ones. Explore starts in third person; `V` changes it.
+- **Common 3D map** (`src/commonMap/`): `common-map.json` or `?map=` names the folder of `kuson_bangkok/web`. States: off, waiting, loading, on, missing. Missing keeps the simulator's own ground. The map is never stored by the service worker. An open city levels the terrain under it, and airspace floors above ground are lifted again.
+- **Airspace look** (`src/airspace.js`): light curtains with bright floor and ceiling lines; pattern tape on those lines for prohibited, live firing and restricted.
+- **Side view** (`src/profile.js`): cross-section along the nose; `insideAlong` and `nextAhead` are pure and unit-tested.
+- **Layout** (`src/look.css`): dock along the bottom, menu closed on a first visit (`sim.panelOpen`). The Classic theme now has the teal and yellow look; the Full themes are unchanged.
+
 ## 4. Non-functional requirements
 
 | Concern | Decision |
 |---|---|
 | Build / bundling | None — ES modules + importmap |
-| Three.js delivery | `./vendor/three/build/three.module.js` (+ the `examples/jsm` files it reaches); unmodified npm `three@0.170.0`, see `vendor/three/VERSION.txt` |
+| Three.js delivery | `./vendor/three/build/three.module.js` (+ the `examples/jsm` files it reaches); unmodified npm `three@0.186.0`, see `vendor/three/VERSION.txt` |
 | Tile delivery | `https://{a,b,c}.tile.openstreetmap.org/{z}/{x}/{y}.png` — zoom 9 base + zoom 11 detail |
 | Geocoding | Nominatim reverse API (`nominatim.openstreetmap.org`), throttled + cached |
 | Geolocation | `navigator.geolocation.getCurrentPosition` with Thailand bounds check; 12 s timeout |

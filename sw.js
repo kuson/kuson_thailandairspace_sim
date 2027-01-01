@@ -10,6 +10,7 @@ self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", (e) => {
   const { request } = e;
   if (request.method !== "GET" || !mine(request.url)) return;
+  if (new URL(request.url).pathname.includes("/common-map/")) return;   // hundreds of MB: never copied
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
@@ -27,7 +28,7 @@ self.addEventListener("fetch", (e) => {
 // A first visit loads before this worker is in control, so the page lists what
 // it used and anything not yet copied is fetched here.
 self.addEventListener("message", (e) => {
-  const urls = (e.data?.cache ?? []).filter(mine);
+  const urls = (e.data?.cache ?? []).filter((u) => mine(u) && !u.includes("/common-map/"));
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     await Promise.all(urls.map(async (url) => {

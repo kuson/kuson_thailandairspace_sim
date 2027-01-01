@@ -405,6 +405,7 @@ export class Geofence {
    *   advisoryInsideIds: string[],
    *   authHits:  Array<{id:string, shortName:string}>,
    *   noFlyHits: Array<{id:string, shortName:string}>,
+   *   strict: boolean,            // Strict CAAT on: the host really stops the aircraft
    * }} q
    * @returns {{ clampY: number|null, freeze: boolean }}
    *   clampY: when non-null, host should clamp position.y down to this AMSL.
@@ -422,7 +423,7 @@ export class Geofence {
       const names = q.noFlyHits.map((a) => a.shortName).join(", ");
       this.ribbon = {
         kind: "noFly",
-        text: `✕ NO-FLY ZONE — ${names} · frozen at boundary`,
+        text: `✕ NO-FLY ZONE — ${names} · ${q.strict ? "held at the edge" : "turn back"}`,
       };
       if (!this._prevNoFly) this.noFlyJustEntered = true;
       this._prevNoFly = true;

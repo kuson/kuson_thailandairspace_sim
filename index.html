@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Thai Airspace Sim — Bangkok (Phase 1)</title>
+  <title>Thai Airspace Sim</title>
   <style>
     :root {
       --bg: #0a0e15;
@@ -1482,6 +1482,7 @@
     /* B11.T1 — uiPrefs visibility registry. */
     .uiHidden { display: none !important; }
   </style>
+  <link rel="stylesheet" href="./src/look.css" />
   <script>
     // B11.T3: synchronous theme-init — runs before first paint so a
     // returning user's saved theme applies with no flash-of-classic. Zero
@@ -1572,12 +1573,12 @@
   <div id="minimapLabel">Radar · scroll zoom · drag pan</div>
   <canvas id="minimap" width="260" height="260"></canvas>
 
-  <div id="panel">
+  <div id="panel" class="collapsed">
     <div class="panel-head">
       <h2 id="panelTitle">Thai Airspace · Bangkok</h2>
       <div style="display:flex;gap:6px;">
         <button id="resetBtn" class="primary" title="Return to central Bangkok at 200 m AMSL">Reset</button>
-        <button id="panelToggle" title="Hide/show panel">−</button>
+        <button id="panelToggle" title="Airspaces, tour and settings (T)">Menu</button>
       </div>
     </div>
     <div class="panel-body">
@@ -1734,7 +1735,8 @@
     {
       "imports": {
         "three": "./vendor/three/build/three.module.js",
-        "three/addons/": "./vendor/three/examples/jsm/"
+        "three/addons/": "./vendor/three/examples/jsm/",
+        "three/examples/jsm/": "./vendor/three/examples/jsm/"
       }
     }
   </script>

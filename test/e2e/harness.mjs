@@ -52,7 +52,13 @@ export async function installLicenceRoute(page) {
   await page.route(/\/src\/licence\.js(\?.*)?$/, (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: patched }));
 }
 
+// The common 3D map, when a checkout of it lies beside this repo. Specs that
+// need it call launchSim({ map: true }) and skip themselves when it is null.
+const MAP_ROOT = path.resolve(process.env.COMMON_MAP || path.join(REPO_ROOT, "..", "kuson_bangkok", "web"));
+export const commonMap = fs.existsSync(path.join(MAP_ROOT, "data", "cities.json")) ? MAP_ROOT : null;
+
 const MIME = {
+  ".webp": "image/webp",
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
   ".mjs": "text/javascript",
@@ -82,13 +88,15 @@ export async function loadPlaywright() {
 }
 
 /** Serve the repo root on an ephemeral port. Returns { server, port, baseURL }. */
-function startStaticServer() {
+function startStaticServer(map) {
   const server = http.createServer((req, res) => {
     try {
       let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
       if (p.endsWith("/")) p += "index.html";
-      const file = path.normalize(path.join(REPO_ROOT, p));
-      if (!file.startsWith(REPO_ROOT + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      if (map && p === "/common-map.json") { res.writeHead(200, { "Content-Type": "application/json" }).end('{"base":"./common-map/"}'); return; }
+      const [root, rel] = map && p.startsWith("/common-map/") ? [commonMap, p.slice(11)] : [REPO_ROOT, p];
+      const file = path.normalize(path.join(root, rel));
+      if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
         res.writeHead(404).end("not found");
         return;
       }
@@ -123,9 +131,9 @@ function startStaticServer() {
  * navigation carries a fresh `?licence=` key (persisted by the app, so reloads
  * stay Full). Default is the free tier, exactly what a visitor gets.
  */
-export async function launchSim({ url, serviceWorkers = "block", tier = "free" } = {}) {
+export async function launchSim({ url, serviceWorkers = "block", tier = "free", map = false, panel = true } = {}) {
   const { chromium } = await loadPlaywright();
-  const { server, baseURL } = await startStaticServer();
+  const { server, baseURL } = await startStaticServer(map && commonMap);
 
   const browser = await chromium.launch({
     headless: true,
@@ -139,6 +147,8 @@ export async function launchSim({ url, serviceWorkers = "block", tier = "free" }
   });
   page.on("pageerror", (e) => consoleErrors.push("pageerror: " + String(e)));
 
+  // The menu is closed on a first visit; most tests click in it, so it starts open here.
+  if (panel) await page.addInitScript(() => { try { localStorage.getItem("sim.panelOpen") ?? localStorage.setItem("sim.panelOpen", "1"); } catch { /* ignore */ } });
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (r) => r.abort());
   if (tier === "full") await installLicenceRoute(page);
 
