@@ -609,7 +609,7 @@ export class Drone {
       advisoryDistanceM: advisory.distanceM,
       advisoryInsideIds: advisory.insideIds,
       authHits,
-      noFlyHits,
+      noFlyHits, strict: simState.isStrictCaat(),
     });
 
     // Betterment-2 P1.T4: the no-fly snapback is ENFORCEMENT — gate it on
