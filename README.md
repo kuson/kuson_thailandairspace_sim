@@ -22,7 +22,7 @@ npx serve .
 # Option C — VS Code: install "Live Server" extension, right-click index.html → "Open with Live Server"
 ```
 
-That's it. No npm, no bundler, no Three.js install: `three@0.170.0` is vendored in `vendor/three/` (MIT, see its `LICENSE`), and the app loads nothing from other hosts unless you add a map or traffic service.
+That's it. No npm, no bundler, no Three.js install: `three@0.186.0` is vendored in `vendor/three/` (MIT, see its `LICENSE`), and the app loads nothing from other hosts unless you add a map or traffic service.
 
 **Offline:** after one visit over `localhost` or https the browser keeps a copy of the app (`sw.js`), so it opens with no network. The copy is only used when the network fails. To remove it, use DevTools → Application → Storage → Clear site data.
 

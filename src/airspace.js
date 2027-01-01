@@ -897,14 +897,14 @@ export class AirspaceLayer {
   // Material.copy()-enumerated property (opacity, color, vertexColors,
   // transparent, side, depthWrite/Test, …) faithfully, but three's base
   // Material.copy() does NOT copy onBeforeCompile / customProgramCacheKey
-  // (verified against three@0.170.0 src/materials/Material.js — copy() is a
+  // (verified against three@0.186.0 src/materials/Material.js — copy() is a
   // fixed property list that never references either). Both are plain own-
   // instance properties on the pooled source material (set once by
   // applyWallShader at module load), so we copy them across explicitly —
   // this is what keeps the fresnel rim shader alive on the clone and keeps
   // customProgramCacheKey() returning the SAME string as the source, so
   // WebGLPrograms.acquireProgram() resolves to the already-compiled program
-  // (verified against three@0.170.0 src/renderers/webgl/WebGLPrograms.js —
+  // (verified against three@0.186.0 src/renderers/webgl/WebGLPrograms.js —
   // the cache key array includes material.customProgramCacheKey() plus a
   // fixed set of copied fields; nothing here diverges from the source).
   // Net effect: cloning changes material INSTANCE count, never SHADER

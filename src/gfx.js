@@ -22,7 +22,7 @@
 // threshold works on display-space luminance (post-tonemap), so it sits high
 // (0.97): only near-saturated pixels — additive night city lights, tracers,
 // beacons, the sun disc, fresnel hot edges — bloom. Passes imported from the
-// SAME pinned three@0.170.0 the importmap already maps `three/addons/` to
+// SAME pinned three@0.186.0 the importmap already maps `three/addons/` to
 // (no vendored copy: the whole three core is CDN-pinned in this repo).
 //
 // Gate: "Enhanced graphics" checkbox (WORLD) → kuson.gfx.v1 {composer:true},
