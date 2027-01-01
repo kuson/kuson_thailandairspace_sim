@@ -5,7 +5,7 @@
 // One aircraft on a plain apron: ?id=cessna172&view=threequarter. window.look(id, view) redraws.
 import * as THREE from "three";
 import { createAircraft, makeEnvironment } from "../../src/aircraft/index.js";
-const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, logarithmicDepthBuffer: true });
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, logarithmicDepthBuffer: true });
 r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 0.72; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
 document.body.append(r.domElement); makeEnvironment(r);
 const s = new THREE.Scene(); s.background = new THREE.Color(0xa9bfd4); s.add(new THREE.HemisphereLight(0xcfe2ff, 0x6d6a5c, 1.1));
@@ -21,5 +21,7 @@ window.look = (id, view, { w = 1280, h = 800, at = null, dist = 1, dir = null, f
   const d = new THREE.Vector3(...(dir ?? V[view])).normalize(), t = at ? new THREE.Vector3(...at) : new THREE.Vector3(0, size.mid ?? 0, (size.cz ?? 1.4));
   cam.position.copy(t).addScaledVector(d, (at ? 1 : L * (view === "side" || view === "front" ? 1.95 : view === "top" ? 2.3 : 1.6)) * dist); cam.lookAt(t); r.render(s, cam); return { tris: now.userData.triangles, calls: r.info.render.calls };
 };
+// the small pictures on the aircraft cards, on a clear ground
+window.card = (id) => { window.look(id, "belly", { w: 480, h: 240 }); const bg = s.background; s.background = null; now.rotation.x = 0; const z = now.userData.size, L = Math.max(z.length, z.span), t = new THREE.Vector3(0, (z.mid ?? 0) * 0.6, z.cz ?? 0); cam.fov = 20; cam.updateProjectionMatrix(); cam.position.copy(t).add(new THREE.Vector3(-0.72, 0.36, -0.72).multiplyScalar(L * (id === "b777" ? 1.72 : id === "mavic3" ? 1.95 : 2.05))); cam.lookAt(t); r.setClearAlpha(0); r.render(s, cam); const u = r.domElement.toDataURL("image/webp", 0.9); s.background = bg; return u; };
 const q = new URLSearchParams(location.search); window.look(q.get("id") ?? "cessna172", q.get("view") ?? "threequarter"); window.ready = true;
 </script>

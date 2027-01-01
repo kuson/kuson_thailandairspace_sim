@@ -131,7 +131,7 @@ function startStaticServer(map) {
  * navigation carries a fresh `?licence=` key (persisted by the app, so reloads
  * stay Full). Default is the free tier, exactly what a visitor gets.
  */
-export async function launchSim({ url, serviceWorkers = "block", tier = "free", map = false } = {}) {
+export async function launchSim({ url, serviceWorkers = "block", tier = "free", map = false, panel = true } = {}) {
   const { chromium } = await loadPlaywright();
   const { server, baseURL } = await startStaticServer(map && commonMap);
 
@@ -147,6 +147,8 @@ export async function launchSim({ url, serviceWorkers = "block", tier = "free", 
   });
   page.on("pageerror", (e) => consoleErrors.push("pageerror: " + String(e)));
 
+  // The menu is closed on a first visit; most tests click in it, so it starts open here.
+  if (panel) await page.addInitScript(() => { try { localStorage.getItem("sim.panelOpen") ?? localStorage.setItem("sim.panelOpen", "1"); } catch { /* ignore */ } });
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (r) => r.abort());
   if (tier === "full") await installLicenceRoute(page);
 

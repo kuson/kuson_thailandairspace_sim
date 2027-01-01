@@ -240,8 +240,8 @@ export class Drone {
     this._currentModel.visible = chasing;
     if (chasing) {
       const { chase, lift } = this._currentModel.userData;
-      const back = chase * this.chaseZoom;
-      const up = lift * this.chaseZoom;
+      const back = chase * 1.2 * this.chaseZoom;   // clear of the dock along the bottom
+      const up = lift * 0.8 * this.chaseZoom;
       // Chase vector: behind aircraft (along +Z in body local → world via yaw/pitch),
       // raised by `up`. Camera yaw matches body yaw so the aircraft fills the frame.
       const yaw = this.bodyYaw - this._chaseLag;

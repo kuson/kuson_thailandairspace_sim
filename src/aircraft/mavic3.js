@@ -18,7 +18,7 @@ export function mavic3() {
   const B = new Hull([{ z: -113, y: 5, w: 24, t: 9, b: 12, e: 4 }, { z: -108, y: 5, w: 34, t: 15, b: 17, e: 5 }, { z: -92, y: 5, w: 41, t: 22, b: 23, e: 6 }, { z: -66, y: 5, w: 45, t: 28, b: 28, e: 6.5 }, { z: -20, y: 5, w: 46, t: 31, b: 31, e: 7 }, { z: 40, y: 5, w: 45, t: 31, b: 31, e: 7 }, { z: 92, y: 5, w: 41, t: 29, b: 28, e: 7 }, { z: 108, y: 5, w: 37, t: 25, b: 24, e: 6 }, { z: 113, y: 5, w: 32, t: 20, b: 19, e: 5 }].map((q) => ({ z: q.z * MM, y: q.y * MM, w: q.w * MM, t: q.t * MM, b: q.b * MM, e: q.e })));
   B.skin(m("shell"), { n: 64, seg: 48 }); const cap = (z) => Array.from({ length: 40 }, (_, i) => B.point(z, i * 9)); m("grey").cap(cap(B.z0), [0, 0, -1]); m("deep").cap(cap(B.z1), [0, 0, 1]);
   const strip = (q, z0, z1, a0, a1, mx, out = 0.35) => B.patch(m(q), [[z0 * MM, a0], [z1 * MM, a0], [z1 * MM, a1], [z0 * MM, a1]], { out: out * MM, nu: 40, nv: 2, mx });
-  for (const mx of [1, -1]) { strip("deep", -111, 112, -46, -8, mx); strip("black", -111, 112, -8, -5.4, mx, 0.45); strip("gold", 24, 108, 24, 35, mx, 0.5); strip("gold", -58, -12, 24, 35, mx, 0.5); }
+  for (const mx of [1, -1]) { strip("deep", -111, 112, -46, -8, mx); strip("black", -111, 112, -8, -5.4, mx, 0.45); strip("gold", 24, 89, 24, 35, mx, 0.5); strip("gold", -58, -12, 24, 35, mx, 0.5); }
   // battery: a slab let into the back of the upper shell, with its two release tabs, plus a port cover
   m("black").ball(v(0, 31.5, 65), v(30.5, 5, 46.5), { e: 9, seg: 40 }); m("bat").ball(v(0, 33, 65), v(29.5, 5.4, 45.6), { e: 9, seg: 40 }); m("black").box(v(0, 38.45, 40), v(20, 0.15, 0.35)); m("deep").ball(v(0, 38.1, 30), v(7, 0.9, 4.4), { e: 4 }); for (let i = 0; i < 4; i++) m(i < 3 ? "led" : "deep").ball(v(-4.5 + i * 3, 39, 30), v(0.8, 0.5, 0.8), { seg: 10 });
   for (const mx of [1, -1]) { m("black").ball(v(39, 15, 100), v(3.2, 6.4, 9.4), { mx, e: 6 }); m("bat").ball(v(39.8, 15, 100), v(3.2, 5.2, 8.2), { mx, e: 6 }); for (let i = -1; i < 2; i++) m("black").box(v(43, 15, 100 + i * 3.4), v(0.35, 3.6, 0.6), { mx }); m("black").ball(v(43.6, -6, 72), v(1.8, 5, 12), { mx, e: 6 }); m("grey").ball(v(44.1, -6, 72), v(1.7, 4.3, 11.2), { mx, e: 6 }); }
@@ -58,7 +58,7 @@ export function mavic3() {
     ring(m("arm"), [[0, -13], [9, -13], [13.5, -9], [14, 3]]); ring(m("motor"), [[14, 3], [15, 4], [15, 15], [13, 17.5], [6, 18]]); ring(m("black"), [[14.9, 5.5], [15.15, 6], [15.15, 7], [14.9, 7.5]]); ring(m("gold"), [[15, 12.6], [15.2, 13], [15.2, 13.8], [15, 14.2]]);
     // feet: flattened, tapering, on rubber pads. The drone stands nose up by `park`.
     const A = front ? [mot[0] + 1, mot[1] - 8, mot[2] - 1] : [mot[0], mot[1] - 8, mot[2]], F = front ? [mot[0] + 3, -62, mot[2] - 4] : [mot[0], -25, mot[2] + 2], M = A.map((q, i) => q + (F[i] - q) * 0.5);
-    m("arm").rod(v(...A), v(...M), 7 * MM, 5.6 * MM, { mx, flat: 0.64, seg: 16, caps: false }); m("arm").rod(v(...M), v(...F), 5.6 * MM, 4.2 * MM, { mx, flat: 0.7, seg: 16 });
+    m("arm").rod(v(...A), v(...M), 8.2 * MM, 6 * MM, { mx, flat: 0.64, seg: 16, caps: false }); m("arm").rod(v(...M), v(...F), 6 * MM, 4.2 * MM, { mx, flat: 0.7, seg: 16 });
     m("black").ball(v(F[0], F[1] - 1, F[2]), v(5.4, 3.4, 7), { mx, e: 3 });
     lamp(k, front ? "red" : "green", v(mot[0], mot[1] - 14, mot[2] + (front ? -6 : 6)), 3.4 * MM, mx);
     flatProp(k, [(mot[0]) * MM * mx, (mot[1] + 21) * MM, mot[2] * MM], 0.12, `prop-${front}${mx}`, mx * (front ? 1 : -1));

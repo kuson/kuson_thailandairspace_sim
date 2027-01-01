@@ -47,7 +47,7 @@ function skin(S, K) {
     g.fillStyle = WHITE; g.fillRect(z0, y0, z1 - z0, y1 - y0);
     // grey belly, a ribbon that runs under the windows and climbs into the tail
     fill(g, "#c9ced4", [[z0, y0], [z1, y0], [z1, -r * 0.55], [z0, -r * 0.55]]);
-    const wave = (off, t0, t1, col) => { const up = [], lo = [], N = 60; for (let i = 0; i <= N; i++) { const q = i / N, z = Z(len * (0.02 + 0.98 * q)), lift = r * (-0.36 + 6.2 * Math.max(0, q - 0.62) ** 1.7 - 0.16 * Math.sin(q * 5.2)), t = t0 + (t1 - t0) * q ** 2; up.push([z, lift + off * r * (0.35 + 0.65 * q) + t * r]); lo.push([z, lift + off * r * (0.35 + 0.65 * q) - t * r]); } fill(g, col, [...up, ...lo.reverse()]); };
+    const wave = (off, t0, t1, col) => { const up = [], lo = [], N = 60; for (let i = 0; i <= N; i++) { const q = i / N, z = Z(len * (0.02 + 0.98 * q)), lift = r * (-0.36 + (S.narrow ? 9.6 : 8.3) * Math.max(0, q - (S.narrow ? 0.705 : 0.68)) ** 1.7 - 0.16 * Math.sin(q * 5.2)), t = t0 + (t1 - t0) * q ** 2; up.push([z, lift + off * r * (0.35 + 0.65 * q) + t * r]); lo.push([z, lift + off * r * (0.35 + 0.65 * q) - t * r]); } fill(g, col, [...up, ...lo.reverse()]); };
     const tail = [[Z(len * 0.66), -r * 1.1], [Z(len * 0.74), -r * 0.6], [Z(len * 0.795), r * 0.1], [Z(len * 0.82), r * 1.1], [z1, r * 1.1], [z1, -r * 1.1]];
     g.save(); g.beginPath(); g.moveTo(Z(len * 0.63), -r * 1.1); g.bezierCurveTo(Z(len * 0.74), -r * 0.9, Z(len * 0.74), r * 0.2, Z(len * 0.8), r * 1.1); g.lineTo(z1, r * 1.1); g.lineTo(z1, -r * 1.1); g.closePath(); g.fillStyle = K.main; g.fill(); g.clip(); g.globalAlpha = 0.5; lattice(g, [Z(len * 0.62), -r, z1, r], r * 0.5, K.gold, K.line, 0.045); g.restore(); void tail;
     wave(-0.02, 0.05, 0.2, K.main); wave(0.11, 0.018, 0.05, K.gold); wave(-0.15, 0.02, 0.085, K.line);

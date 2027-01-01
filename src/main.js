@@ -47,6 +47,8 @@ import { installCityLights } from "./cityLights.js";
 import { installNightSky } from "./nightSky.js";
 import { installDayNight, getDayNightSettings, setDayNightSettings } from "./daynight.js";
 import * as uiPrefs from "./uiPrefs.js";
+import { installDock, mountMapField } from "./dock.js";
+import { installTurntable, saveAircraft, savedAircraft } from "./hangar.js";
 import { makeEnvironment, setNight } from "./aircraft/index.js";
 import { installCommonMap } from "./commonMap/index.js";
 import { installGfx, getGfxSettings } from "./gfx.js";
@@ -292,6 +294,8 @@ function updateHorizonCompass(pos) {
 const drone = new Drone(camera, renderer.domElement);
 scene.add(drone.mesh);
 
+const turntable = installTurntable({ drone, camera });
+let dock = null;
 const flyTo = new FlyToController(drone);
 // Betterment-4.1: spectator follow-cam for "view this plane".
 const follow = new FollowController(drone, camera);
@@ -839,7 +843,18 @@ async function bootstrap() {
     if (r.ok) ui.showToast(UNLOCK_COPY.accepted);
     else openUnlockCard(null, { status: statusFor(r) });   // "not valid", or the unsupported-browser line
   };
+  const setPreset = (id) => { drone.setSpeedPreset(id); ui.syncSpeedButtons(); ui._hudCache.speedLine = null; ui._updateModeChip(); };
+  const mine = savedAircraft(); if (mine && !startScreen.dismissed) setPreset(mine);
+  dock = installDock({
+    drone, layer, commonMap, setPreset,
+    fly: (to, label) => flyTo.start(to, { duration: 1.2, onComplete: () => { drone.hover = drone.speedPreset?.hover ?? drone.hover; if (!_applyingHistory) flightHistory.push(drone.snapshot(), { label }); } }),
+  });
+  // An open city stands on level ground, so what was lifted onto the relief is lifted again.
+  commonMap.onCity = () => { layer.reliftToTerrain(); cityBeacons.reliftToTerrain(); };
+  mountMapField({ box: document.getElementById("displayOptions"), commonMap });
   startScreen.ready({
+    aircraft: drone.speedPresetId,
+    onAircraft: (id) => { setPreset(id); saveAircraft(id); },
     onExplore: () => { audio.unlock(); ui.startScreenDismissed(); announceLicence(); ui.maybeShowCoach(); },
     onTour:    () => { audio.unlock(); ui.startScreenDismissed(); ui.startTour("short"); announceLicence(); },   // P0-B5: via ui so the panel enters its tour state
     onPlay:    () => { ui.startScreenDismissed(); playGame(); announceLicence(); },
@@ -1157,6 +1172,8 @@ function loop(t) {
   // Betterment-4.1: follow-cam owns the camera (runs after drone.update) while
   // locked onto a live flight; a no-op otherwise.
   _safe("follow", () => follow.update(dt));
+  _safe("turntable", () => turntable.update(dt, !startScreen.dismissed));
+  _safe("dock", () => dock?.update(dt));
 
   // Betterment-2 P3 (E2): log course/location + discrete state changes, not a
   // periodic "Manual flight" snapshot. Discrete events (preset/mode/pause/RTH/

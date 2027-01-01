@@ -51,3 +51,19 @@ Changed for round 3:
 - **Passed models, polish**: Cessna emblem wholly on the fixed fin and finer hinge gaps; gold stripe of both airliners kept
   under the aft windows, darker SAWASDEE, recessed wheel centres; saucer belly with two joints and three hatches,
   smaller trunk tip, rounder ears, sunk tail lights.
+
+## Round 3 (commit a624611, 2027-01-01): all six pass
+
+| Aircraft | Shape | Detail | Livery | Verdict |
+|---|---:|---:|---:|---|
+| Cessna 172S | 8.5 | 8.0 | 8.5 | PASS |
+| Learjet 35A | 8.0 | 8.5 | 9.0 | PASS |
+| Boeing 777-300ER | 8.5 | 8.0 | 9.0 | PASS |
+| A320-class | 8.5 | 8.0 | 8.5 | PASS |
+| Camera drone | 8.5 | 8.5 | 8.0 | PASS |
+| Lotus saucer | 9.0 | 8.5 | 9.5 | PASS |
+
+Done after round 3, not reviewed again: the drone's gold stripe ends before the rear lens and its front legs are wider at
+the top; the Cessna's emblem and flower moved forward of the rudder hinge; both airliners' gold stripe rises only behind
+the last windows; the Learjet's emblem sits lower on the fin. Left as is: darker pin collars on the gear, chamfers on the
+nacelle boxes, the seam of the drone's brow.

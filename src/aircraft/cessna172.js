@@ -39,7 +39,7 @@ function livery(g, side) {
 function fin(g, side) {
   g.fillStyle = WHITE; g.fillRect(3, -1, 4, 4); fill(g, NAVY, [[3.6, 0], [6.4, 0], [6.4, 1.0], [4.9, 0.72]]);
   fill(g, RED, [[4.1, 0.34], [6.4, 0.86], [6.4, 1.12], [4.6, 0.68]]); fill(g, GOLD, [[4.5, 0.68], [6.4, 1.12], [6.4, 1.16], [4.55, 0.72]]);
-  kranok(g, 5.26, 0.98, 0.44, GOLD, 1); flower(g, 5.18, 0.62, 0.1, GOLD, RED);
+  kranok(g, 5.1, 0.98, 0.4, GOLD, 1); flower(g, 5.04, 0.64, 0.09, GOLD, RED);
   for (const y of [0.55, 0.85, 1.15]) line(g, "rgba(40,45,55,.25)", 0.007, [[4, y], [7, y + 0.1]]);
 }
 function wing(g, up) {

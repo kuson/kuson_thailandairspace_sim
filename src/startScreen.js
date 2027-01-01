@@ -9,22 +9,25 @@
 //   • ready({ onExplore, onTour, onPlay }) fills bar to 100% and shows three
 //     launch buttons.  Last choice persisted in localStorage kuson.start.v1.
 //   • fail(message) shows the error in red and keeps the overlay up.
+//   • Behind it the sim is already drawing: src/hangar.js turns the camera around
+//     the chosen aircraft. Left/right arrows or the cards choose it.
 //   • Keyboard: 1/2/3 select; Enter activates highlighted button.
 //     Both capture-phase, gated on overlay visibility (same pattern as typing.js).
 //     stopImmediatePropagation prevents any sim key reaching flight handlers.
 //   • `dismissed` property becomes true when the user picks a mode OR when
 //     the stub is returned after a construction error.
 
+import { aircraftCards, CARDS } from "./hangar.js";
+
 const LS_KEY  = "kuson.start.v1";
 const N_EXPECTED = 6;   // expected tick() calls; progress clamped at 95% until ready()
 
-// Thailand silhouette — simple stylised polygon (not a real shape, just
-// evocative for a branding mark at ~80×140 px).
-const THAILAND_PATH =
-  "M 40,2 L 55,8 L 62,20 L 68,35 L 65,48 L 70,60 L 72,75 " +
-  "L 65,88 L 58,100 L 55,115 L 48,132 L 42,138 L 38,128 " +
-  "L 40,115 L 34,100 L 28,88 L 24,72 L 22,58 L 28,45 " +
-  "L 26,32 L 30,18 L 38,6 Z";
+// Lucide icon outlines (ISC licence): map, graduation-cap, shield.
+const ICONS = [
+  "M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0zM15 5.764v15M9 3.236v15",
+  "M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0zM22 10v6M6 12.5V16a6 3 0 0 0 12 0v-3.5",
+  "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+];
 
 function loadChoice() {
   try {
@@ -70,25 +73,19 @@ function _build() {
   const col = document.createElement("div");
   col.className = "ss-col";
 
-  // Thailand SVG silhouette
   const svgNS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(svgNS, "svg");
-  svg.setAttribute("viewBox", "0 0 94 140");
-  svg.setAttribute("width",  "80");
-  svg.setAttribute("height", "140");
-  svg.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS(svgNS, "path");
-  path.setAttribute("d", THAILAND_PATH);
-  path.setAttribute("fill", "none");
-  path.setAttribute("stroke", "#66ffcc");
-  path.setAttribute("stroke-width", "2.5");
-  path.setAttribute("stroke-linejoin", "round");
-  svg.appendChild(path);
-
-  // Title
+  const head = document.createElement("div");
+  head.className = "ss-head";
   const title = document.createElement("h1");
   title.className = "ss-title";
-  title.textContent = "THAI AIRSPACE SIM";
+  title.textContent = "Thai Airspace Sim";
+  const thai = document.createElement("p");
+  thai.className = "ss-th"; thai.lang = "th";
+  thai.textContent = "บินดูน่านฟ้าไทย";
+  const say = document.createElement("p");
+  say.className = "ss-say";
+  say.textContent = "See where you may fly, and where you may not. Every control zone, danger area and no-fly area in Thailand stands in the sky around you.";
+  head.append(title, thai, say);
 
   // Progress bar wrapper
   const barOuter = document.createElement("div");
@@ -109,28 +106,45 @@ function _build() {
   btnsRow.style.display = "none";
 
   const LABELS = [
-    { emoji: "🗺",  text: "Explore" },
-    { emoji: "🎓", text: "Tour (5 min)" },
-    { emoji: "🛸", text: "Play — Sky Guardian" },
+    { text: "Explore", sub: "Fly anywhere, at your own pace" },
+    { text: "Tour", sub: "The airspace explained in 5 minutes" },
+    { text: "Play Sky Guardian", sub: "Keep visitors out of the no-fly areas" },
   ];
   const btns = LABELS.map((def, i) => {
     const b = document.createElement("button");
+    b.type = "button";
     b.className = "ss-btn";
     b.dataset.idx = String(i);
-    b.innerHTML = `<span class="ss-btn-key">${i + 1}</span>` +
-                  `<span class="ss-btn-emoji">${def.emoji}</span> ` +
-                  `<span class="ss-btn-label">${def.text}</span>`;
+    const icon = document.createElementNS(svgNS, "svg"), d = document.createElementNS(svgNS, "path");
+    icon.setAttribute("viewBox", "0 0 24 24"); icon.setAttribute("class", "ss-icon"); icon.setAttribute("aria-hidden", "true");
+    d.setAttribute("d", ICONS[i]); icon.append(d);
+    const label = document.createElement("span"), sub = document.createElement("small"), key = document.createElement("span");
+    label.className = "ss-btn-label"; label.textContent = def.text; sub.textContent = def.sub; label.append(sub);
+    key.className = "ss-btn-key"; key.textContent = String(i + 1);
+    b.append(icon, label, key);
     b.addEventListener("click", () => _activate(i));
+    b.addEventListener("pointerenter", () => _setHighlight(i));
     btnsRow.appendChild(b);
     return b;
   });
 
+  // The hangar: which aircraft to fly. main.js shows the chosen one in the scene.
+  const hangar = document.createElement("div"), pick = document.createElement("p");
+  hangar.className = "ss-hangar"; pick.className = "ss-pick";
+  const cards = aircraftCards((id) => { _mark(id); _onAircraft?.(id); });
+  hangar.append(pick, cards.el); hangar.style.visibility = "hidden";
+  let _onAircraft = null, _aircraft = CARDS[0].preset;
+  function _mark(id) {
+    _aircraft = id; cards.mark(id);
+    const c = CARDS.find((q) => q.preset === id), b = document.createElement("b");
+    b.textContent = c.name; pick.replaceChildren(b, c.say);
+  }
+
   // Assemble column
-  col.appendChild(svg);
-  col.appendChild(title);
-  col.appendChild(barOuter);
-  col.appendChild(status);
-  col.appendChild(btnsRow);
+  const mid = document.createElement("div");
+  mid.style.width = "100%";
+  mid.append(barOuter, status, btnsRow);
+  col.append(head, mid, hangar);
   overlay.appendChild(col);
   document.body.appendChild(overlay);
 
@@ -150,6 +164,12 @@ function _build() {
     if (e.key === "1") { e.preventDefault(); _setHighlight(0); }
     else if (e.key === "2") { e.preventDefault(); _setHighlight(1); }
     else if (e.key === "3") { e.preventDefault(); _setHighlight(2); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      const i = CARDS.findIndex((c) => c.preset === _aircraft), n = CARDS.length;
+      const id = CARDS[(i + (e.key === "ArrowRight" ? 1 : n - 1)) % n].preset;
+      _mark(id); _onAircraft?.(id);
+    }
     else if (e.key === "Enter") { e.preventDefault(); _activate(_highlighted); }
   }
 
@@ -181,6 +201,10 @@ function _build() {
       _handlers = handlers;
       _setBarWidth(100);
       status.style.display = "none";
+      barOuter.style.display = "none";
+      _onAircraft = handlers.onAircraft ?? null;
+      _mark(handlers.aircraft ?? _aircraft);
+      hangar.style.visibility = "";
       btnsRow.style.display = "flex";
       _setHighlight(_highlighted);
       // Focus the highlighted button so keyboard-Enter works immediately.

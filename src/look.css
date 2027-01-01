@@ -1,0 +1,96 @@
+/* look.css — the shared look (teal, helmet yellow, Anuphan) and the flying layout.
+   Loaded after the inline styles of index.html, which hold every component's base. */
+@font-face { font-family: Anuphan; src: url(../vendor/anuphan/anuphan-thai-wght-normal.woff2) format("woff2"); font-weight: 100 700; font-display: swap; unicode-range: U+0E00-0E7F, U+200C-200D, U+25CC; }
+@font-face { font-family: Anuphan; src: url(../vendor/anuphan/anuphan-latin-wght-normal.woff2) format("woff2"); font-weight: 100 700; font-display: swap; }
+:root { --sans: Anuphan, system-ui, -apple-system, "Segoe UI", sans-serif; --mono: var(--sans); --panel-w: 360px; }
+:root:not([data-theme]), :root[data-theme="classic"] {
+  --bg: #06302d; --panel: rgba(6, 50, 47, 0.86); --panel-border: rgba(255, 255, 255, 0.14); --text: #f2fbf8; --muted: #a9ccc4;
+  --accent: #ffd43b; --accent2: #ffe98f; --warn: #ffb84a; --ok: #7ff0c5; --chip-bg: rgba(255, 212, 59, 0.16); --hud-bg: rgba(4, 38, 36, 0.72); --shadow: 0 10px 30px rgba(0, 24, 22, 0.38);
+}
+body { font-variant-numeric: tabular-nums; }
+button, input, select { font-family: var(--sans); }
+#hud, #panel, #minimap, #profile, .ac-card, #altTape { border-radius: 14px; }
+#hud { font-size: 13.5px; min-width: 260px; padding: 12px 16px; }
+#hud .label { font-size: 12px; letter-spacing: 0.02em; }
+#panel { width: var(--panel-w); }
+#panel.collapsed .panel-head { border-bottom: 0; }
+
+/* ---- along the bottom: side view, aircraft, cities ---- */
+#dock { position: fixed; left: 290px; right: 14px; bottom: 56px; height: 158px; display: flex; gap: 12px; z-index: 7; container-type: inline-size; pointer-events: none; }
+#dock > * { pointer-events: auto; }
+body:has(#panel:not(.collapsed)) #dock { right: calc(var(--panel-w) + 28px); }
+#profile { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--panel-border); box-shadow: var(--shadow); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); overflow: hidden; }
+#profile header { display: flex; align-items: center; gap: 8px; padding: 6px 8px 4px 14px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+#profile header .th { color: var(--muted); font-weight: 400; }
+#profileNext { margin-left: auto; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+#profileNext[data-kind="ahead"] { color: var(--accent); }
+#profileNext[data-kind="clear"] { color: var(--ok); }
+#profile canvas { flex: 1; width: 100%; min-height: 0; display: block; }
+#profileRange { font-size: 12px; min-width: 62px; padding: 3px 8px; }
+.dock-row { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.ac-cards { display: flex; gap: 6px; flex: 1; min-height: 0; }
+.ac-card { position: relative; width: 92px; padding: 4px 4px 7px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; color: var(--text); background: var(--panel); border: 1.5px solid var(--panel-border); box-shadow: var(--shadow); cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.15s; }
+.ac-card img { width: 100%; height: auto; flex: 0 1 auto; min-height: 0; object-fit: contain; }
+.ac-name { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.ac-th { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.ac-card kbd { position: absolute; top: 5px; left: 7px; font: 600 11px var(--sans); color: var(--muted); }
+.ac-card:hover { border-color: rgba(255, 255, 255, 0.5); background: rgba(11, 88, 82, 0.92); transform: translateY(-2px); }
+.ac-card.on { border-color: #ffd43b; background: rgba(12, 104, 96, 0.94); }
+.ac-card:focus-visible, .ss-btn:focus-visible, #dock button:focus-visible { outline: 3px solid #ffd43b; outline-offset: 2px; }
+#placesBtn { height: 32px; font-size: 13px; font-weight: 600; color: #06302d; background: #ffd43b; border: 0; border-radius: 10px; cursor: pointer; }
+#placesBtn:hover { background: #ffe066; }
+#placesList { position: absolute; right: 0; bottom: 42px; width: 340px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px; background: rgba(6, 50, 47, 0.97); border: 1px solid var(--panel-border); border-radius: 14px; box-shadow: var(--shadow); max-height: 420px; overflow: auto; }
+#placesList[hidden], #placesBtn[hidden] { display: none; }
+#placesList button { display: flex; flex-direction: column; align-items: flex-start; padding: 7px 12px; font-size: 14px; font-weight: 600; text-align: left; color: var(--text); background: rgba(255, 255, 255, 0.07); border: 0; border-radius: 10px; cursor: pointer; }
+#placesList button:hover { background: rgba(255, 255, 255, 0.17); }
+#placesList small { font-size: 12px; font-weight: 400; color: var(--muted); }
+@container (max-width: 860px) { #profile header .th { display: none; } .ac-card { justify-content: center; gap: 6px; } .ac-card { width: 64px; } .ac-th, .ac-card kbd { display: none; } .ac-name { font-size: 11px; white-space: normal; text-align: center; line-height: 1.15; } }
+
+/* what used to stand at the bottom moves above the dock */
+#footer { max-width: calc(100vw - 304px); font-size: 10.5px; line-height: 1.3; }
+#placeLabel { left: 334px; transform: none; text-align: left; bottom: 226px; font-size: 14px; }
+#identifyPanel { bottom: 226px; }
+#controlsHint { bottom: 226px; }
+#controlsHint.collapsed { left: 304px; transform: none; bottom: 222px; }
+#tourOverlay { left: auto; right: 14px; transform: none; bottom: 226px; width: min(640px, calc(100vw - 304px)); background: var(--panel); }
+body:has(#panel:not(.collapsed)) #tourOverlay { right: calc(var(--panel-w) + 28px); width: min(560px, calc(100vw - var(--panel-w) - 318px)); }
+#tourTitle { font-size: 19px; } #tourNarration { font-size: 15px; color: var(--text); } #tourChapter { font-size: 12px; letter-spacing: 0.04em; text-transform: none; }
+/* one thing to read at a time: the coach says what this tip says */
+body:has(#coachCard:not([hidden])) #easyModeIntro { display: none; }
+#easyModeIntro { max-width: 370px; left: calc(50% + 40px); background: var(--panel); border-color: var(--panel-border); color: var(--text); font-family: var(--sans); }
+#hud:not(.minimal) { max-height: calc(100vh - 302px); overflow: auto; scrollbar-width: thin; }
+body:has(#panel:not(.collapsed)) #coachCard { right: calc(var(--panel-w) + 28px); }
+#coachCard { left: auto; right: 14px; top: 84px; bottom: auto; transform: none; width: 320px; border-radius: 14px; background: rgba(6, 50, 47, 0.96); color: var(--text); font-size: 14px; }
+.map-field { margin: 0 0 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--panel-border); border-radius: 10px; }
+.map-field legend { padding: 0 4px; font-size: 12px; font-weight: 600; color: var(--accent2); }
+#displayOptions .map-say { font-size: 12px; color: var(--muted); cursor: default; }
+body.map-primary #dock { display: none; }
+
+/* ---- start screen: the real scene with the chosen aircraft in it ---- */
+body:has(#startScreen:not([style*="none"])) > *:not(#app):not(#startScreen):not(#footer):not(#mobileNotice):not(#loading) { visibility: hidden; }
+#startScreen { display: flex; align-items: stretch; justify-content: flex-start; background: linear-gradient(90deg, rgba(4, 44, 41, 0.93) 0, rgba(4, 44, 41, 0.74) 26%, rgba(4, 44, 41, 0) 56%), linear-gradient(0deg, rgba(4, 44, 41, 0.62) 0, rgba(4, 44, 41, 0) 34%); pointer-events: auto; }
+#startScreen .ss-col { width: 100%; max-width: none; padding: clamp(18px, 4.5vh, 48px) clamp(20px, 4vw, 64px) 56px; gap: clamp(10px, 2vh, 18px); align-items: flex-start; justify-content: space-between; background: none; border: 0; border-radius: 0; box-shadow: none; overflow: auto; }
+.ss-head { max-width: 440px; }
+#startScreen .ss-title { font-size: clamp(34px, 5.4vh, 54px); line-height: 1.12; letter-spacing: -0.01em; font-weight: 700; text-align: left; color: #fff; text-shadow: none; text-wrap: balance; }
+.ss-th { margin: 6px 0 0; font-size: clamp(18px, 2.7vh, 23px); font-weight: 500; color: #ffd43b; }
+.ss-say { margin: 12px 0 0; font-size: 15.5px; line-height: 1.55; color: #d5ece6; max-width: 40ch; }
+#startScreen .ss-buttons { max-width: 380px; gap: 9px; }
+#startScreen .ss-btn { min-height: 54px; padding: 8px 18px; border-radius: 14px; font-family: var(--sans); font-size: 17px; font-weight: 600; color: #fff; background: rgba(255, 255, 255, 0.11); border: 1.5px solid rgba(255, 255, 255, 0.24); box-shadow: none; }
+#startScreen .ss-btn small { display: block; font-size: 13px; font-weight: 400; color: #cfe6e0; }
+#startScreen .ss-btn:hover { background: rgba(255, 255, 255, 0.2); color: #fff; }
+#startScreen .ss-btn--active { background: #ffd43b; border-color: #ffd43b; color: #06302d; }
+#startScreen .ss-btn--active:hover { background: #ffe066; color: #06302d; }
+#startScreen .ss-btn--active small { color: #3d4a12; }
+#startScreen .ss-btn-key { background: none; border-color: currentColor; color: inherit; opacity: 0.6; }
+.ss-icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#startScreen .ss-bar-outer { max-width: 380px; height: 5px; border-radius: 3px; }
+#startScreen .ss-bar-inner { box-shadow: none; }
+#startScreen .ss-status { font-size: 14px; color: #d5ece6; text-align: left; }
+.ss-hangar { width: 100%; }
+.ss-hangar .ac-cards { gap: 10px; flex-wrap: wrap; }
+.ss-hangar .ac-card { width: clamp(112px, 12.5vw, 168px); padding: 6px 8px 10px; }
+.ss-hangar .ac-name { font-size: 15px; } .ss-hangar .ac-th { font-size: 13px; }
+.ss-pick { margin: 0 0 8px; min-height: 1.5em; font-size: 15px; color: #fff; }
+.ss-pick b { font-weight: 700; margin-right: 8px; }
+@media (max-width: 760px) { #startScreen { background: linear-gradient(180deg, rgba(4, 44, 41, 0.9) 0, rgba(4, 44, 41, 0.7) 100%); } }
+@media (prefers-reduced-motion: reduce) { .ac-card { transition: none; } .ac-card:hover { transform: none; } }
