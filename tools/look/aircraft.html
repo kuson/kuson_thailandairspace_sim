@@ -16,10 +16,10 @@ const V = { threequarter: [-0.8, 0.35, -1], rear: [0.75, 0.42, 1], side: [-1, 0.
 window.look = (id, view, { w = 1280, h = 800, at = null, dist = 1, dir = null, flip = false } = {}) => {
   r.setSize(w, h); cam.aspect = w / h; cam.fov = at ? 24 : 28; cam.updateProjectionMatrix();
   if (last !== id) { if (now) s.remove(now); now = createAircraft(id); last = id; now.traverse((o) => { if (o.isMesh && !o.material.transparent) o.castShadow = o.receiveShadow = true; if (o.userData.role === "blur") o.visible = false; }); s.add(now); }
-  const { size, gearY } = now.userData, L = Math.max(size.length, size.span); apron.position.y = gearY; apron.scale.setScalar(L * 3); apron.visible = view !== "belly";
-  sun.position.set(-0.5 * L, 1.2 * L, -0.5 * L); const c = sun.shadow.camera; c.left = c.bottom = -L * 0.75; c.right = c.top = L * 0.75; c.far = L * 4; c.updateProjectionMatrix();
+  const { size, gearY } = now.userData, L = Math.max(size.length, size.span); apron.position.y = now.userData.parkY; now.rotation.x = now.userData.park; void gearY; apron.scale.setScalar(L * 3); apron.visible = view !== "belly";
+  sun.shadow.normalBias = L * 0.0025; sun.position.set(-0.5 * L, 1.2 * L, -0.5 * L); const c = sun.shadow.camera; c.left = c.bottom = -L * 0.75; c.right = c.top = L * 0.75; c.far = L * 4; c.updateProjectionMatrix();
   const d = new THREE.Vector3(...(dir ?? V[view])).normalize(), t = at ? new THREE.Vector3(...at) : new THREE.Vector3(0, size.mid ?? 0, (size.cz ?? 1.4));
-  cam.position.copy(t).addScaledVector(d, (at ? 1 : L * (view === "side" || view === "front" ? 1.95 : 1.6)) * dist); cam.lookAt(t); r.render(s, cam); return { tris: now.userData.triangles, calls: r.info.render.calls };
+  cam.position.copy(t).addScaledVector(d, (at ? 1 : L * (view === "side" || view === "front" ? 1.95 : view === "top" ? 2.3 : 1.6)) * dist); cam.lookAt(t); r.render(s, cam); return { tris: now.userData.triangles, calls: r.info.render.calls };
 };
 const q = new URLSearchParams(location.search); window.look(q.get("id") ?? "cessna172", q.get("view") ?? "threequarter"); window.ready = true;
 </script>

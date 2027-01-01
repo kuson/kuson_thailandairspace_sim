@@ -14,3 +14,9 @@ For each model give:
 2. The faults you can actually see, most visible first, each with the place and a concrete change (numbers where you can: metres, degrees, ratio). Do not invent faults you cannot see; say so if a picture does not show something.
 3. VERDICT: PASS (good enough for a polished game) or FIX (must change first).
 A model passes only if every score is at least 8. End with a table of scores and verdicts.
+
+## Round 2
+
+You (or a colleague) reviewed round 1; `REVIEWS.md` lists what was asked for and what was changed. Judge the new pictures in
+`round2/` on their own merits, the same way and with the same bar. Say which earlier faults are really gone, and name only faults
+you can see now. Close-ups: cockpit, tail and landing gear (or the parts most changed).

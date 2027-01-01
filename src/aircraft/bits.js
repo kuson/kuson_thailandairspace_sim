@@ -40,7 +40,15 @@ export function lamp(k, mat, c, r, mx = 1, kind = "nav") {
 export function wheel(m, hub, c, r, w, { mx = 1, seg = 24 } = {}) {
   const turn = (q, prof) => q.sheet(prof.map(([R, x]) => Array.from({ length: seg + 1 }, (_, j) => { const a = (j / seg) * 2 * Math.PI; return [c[0] + x, c[1] + Math.cos(a) * R, c[2] + Math.sin(a) * R]; })), { wrap: true, mx });
   const a = [[r * 0.55, -w * 0.46]]; for (let i = 0; i <= 8; i++) { const q = -Math.PI / 2 + (Math.PI * i) / 8; a.push([r - w * 0.3 + w * 0.3 * Math.cos(q), w * 0.5 * Math.sin(q)]); } a.push([r * 0.55, w * 0.46]);
-  turn(m, a); turn(hub, [[r * 0.57, w * 0.4], [r * 0.5, w * 0.3], [r * 0.2, w * 0.26], [0, w * 0.34]]); turn(hub, [[0, -w * 0.34], [r * 0.2, -w * 0.26], [r * 0.5, -w * 0.3], [r * 0.57, -w * 0.4]]);
+  turn(m, a); const H = [[0.57, 0.44], [0.53, 0.42], [0.49, 0.2], [0.3, 0.12], [0.24, 0.3], [0.2, 0.38], [0, 0.4]].map(([q, x]) => [r * q, w * x]); turn(hub, H); turn(hub, H.map(([q, x]) => [q, -x]).reverse());
+}
+
+/** A landing gear leg: painted cylinder, bright sliding tube, scissor links. */
+export function leg(m, shine, a, b, r, { mx = 1, back = 1 } = {}) {
+  const at = (t, dz = 0) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t + dz];
+  m.rod(a, at(0.62), r, r * 0.96, { mx, seg: 16 }); m.rod(at(0.56), at(0.64), r * 1.22, r * 1.22, { mx, seg: 16 }); shine.rod(at(0.6), b, r * 0.66, r * 0.66, { mx, seg: 14 });
+  m.rod(at(0.9), b, r * 0.95, r * 1.05, { mx, seg: 14 });
+  const k = at(0.77, back * r * 3.4); for (const s of [-1, 1]) { const o = (p) => [p[0] + s * r * 0.55, p[1], p[2]]; m.rod(o(at(0.6, back * r * 0.8)), k, r * 0.3, r * 0.24, { mx, seg: 6 }); m.rod(o(at(0.94, back * r * 0.8)), k, r * 0.3, r * 0.24, { mx, seg: 6 }); }
 }
 
 /**
@@ -48,17 +56,18 @@ export function wheel(m, hub, c, r, w, { mx = 1, seg = 24 } = {}) {
  * radius, L the length of the cowl, `fan` the blade count.
  * Materials: cowl, lip, fan, hub, black, hot, chrome.
  */
-export function turbofan(k, { c, R, L, mx = 1, blades = 22, name, core = 0.55, flat = 0.97, plug = 0.55, spiral = true, curve = 0.5 }) {
+export function turbofan(k, { c, R, L, mx = 1, blades = 22, name, core = 0.55, flat = 0.97, plug = 0.55, spiral = true, curve = 0.5, joints = false }) {
   const C = [c[0], c[1], 0], z = c[2], ri = R * 0.80, seg = 44, o = { seg, mx, sy: flat }, m = (q) => k.mesh(q);
   const outer = [[R * 0.868, 0.05 * L], [R * 0.93, 0.11 * L], [R * 0.985, 0.24 * L], [R, 0.4 * L], [R * 0.985, 0.6 * L], [R * 0.92, 0.82 * L], [R * 0.84, L]].map(([r, q]) => [r, z + q]);
   m("cowl").turn(outer, C, o);
   const lip = []; for (let i = 0; i <= 10; i++) { const a = (Math.PI * i) / 10, t = (R * 0.868 - ri) / 2; lip.push([ri + t - Math.cos(a) * t, z + 0.05 * L - Math.sin(a) * 0.05 * L]); } m("lip").turn(lip, C, o);
-  m("inner").turn([[ri * 0.985, z + 0.3 * L], [ri * 0.97, z + 0.16 * L], [ri, z + 0.05 * L]], C, o);
+  m("inner").turn([[ri * 0.968, z + 0.15 * L], [ri * 0.985, z + 0.1 * L], [ri, z + 0.05 * L]], C, o); m("duct").turn([[ri * 0.985, z + 0.3 * L], [ri * 0.972, z + 0.22 * L], [ri * 0.968, z + 0.15 * L]], C, o); m("black").turn([[ri * 0.985, z + 0.245 * L], [ri * 0.945, z + 0.262 * L]].reverse(), C, { ...o, flip: true });
+  if (joints) { for (const [q, r] of [[0.43, 1.0], [0.63, 0.9805]]) m("seal").turn([[r * R + 0.006, z + q * L], [r * R + 0.006, z + (q + 0.008) * L]], C, o); for (const a of [-Math.PI / 2, Math.PI / 2]) m("seal").turn([[R * 0.99, z + 0.25 * L], [R + 0.006, z + 0.4 * L], [R * 0.985 + 0.006, z + 0.6 * L], [R * 0.925 + 0.006, z + 0.81 * L]], C, { ...o, from: a - 0.006, to: a + 0.006, seg: 1 }); }
   m("black").turn([[R * 0.84, z + L], [R * 0.8, z + 0.97 * L], [R * 0.76, z + 0.6 * L]], C, o);          // fan duct, from behind
   m("black").turn([[0, z + 0.335 * L], [ri * 0.985, z + 0.335 * L]], C, o);                                // dark behind the blades
   m("black").turn([[R * 0.78, z + 0.7 * L], [R * core * 0.9, z + 0.7 * L]], C, o);
-  const rc = R * core; m("chrome2").turn([[rc, z + 0.68 * L], [rc * 1.02, z + 0.86 * L], [rc * 0.9, z + 1.08 * L], [rc * 0.72, z + 1.24 * L]], C, o); m("black").turn([[rc * 0.72, z + 1.24 * L], [rc * 0.68, z + 1.15 * L], [rc * 0.4, z + 1.1 * L]], C, o);
-  m("hot").turn([[rc * 0.46, z + 1.1 * L], [rc * 0.44, z + 1.24 * L], [rc * 0.28, z + (1.24 + plug * 0.14) * L], [0.0, z + (1.24 + plug * 0.3) * L]], C, o);
+  const rc = R * core; m("chrome2").turn([[rc, z + 0.68 * L], [rc * 1.02, z + 0.86 * L], [rc * 0.9, z + 1.08 * L], [rc * 0.74, z + 1.24 * L]], C, o); m("hot").turn([[rc * 0.74, z + 1.24 * L], [rc * 0.7, z + 1.235 * L]], C, o); m("black").turn([[rc * 0.7, z + 1.235 * L], [rc * 0.68, z + 1.0 * L], [rc * 0.2, z + 0.98 * L]], C, o);
+  m("hot").turn([[rc * 0.4, z + 1.0 * L], [rc * 0.4, z + 1.2 * L], [rc * 0.28, z + (1.24 + plug * 0.14) * L], [0.0, z + (1.24 + plug * 0.3) * L]], C, o);
   // fan
   const at = [c[0] * mx, c[1], z + 0.27 * L], p = k.part(name, { role: "spin", rate: 26, jet: true }).hinge(at, [0, 0, 1]), f = p.mesh("fan"), hub = ri * 0.3, N = 7, Rf = ri * 0.965;
   for (let b = 0; b < blades; b++) {
@@ -81,7 +90,7 @@ export function spiralMap() {
 }
 
 /** A small streamlined body (flap track fairing, pod, tip tank) along z. */
-export function pod(m, c, [w, h, L], { mx = 1, n = 18, seg = 10, nose = 0.35, e = 2 } = {}) {
-  const H = new Hull([{ z: 0, y: 0, w: 0.02 * w, t: 0.02 * h, b: 0.02 * h, e }, { z: nose * 0.35 * L, y: 0, w: 0.72 * w, t: 0.72 * h, b: 0.72 * h, e }, { z: nose * L, y: 0, w, t: h, b: h, e }, { z: (nose + 0.2) * L, y: 0, w: 0.96 * w, t: 0.96 * h, b: 0.96 * h, e }, { z: L, y: 0, w: 0.03 * w, t: 0.03 * h, b: 0.03 * h, e }]);
+export function pod(m, c, [w, h, L], { mx = 1, n = 18, seg = 10, nose = 0.35, e = 2, end = 0.03 } = {}) {
+  const H = new Hull([{ z: 0, y: 0, w: 0.02 * w, t: 0.02 * h, b: 0.02 * h, e }, { z: nose * 0.35 * L, y: 0, w: 0.72 * w, t: 0.72 * h, b: 0.72 * h, e }, { z: nose * L, y: 0, w, t: h, b: h, e }, { z: (nose + 0.2) * L, y: 0, w: 0.96 * w, t: 0.96 * h, b: 0.96 * h, e }, ...(end > 0.1 ? [{ z: 0.9 * L, y: 0.12 * h, w: end * w, t: end * h, b: end * h, e }, { z: 0.97 * L, y: 0.16 * h, w: end * 0.66 * w, t: end * 0.66 * h, b: end * 0.66 * h, e }] : []), { z: L, y: end > 0.1 ? 0.18 * h : 0, w: 0.03 * w, t: 0.03 * h, b: 0.03 * h, e }]);
   for (const s of [1, -1]) { const P = []; for (let i = 0; i <= n; i++) { const z = L * (i / n) ** 1.5; P.push(Array.from({ length: seg + 1 }, (_, j) => { const p = H.point(z, -90 + (180 * j) / seg); return [c[0] + p[0] * s, c[1] + p[1], c[2] + p[2]]; })); } m.sheet(P, { mx, flip: s < 0 }); }
 }

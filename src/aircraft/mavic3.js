@@ -8,40 +8,52 @@ import { lamp, propeller } from "./bits.js";
 const MM = 0.001, v = (x, y, z) => [x * MM, y * MM, z * MM];
 function top(g, up) {
   g.fillStyle = "#54585e"; g.fillRect(0, -1, 1, 2); if (up < 0) { g.fillStyle = "#3b3e43"; g.fillRect(0, -1, 1, 2); g.fillStyle = "#1e2023"; for (let z = -0.03; z < 0.04; z += 0.006) g.fillRect(0, z, 0.018, 0.003); return; }
-  g.fillStyle = "#4a4e54"; g.beginPath(); g.roundRect(-0.03, 0.012, 0.0585, 0.1, 0.008); g.fill(); line(g, "#24272b", 0.0008, [[0.0285, 0.016], [0.0285, 0.11]]); line(g, "#24272b", 0.0008, [[0, 0.012], [0.024, 0.012]]);
-  g.fillStyle = "#1d1f22"; g.fillRect(0, -0.066, 0.016, 0.014); for (let i = 0; i < 4; i++) { g.fillStyle = i < 3 ? "#9dffb4" : "#40584a"; g.beginPath(); g.arc(0.004 + i * 0.0045, 0.03, 0.0011, 0, 7); g.fill(); }
+  for (const z of [-0.088, 0.016]) line(g, "#24272b", 0.0007, [[0, z], [0.05, z]]); g.fillStyle = "#1d1f22"; g.beginPath(); g.roundRect(-0.014, -0.08, 0.028, 0.012, 0.004); g.fill();
   flower(g, 0, -0.02, 0.0135, "#d8a63c", "#54585e");
 }
 export function mavic3() {
   const T = planSheet({ x1: 0.05, z0: -0.12, z1: 0.125, w: 512, h: 2048 }, top);
-  const k = new Kit({ shell: paint({ map: T.map, roughness: 0.55, clearcoat: 0.1 }), grey: paint({ color: 0x55595f, roughness: 0.55, clearcoat: 0.1 }), deep: plain({ color: 0x2b2e32, roughness: 0.6 }), arm: paint({ color: 0x4c5056, roughness: 0.5, clearcoat: 0.15 }), motor: metal({ color: 0x8b9097, roughness: 0.34 }), spinner: metal({ color: 0x3a3d42, roughness: 0.4 }), blade: plain({ color: 0x1f2124, roughness: 0.42 }), gold: metal({ color: 0xd9a441, roughness: 0.3 }), lens: glass({ color: 0x1a1030, roughness: 0.02 }), ring: metal({ color: 0x15171a, roughness: 0.25 }), glass: C.glass, black: C.black, chrome: C.chrome, red: C.red, green: C.green, lamp: C.white, orange: light(0xffb347) }, { shell: T.uv });
+  const k = new Kit({ shell: paint({ map: T.map, roughness: 0.55, clearcoat: 0.1 }), grey: paint({ color: 0x55595f, roughness: 0.55, clearcoat: 0.1 }), deep: plain({ color: 0x2b2e32, roughness: 0.6 }), arm: paint({ color: 0x4c5056, roughness: 0.5, clearcoat: 0.15 }), motor: metal({ color: 0x8b9097, roughness: 0.34 }), spinner: metal({ color: 0x3a3d42, roughness: 0.4 }), blade: plain({ color: 0x1f2124, roughness: 0.42 }), bat: paint({ color: 0x64696f, roughness: 0.5, clearcoat: 0.12 }), led: light(0x9dffb4), gold: metal({ color: 0xd9a441, roughness: 0.3 }), lens: glass({ color: 0x1a1030, roughness: 0.02 }), ring: metal({ color: 0x15171a, roughness: 0.25 }), glass: C.glass, black: C.black, chrome: C.chrome, red: C.red, green: C.green, lamp: C.white, orange: light(0xffb347) }, { shell: T.uv });
   const m = (q) => k.mesh(q);
-  const B = new Hull([{ z: -112, y: 6, w: 20, t: 9, b: 12, e: 3 }, { z: -106, y: 6, w: 33, t: 17, b: 18, e: 3.4 }, { z: -88, y: 6, w: 43, t: 25, b: 24, e: 3.6 }, { z: -50, y: 6, w: 47, t: 31, b: 29, e: 3.6 }, { z: 10, y: 6, w: 46, t: 34, b: 32, e: 3.6 }, { z: 70, y: 6, w: 42, t: 33, b: 31, e: 3.6 }, { z: 104, y: 6, w: 36, t: 28, b: 26, e: 3.6 }, { z: 113, y: 6, w: 26, t: 20, b: 18, e: 3.2 }].map((q) => ({ z: q.z * MM, y: q.y * MM, w: q.w * MM, t: q.t * MM, b: q.b * MM, e: q.e })));
-  B.skin(m("shell"), { n: 60, seg: 40 }); const cap = (z, n) => Array.from({ length: 40 }, (_, i) => B.point(z, i * 9)); m("grey").cap(cap(B.z0), [0, 0, -1]); m("deep").cap(cap(B.z1), [0, 0, 1]);
-  m("black").box(v(0, 8, 113.3), v(13, 8, 0.6)); for (let i = -2; i < 3; i++) m("grey").box(v(i * 5, 8, 114), v(0.8, 7, 0.5));
-  // gimbal: yoke, roll arm and the two-lens camera
-  m("deep").ball(v(0, -12, -92), v(17, 11, 17), { e: 3.5 }); m("grey").tube([v(0, -18, -96), v(27, -18, -98), v(30, -24, -108), v(29.5, -30, -116)], 4.2 * MM, { seg: 10 }); m("grey").turn([[0, 0], [9, 0], [10, 2]].map(([r, z]) => [r * MM, z * MM]), v(0, -18, -106)); m("grey").ball(v(29, -28, -116), v(4, 10, 10), { e: 3 });
-  m("deep").ball(v(0, -24, -119), v(25, 23, 20), { e: 5, seg: 28 });
+  const B = new Hull([{ z: -113, y: 5, w: 24, t: 9, b: 12, e: 4 }, { z: -108, y: 5, w: 34, t: 15, b: 17, e: 5 }, { z: -92, y: 5, w: 41, t: 22, b: 23, e: 6 }, { z: -66, y: 5, w: 45, t: 28, b: 28, e: 6.5 }, { z: -20, y: 5, w: 46, t: 31, b: 31, e: 7 }, { z: 40, y: 5, w: 45, t: 31, b: 31, e: 7 }, { z: 92, y: 5, w: 41, t: 29, b: 28, e: 7 }, { z: 108, y: 5, w: 37, t: 25, b: 24, e: 6 }, { z: 113, y: 5, w: 32, t: 20, b: 19, e: 5 }].map((q) => ({ z: q.z * MM, y: q.y * MM, w: q.w * MM, t: q.t * MM, b: q.b * MM, e: q.e })));
+  B.skin(m("shell"), { n: 64, seg: 48 }); const cap = (z) => Array.from({ length: 40 }, (_, i) => B.point(z, i * 9)); m("grey").cap(cap(B.z0), [0, 0, -1]); m("deep").cap(cap(B.z1), [0, 0, 1]);
+  const strip = (q, z0, z1, a0, a1, mx, out = 0.35) => B.patch(m(q), [[z0 * MM, a0], [z1 * MM, a0], [z1 * MM, a1], [z0 * MM, a1]], { out: out * MM, nu: 40, nv: 2, mx });
+  for (const mx of [1, -1]) { strip("deep", -111, 112, -46, -8, mx); strip("black", -111, 112, -8, -5.4, mx, 0.45); strip("gold", 24, 108, 24, 35, mx, 0.5); strip("gold", -58, -12, 24, 35, mx, 0.5); }
+  // battery: a slab let into the back of the upper shell, with its two release tabs, plus a port cover
+  m("black").ball(v(0, 31.5, 65), v(30.5, 5, 46.5), { e: 9, seg: 40 }); m("bat").ball(v(0, 33, 65), v(29.5, 5.4, 45.6), { e: 9, seg: 40 }); m("black").box(v(0, 38.45, 40), v(20, 0.15, 0.35)); m("deep").ball(v(0, 38.1, 30), v(7, 0.9, 4.4), { e: 4 }); for (let i = 0; i < 4; i++) m(i < 3 ? "led" : "deep").ball(v(-4.5 + i * 3, 39, 30), v(0.8, 0.5, 0.8), { seg: 10 });
+  for (const mx of [1, -1]) { m("black").ball(v(39, 15, 100), v(3.2, 6.4, 9.4), { mx, e: 6 }); m("bat").ball(v(39.8, 15, 100), v(3.2, 5.2, 8.2), { mx, e: 6 }); for (let i = -1; i < 2; i++) m("black").box(v(43, 15, 100 + i * 3.4), v(0.35, 3.6, 0.6), { mx }); m("black").ball(v(43.6, -6, 72), v(1.8, 5, 12), { mx, e: 6 }); m("grey").ball(v(44.1, -6, 72), v(1.7, 4.3, 11.2), { mx, e: 6 }); }
+  m("black").ball(v(0, 8, 113), v(20, 8.6, 1), { e: 6 }); for (let i = -4; i < 5; i++) m("grey").box(v(i * 4, 8, 114), v(0.7, 7, 0.5)); m("gold").ball(v(0, 22.4, 111.2), v(9, 0.7, 1), { e: 4 });
+  // brow over the camera
+  m("grey").ball(v(0, 19, -101), v(25, 5.5, 13), { e: 4, tilt: -0.22 });
+  // gimbal: a turning ring under the nose, the yoke, its side pivot, and the camera, with dark gaps between
+  const post = (q, r, y0, y1, z) => m(q).rod(v(0, y0, z), v(0, y1, z), r * MM, r * MM, { seg: 24 });
+  post("black", 16, -11, -14, -94); post("motor", 14.5, -14, -18, -94); post("black", 12.5, -18, -19.4, -94); m("grey").ball(v(0, -22, -95), v(13, 3.4, 9), { e: 5 });
+  m("grey").tube([v(6, -22, -95), v(27, -21.5, -96), v(33.5, -22, -104), v(33.5, -26, -117)], (t) => (4.4 - 0.5 * t) * MM, { seg: 14, n: 8 });
+  m("black").rod(v(25.5, -25, -118), v(28, -25, -118), 9 * MM, 9 * MM, { seg: 28 }); m("motor").rod(v(28, -25, -118), v(35, -25, -118), 9.6 * MM, 9 * MM, { seg: 28 }); m("gold").rod(v(35, -25, -118), v(35.5, -25, -118), 6.2 * MM, 5.8 * MM, { seg: 28 }); m("deep").rod(v(35.5, -25, -118), v(36, -25, -118), 5 * MM, 4.6 * MM, { seg: 28 });
+  m("deep").ball(v(0, -24, -118), v(24.5, 23, 18.5), { e: 9, seg: 40 }); m("grey").ball(v(0, -24, -117), v(25.1, 23.6, 11), { e: 9, seg: 40 }); m("black").box(v(0, -24, -106.2), v(18, 15, 0.5)); for (let i = -4; i < 5; i++) m("deep").box(v(i * 3.8, -24, -105.6), v(0.9, 13, 0.6));
   const lens = (x, y, r, z) => { const c = v(x, y, 0), P = (a) => a.map(([q, w]) => [q * r * MM, (z + w) * MM]); m("ring").turn(P([[0.82, -3.2], [0.94, -4], [1, -3], [1.02, 6]]), c, { seg: 36 }); m("gold").turn(P([[0.97, -3.9], [1.03, -3.6], [1.045, -2.4]]), c, { seg: 36 }); m("black").turn(P([[0.5, 1.2], [0.64, 0.4], [0.82, -3.2]]).reverse(), c, { seg: 36, flip: true }); m("lens").turn(P([[0, -1.6], [0.25, -1.4], [0.5, -0.6], [0.66, 0.6]]), c, { seg: 32 }); };
   lens(0, -31, 12.5, -139); lens(-6, -12.5, 6.2, -139); m("orange").ball(v(13, -11, -138.8), v(1.1, 1.1, 0.6));
   // eyes: front, back, below
   for (const mx of [1, -1]) {
-    for (const [d, a, r] of [[-103, 48, 6.5], [99, 36, 6]]) { const p = B.point(d * MM, a), n = B.normal(d * MM, a); m("black").ball(p, v(r * 1.25, r * 1.1, r * 1.1), { mx, seg: 20 }); m("glass").ball(p.map((q, i) => q + n[i] * r * 0.55 * MM), v(r * 0.8, r * 0.8, r * 0.8), { mx, seg: 20 }); }
+    for (const [z, a, r] of [[-104, 47, 6], [103, 35, 5.6]]) { const p = B.point(z * MM, a), n = B.normal(z * MM, a), q = (k) => p.map((t, i) => t + n[i] * k * MM); m("deep").ball(q(-0.6), v(r * 1.55, r * 1.25, r * 1.35), { mx, seg: 24, e: 3.4 }); m("black").ball(q(1.1), v(r * 1.08, r * 0.95, r * 0.95), { mx, seg: 20 }); m("glass").ball(q(2.4), v(r * 0.78, r * 0.74, r * 0.74), { mx, seg: 20 }); }
     for (const z of [-30, 45]) { m("glass").ball(v(20, -25.5, z), v(6, 2.4, 6), { mx }); }
     m("deep").box(v(47.5, 4, 0), v(0.6, 6, 18), { mx }); for (let i = -4; i < 5; i++) m("black").box(v(48, 4, i * 3.6), v(0.5, 5, 0.9), { mx });
   }
   // arms, motors, feet, lamps, propellers
   for (const mx of [1, -1]) for (const [front, root, knee, mot] of [[1, [40, 14, -72], [70, 16, -92], [146, 20, -121]], [0, [38, -8, 74], [66, -4, 90], [128, 8, 116]]]) {
-    m("arm").ball(v(...root), v(13, 13, 15), { mx, e: 3 }); m("arm").tube([v(...root), v(...knee), v((knee[0] + mot[0]) / 2, (knee[1] + mot[1]) / 2, (knee[2] + mot[2]) / 2 - (front ? 2 : -2)), v(...mot)], (t) => (9.5 - 2.6 * t) * MM, { mx, seg: 14, n: 7 });
+    // the folding joint: a flat knuckle between two caps
+    const cyl = (q, r, y0, y1) => m(q).rod(v(root[0] + 3, root[1] + y0, root[2]), v(root[0] + 3, root[1] + y1, root[2]), r * MM, r * MM, { mx, seg: 26 }); cyl("grey", 13.5, -14, -9.6); cyl("black", 12.4, -9.6, -8.8); cyl("arm", 13, -8.8, 8.8); cyl("black", 12.4, 8.8, 9.6); cyl("grey", 13.5, 9.6, 14); cyl("motor", 7, 14, 14.8); cyl("gold", 7.6, 14, 14.3); cyl("deep", 3, 14.8, 15.1); m("arm").tube([v(...root), v(...knee), v((knee[0] + mot[0]) / 2, (knee[1] + mot[1]) / 2, (knee[2] + mot[2]) / 2 - (front ? 2 : -2)), v(...mot)], (t) => (9.5 - 2.6 * t) * MM, { mx, seg: 14, n: 7 });
     const c = (y) => v(mot[0], mot[1] + y, mot[2]), ring = (q, prof) => q.sheet(prof.map(([r, y]) => Array.from({ length: 29 }, (_, j) => { const a = (-j / 28) * 2 * Math.PI; return [(mot[0] + Math.cos(a) * r) * MM, (mot[1] + y) * MM, (mot[2] + Math.sin(a) * r) * MM]; })), { wrap: true, mx });
     ring(m("arm"), [[0, -13], [9, -13], [13.5, -9], [14, 3]]); ring(m("motor"), [[14, 3], [15, 4], [15, 15], [13, 17.5], [6, 18]]); ring(m("black"), [[14.9, 5.5], [15.15, 6], [15.15, 7], [14.9, 7.5]]); ring(m("gold"), [[15, 12.6], [15.2, 13], [15.2, 13.8], [15, 14.2]]);
-    if (front) m("arm").tube([c(-8), v(mot[0] + 2, mot[1] - 34, mot[2] - 2), v(mot[0] + 3, -66, mot[2] - 3)], (t) => (6.5 - 2.2 * t) * MM, { mx }); else m("arm").tube([c(-8), v(mot[0], -28, mot[2] + 2)], (t) => (6 - 1.5 * t) * MM, { mx });
-    m("black").ball(front ? v(mot[0] + 3, -66, mot[2] - 3) : v(mot[0], -28, mot[2] + 2), v(5, 2.6, 5), { mx });
+    // feet: flattened, tapering, on rubber pads. The drone stands nose up by `park`.
+    const A = front ? [mot[0] + 1, mot[1] - 8, mot[2] - 1] : [mot[0], mot[1] - 8, mot[2]], F = front ? [mot[0] + 3, -62, mot[2] - 4] : [mot[0], -25, mot[2] + 2], M = A.map((q, i) => q + (F[i] - q) * 0.5);
+    m("arm").rod(v(...A), v(...M), 7 * MM, 5.6 * MM, { mx, flat: 0.64, seg: 16, caps: false }); m("arm").rod(v(...M), v(...F), 5.6 * MM, 4.2 * MM, { mx, flat: 0.7, seg: 16 });
+    m("black").ball(v(F[0], F[1] - 1, F[2]), v(5.4, 3.4, 7), { mx, e: 3 });
     lamp(k, front ? "red" : "green", v(mot[0], mot[1] - 14, mot[2] + (front ? -6 : 6)), 3.4 * MM, mx);
     flatProp(k, [(mot[0]) * MM * mx, (mot[1] + 21) * MM, mot[2] * MM], 0.12, `prop-${front}${mx}`, mx * (front ? 1 : -1));
   }
   lamp(k, "lamp", v(0, 41, 60), 3 * MM, 1, "strobe");
-  return { kit: k, size: { length: 0.44, span: 0.5, cz: 0, mid: 0 }, gearY: -0.069, chase: 1.05, lift: 0.3 };
+  return { kit: k, size: { length: 0.44, span: 0.5, cz: 0, mid: 0 }, gearY: -0.071, park: 0.155, parkY: -0.0465, chase: 1.05, lift: 0.3 };
 }
 /** Two folding blades on a hub, turning about y. */
 function flatProp(k, c, R, name, dir) {

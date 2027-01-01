@@ -197,6 +197,22 @@ export class Hull {
     } }
     m.sheet(P, { mx, N, flip: true });
   }
+
+  /**
+   * A flat-looking window: straight edges between its four corners, laid on
+   * the skin, with the light of a flat pane. `clip` cuts the upper rear corner.
+   */
+  pane(m, q, { out = 0.01, mx = 1, n = 8, flat = 0.7, clip = 0, grow = 0 } = {}) {
+    let K = q.map(([z, a]) => this.point(z, a)); const mid = [0, 1, 2].map((i) => K.reduce((s, p) => s + p[i], 0) / 4);
+    if (grow) K = K.map((p) => { const l = Math.hypot(...sub(p, mid)), k = 1 + (grow * 1.35) / l; return [Math.max(0, mid[0] + (p[0] - mid[0]) * k), mid[1] + (p[1] - mid[1]) * k, mid[2] + (p[2] - mid[2]) * k]; });
+    const face = unit(cross(sub(K[2], K[0]), sub(K[3], K[1]))), P = [], N = []; let s = 0;
+    for (let i = 0; i <= n; i++) { P.push([]); N.push([]); for (let j = 0; j <= n; j++) {
+      const v = i / n, u = (j / n) * (1 - clip * Math.max(0, (v - 0.5) / 0.5)), p = mix3(mix3(K[0], K[1], u), mix3(K[3], K[2], u), v), h = this.at(p[2]), y = p[1] - h.y, a = (Math.atan2(y / (y > 0 ? h.t : h.b), p[0] / h.w) * 180) / Math.PI, k = this.normal(p[2], Math.min(90, a));
+      if (!s) s = Math.sign(k[0] * face[0] + k[1] * face[1] + k[2] * face[2]) || 1;
+      P[i].push(this.point(p[2], Math.min(90, a), out)); N[i].push(unit(mix3(k, face.map((t) => t * s), flat)));
+    } }
+    m.sheet(P, { mx, N, flip: true });
+  }
 }
 
 /** Half thickness and mean line of a four-figure style aerofoil at x = 0..1. */
@@ -228,7 +244,7 @@ export class Wing {
     const q = this.at(s), [h, m] = foil(x, q.t, q.cam), y = (m + side * h) * q.c, r = (q.tw * Math.PI) / 180, X = (x - 0.25) * q.c, d = 0.25 * q.c + X * Math.cos(r) + y * Math.sin(r), e = y * Math.cos(r) - X * Math.sin(r);
     return [q.p[0] + q.T[0] * e, q.p[1] + q.T[1] * e, q.p[2] + d];
   }
-  build(main, { cuts = [], n = 14, mx = 1, per = 1, tip = true, gap = 0.012, root = false } = {}) {
+  build(main, { cuts = [], n = 14, mx = 1, per = 1, tip = true, gap = 0.012, spar = main } = {}) {
     const last = this.st.length - 1, marks = new Set([0, last]);
     for (let i = 0; i <= last * per; i++) marks.add(i / per);
     for (const c of cuts) { marks.add(c.a); marks.add(c.b); }
@@ -242,7 +258,7 @@ export class Wing {
       const run = S.slice(i, j + 1), f = cut ? cut.f : 1;
       main.sheet(run.map((s) => ring(s, f)), { mx, flip: this.flip });
       if (cut) {
-        main.sheet(run.map((s) => [this.point(s, f, -1), this.point(s, f, 1)]), { mx, flip: this.flip });
+        spar.sheet(run.map((s) => [this.point(s, f, -1), this.point(s, f, 1)]), { mx, flip: this.flip });
         this._surface(cut, run, mx, gap, n);
       }
       i = j;

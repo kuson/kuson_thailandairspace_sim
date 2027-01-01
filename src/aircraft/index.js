@@ -18,7 +18,7 @@ export function createAircraft(id) {
   if (!cache.has(id)) { const a = BUILD[id](); cache.set(id, { ...a, group: a.kit.build(id) }); }
   const a = cache.get(id), g = a.group.clone(true);
   g.traverse((o) => { if (o.userData.axis) { o.userData.axis = new THREE.Vector3().copy(o.userData.axis); } });
-  g.userData = { ...a.group.userData, size: a.size, chase: a.chase, lift: a.lift, gearY: a.gearY };
+  g.userData = { ...a.group.userData, size: a.size, chase: a.chase, lift: a.lift, gearY: a.gearY, park: a.park ?? 0, parkY: a.parkY ?? a.gearY };
   return g;
 }
 export const AIRCRAFT = Object.keys(BUILD);

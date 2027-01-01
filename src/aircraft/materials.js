@@ -14,6 +14,9 @@ export const metal = (o = {}) => keep(new THREE.MeshStandardMaterial({ color: 0x
 export const glass = (o = {}) => keep(new THREE.MeshPhysicalMaterial({ color: 0x0b1116, roughness: 0.06, metalness: 0, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.03, ...o }), 1.5);
 export const light = (color, o = {}) => { const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1, fog: false, toneMapped: false, ...o }); m.userData.shared = true; return m; };
 
+/** Glass seen edge-on: clear in the middle, bright at the rim. */
+export const rim = (color, k = 0.9) => { const m = new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, toneMapped: false }); m.userData.shared = true; m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vN, vE;").replace("#include <project_vertex>", "#include <project_vertex>\nvN = normalMatrix * normal; vE = -mvPosition.xyz;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vN, vE;").replace("#include <color_fragment>", `#include <color_fragment>\ndiffuseColor.a = pow(1.0 - abs(dot(normalize(vN), normalize(vE))), 3.0) * ${k.toFixed(2)};`); }; m.customProgramCacheKey = () => `rim${k}`; return m; };
+
 export const common = {
   get tyre() { return once("tyre", () => plain({ color: 0x17181a, roughness: 0.92 })); },
   get strut() { return once("strut", () => metal({ color: 0xaeb4ba, roughness: 0.4 })); },
@@ -22,6 +25,8 @@ export const common = {
   get chrome() { return once("chrome", () => metal()); },
   get hot() { return once("hot", () => metal({ color: 0x857a70, roughness: 0.42 })); },
   get glass() { return once("glass", () => glass()); },
+  get duct() { return once("duct", () => plain({ color: 0x2c3036, roughness: 0.75 })); },
+  get seal() { return once("seal", () => plain({ color: 0x2b3036 })); },
   get red() { return once("red", () => light(0xff2a36)); },
   get green() { return once("green", () => light(0x2cff6a)); },
   get white() { return once("white", () => light(0xffffff)); },
