@@ -4,7 +4,7 @@ title: Thai Airspace Sim — State & TODO (single source of truth)
 class: spec
 version: 1.0.0
 status: active
-updated: 2026-08-29
+updated: 2027-01-02
 owner: kuson
 applies_to: []
 supersedes: []
@@ -21,6 +21,13 @@ superseded_by: []
 > - `[?]` — needs operator confirmation in a real browser.
 
 ---
+
+## Aircraft, common map, look (2027-01-01)
+- [x] Six aircraft models, passed by GPT-6.3 Astra (round 3)
+- [x] Common 3D map as ground, switchable, falls back when missing
+- [x] Airspace curtains, side view, start screen, dock, closed menu
+- [ ] Host the map for the public site and set `common-map.json`
+- [?] Frame rate on a real graphics card and a phone
 
 ## 0. Betterment-7 — Sky Guardian foundation (2026-06-12, browser-verified C1–C3)
 

@@ -1,4 +1,4 @@
-# Thai Airspace Sim — Bangkok
+# Thai Airspace Sim
 
 A single-page web app that teaches Thai airspace around Bangkok by letting you fly a virtual aircraft through 3D airspace volumes. Pick **Easy Mode** to float anywhere like a hovercraft, or **Realistic Mode** for a second-order Mavic 3 quadrotor / fixed-wing flight model with battery, return-to-home, signal loss, AGL terrain, per-aircraft altitude warnings, and tiered CAAT geofence — advisory by default, with opt-in **Strict CAAT** enforcement. No build step — serve `index.html` over HTTP and go.
 
@@ -26,12 +26,27 @@ That's it. No npm, no bundler, no Three.js install: `three@0.186.0` is vendored 
 
 **Offline:** after one visit over `localhost` or https the browser keeps a copy of the app (`sw.js`), so it opens with no network. The copy is only used when the network fails. To remove it, use DevTools → Application → Storage → Clear site data.
 
+## The common 3D map
+
+The ground can be the common 3D map of Thailand ("Kuson Travel Thailand 3D", repo `kuson_bangkok`, folder `web/`): the whole country with its land, heights, water and roads, and detailed cities with their streets and buildings. It is not copied into this repo; the simulator reads it where it lies.
+
+- **On your computer:** put `kuson_bangkok` beside this repo and run `python3 scripts/devserver.py`. It serves the map at `/common-map/`. `COMMON_MAP=/path/to/web` names another place.
+- **On a web server:** publish `web/` next to the simulator and write its address in `common-map.json`, for example `{ "base": "./common-map/" }`. If the map is on another address, that server must allow it (CORS).
+- **At will:** Menu → Advanced → World → **3D map of Thailand** switches the map, the detailed cities and the roads on and off. `?map=off` starts without it, `?map=PATH` uses another one. The **3D cities** button flies you to a city; a city added to the map appears there by itself.
+
+Without a map the simulator draws its own ground, as before. The map is not in the offline copy. What is real: land and water, heights, roads, and the outlines of buildings, from the map's data. What is invented: field patterns, trees and waves close to the ground, facades, and city ground is level.
+
+## Aircraft
+
+Six models are built in code (`src/aircraft/`), at real size: Mavic 3, Cessna 172S, Learjet 35A, Boeing 777-300ER, an A320-class airliner (traffic only) and the Lotus saucer. The liveries are invented; no airline is shown. Propellers, control surfaces, flaps, gear and lamps move with the flight. `tools/look/` draws them for review; the reviews are in `docs/80-evidence/aircraft/`.
+
 ## Testing
 
 Plain `node --test` (Node ≥ 22), no test framework installed into the repo:
 
 ```sh
 node --test test/pathHeatmap/*.test.js   # Traffic-heat unit tests (grid math, store, bake, import)
+node --test test/aircraft/*.test.js test/profile/*.test.js   # models (real sizes, no broken faces) and the side view
 node --test test/data/*.test.js          # data/airspaces.json vs data/airspaces.schema.json
 node --test test/e2e/*.test.mjs          # headless-browser smoke — boots the real app in Chromium
 ```
@@ -67,7 +82,7 @@ First run only: three coach cards (Fly → Look → Identify) appear once per br
 | `Shift` / `Ctrl` | Boost (×, capped per preset) / precision (÷3 fine positioning) |
 | `R` | **Return-to-Home** toggle (Drone mode only) — climb to 60 m AGL, fly to launch, land |
 | `P` | Pause / resume (also the **Pause** button in the HUD) |
-| `V` | Toggle 1st ↔ 3rd-person chase cam. The model is the selected aircraft (`1`–`5`) |
+| `V` | Toggle 3rd-person chase cam (the start view) ↔ 1st person. The model is the selected aircraft (`1`–`5`) |
 | `↓` / `←` / `→` | Down / left / right camera view (press again to return to forward) |
 | `I` | Identify mode — center-ray pick; bottom cards list each volume with distance, and floating 3D labels appear. (Disabled during a tour.) |
 | `J` | Toggle the altitude tape |
@@ -92,6 +107,10 @@ First run only: three coach cards (Fly → Look → Identify) appear once per br
 
 | Element | What it does |
 |---|---|
+| Start screen | The real scene with the chosen aircraft in it. `←` / `→` or the pictures choose the aircraft; the choice is kept (`kuson.aircraft.v1`). |
+| **Ahead** (bottom) | The airspace from the side: terrain, every volume along your nose, the 90 m drone limit and your path at the present climb. The heading says what you enter next and how far away it is. The button changes the distance (3 to 160 km). |
+| Aircraft pictures (bottom right) | Same as keys `1` to `5`. |
+| **Menu** (top right) | Legend, rules, airspaces, tours and settings. Closed on a first visit; the choice is kept. |
 | Altitude tape (`J`, or **Altitude** button) | Auto-zooming vertical bar glued to the HUD's right edge — red dashed **90 m AGL** drone limit (CAAT, terrain-relative), a brown ground line, ticks every 100 m / 1 000 m, and reference bands for drone / heli ops / GA / jet climb / airliner cruise. Rescales as you climb (200 m near the deck → 45 km at FL400). |
 | Attitude indicator (`H`, or **Horizon** button) | Artificial horizon — transparent face with a faint contrast wash, rotates with bank, slides with pitch, yellow aircraft-symbol bars + bezel bank scale. |
 | Battery / LINK / NEXT chips | Realistic Drone HUD — battery %, radio-link bars, and a predictive "→ AIRSPACE in Ns · floor/ceil" chip when you're heading toward a volume. |
@@ -125,7 +144,7 @@ When you fly the Mavic 3 in Realistic Mode, a full CAAT-flavoured systems stack 
 
 - **Ground:** zoom-9 base grid plus zoom-12 detail tiles (Medium) that follow the aircraft (`DynamicGround` in `src/ground.js`). The basemap is drawn in the browser from bundled terrain and province outlines, so no map service is contacted; to use your own XYZ tiles, paste the template under Settings → World → "Own map tiles" (ADR-0003). Also: bolder province boundaries and prominence-tinted city beacon halos. Bangkok (13.7563°N, 100.5018°E) is at the origin.
 - **Sky:** the three.js `Sky` shader (Rayleigh/Mie scattering) with a sun disc, **re-centred on the camera every frame** so the blue dome always surrounds you (no black void when you fly far out). Vivid blue up to ~60 km AMSL, fading to space-black by ~100 km.
-- **Airspaces:** continuous **translucent extruded walls** with a floor→ceiling colour gradient and outline rings — not wireframe cages. Optional 3D sprite labels. Colored by category — red CTR, orange TMA, yellow Class D, solid-red Prohibited, purple Restricted, deep-orange Danger. Prohibited/Restricted also get a colorblind-safe pattern — diagonal hatch / dot grid — on both the 3-D walls (procedural, world-space) and the radar.
+- **Airspaces:** continuous **translucent extruded walls** with a floor→ceiling colour gradient and outline rings — not wireframe cages. Optional 3D sprite labels. Colored by category — red CTR, orange TMA, yellow Class D, solid-red Prohibited, purple Restricted, deep-orange Danger. Prohibited and Restricted also differ by pattern, so colour is not the only sign: a tape along the floor and ceiling lines with slanted bars (prohibited, live firing) or upright ticks (restricted). The radar shows hatch and dots.
 - **Cities & provinces:** Thai city beacons and a muted province-boundary overlay for spatial orientation.
 - **Compass:** N/S/E/W marker poles at ±200 km.
 - **HUD (top-left):** lat/lon, **Province** (offline lookup), AMSL + AGL altitude, heading compass, speed, vertical speed, wind, battery/link/next chips, mode chip, inside-airspace chips, the collapsible flight-history strip, and the **CAAT** toggle.
@@ -214,6 +233,9 @@ kuson_thailandairspace_sim/
 ├── src/
 │   ├── main.js         # Three.js scene, render loop, bootstrap, DPR adapt, touch gate
 │   ├── drone.js        # flight controls, aircraft models, mode dispatch, systems wiring
+│   ├── aircraft/       # the six models and their moving parts
+│   ├── commonMap/      # the common 3D map as ground: country, cities, on/off
+│   ├── hangar.js / dock.js / profile.js / look.css  # aircraft chooser, bottom strip, side view, look
 │   ├── physics.js      # QuadrotorModel + FixedWingModel (second-order flight models)
 │   ├── modes.js        # FlightMode enum + Easy/Realistic resolution
 │   ├── simMode.js      # SimMode state machine (free/flyingTo/touring/paused/replay)
@@ -273,5 +295,7 @@ No accounts, analytics or cookies, and nothing is sent anywhere unless you turn 
 **Educational visualization only. Not for flight planning. Data may be approximate or out of date. Consult CAAT and current AIP Thailand.**
 
 ## License
+
+The Anuphan font in `vendor/anuphan/` is under the SIL Open Font License; icon outlines are from Lucide (ISC).
 
 MIT — see `LICENSE`.

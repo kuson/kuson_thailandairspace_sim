@@ -427,6 +427,13 @@ Master toggle **"Declutter"** (`kuson.grounddetail.v1.declutter`, default ON).
 
 **Persistence keys added:** `kuson.uiprefs.v1`, `kuson.theme.v1`, `kuson.panel.v1`, `kuson.gfx.v1`; `kuson.grounddetail.v1` gains `{interiorFade, declutter, terrainShade}`.
 
+### 3.20 Aircraft, common 3D map, side view (2027-01-01)
+- **Aircraft** (`src/aircraft/`): six models at real size with moving parts, invented liveries. Nearby live traffic uses the full models (at most 10 to 14), the rest merged ones. Explore starts in third person; `V` changes it.
+- **Common 3D map** (`src/commonMap/`): `common-map.json` or `?map=` names the folder of `kuson_bangkok/web`. States: off, waiting, loading, on, missing. Missing keeps the simulator's own ground. The map is never stored by the service worker. An open city levels the terrain under it, and airspace floors above ground are lifted again.
+- **Airspace look** (`src/airspace.js`): light curtains with bright floor and ceiling lines; pattern tape on those lines for prohibited, live firing and restricted.
+- **Side view** (`src/profile.js`): cross-section along the nose; `insideAlong` and `nextAhead` are pure and unit-tested.
+- **Layout** (`src/look.css`): dock along the bottom, menu closed on a first visit (`sim.panelOpen`). The Classic theme now has the teal and yellow look; the Full themes are unchanged.
+
 ## 4. Non-functional requirements
 
 | Concern | Decision |

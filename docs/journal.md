@@ -2090,3 +2090,10 @@ Executed the full B5 + B6 playbook to completion (10 atomic commits) and first l
 - Not pushed: main is 15 commits ahead of `origin/main` (A's nine, C's two, `99a5230`, `72b6ba7`, the two merges). The tip to push is `9421d9c`; this docs commit carries `[skip ci]`, so push the code first (`git push origin 9421d9c:main`) and this commit after, or CI skips the whole push.
 - Scratch worktrees `wt-a` and `wt-merge` removed. The app's own worktrees for Streams A, B and C are untouched.
 - Owner actions unchanged (ADR-0002 Consequences, block (t)): generate the Ed25519 keypair and replace `LICENCE_PUBKEY_HEX`; create the THB/USD checkout products and set `CHECKOUT`; confirm refund wording and the open-source stance; fill the education contact in `docs/PRICING.md`. Open from block (u): RTH gains little against the default wind; RTH lands only below 2 m AMSL; the GPS start height and no-fly warp items from the (s) addendum.
+
+## 2027-01-01 — New aircraft, common 3D map, airspace look, start screen (branch `claude/project-thread-za6xsz`)
+- Six aircraft models rebuilt in code and reviewed by GPT-6.3 Astra in three rounds; all pass (shape, detail and livery 8.0 to 9.5). Small touch-ups after round 3 were not reviewed again. `docs/80-evidence/aircraft/REVIEWS.md`.
+- three.js r186. The common 3D map (`kuson_bangkok/web`) is the ground when it is reachable, with its cities; switch in the menu. Nothing copied here, nothing changed there.
+- Airspace redrawn as light curtains; side view along the nose; start screen in the live scene; aircraft chooser; menu closed on a first visit; third person is the start view.
+- Tests: unit 142/142, e2e 54/54 in headless Chromium.
+- Not measured: frame rate on a real graphics card or phone. Open: where the map is hosted for the public site (`common-map.json` is `null` in the repo, so a deployed copy shows its own ground until an address is set).
