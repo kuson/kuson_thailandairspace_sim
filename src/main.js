@@ -47,6 +47,8 @@ import { installCityLights } from "./cityLights.js";
 import { installNightSky } from "./nightSky.js";
 import { installDayNight, getDayNightSettings, setDayNightSettings } from "./daynight.js";
 import * as uiPrefs from "./uiPrefs.js";
+import { makeEnvironment, setNight } from "./aircraft/index.js";
+import { installCommonMap } from "./commonMap/index.js";
 import { installGfx, getGfxSettings } from "./gfx.js";
 import * as appMode from "./appMode.js";
 import * as uiProfiles from "./uiProfiles.js";
@@ -75,7 +77,7 @@ scene.fog = new THREE.Fog(0xa6cdee, FOG_NEAR_BASE, FOG_FAR_BASE);
 const camera = new THREE.PerspectiveCamera(
   70,
   window.innerWidth / window.innerHeight,
-  2,
+  0.15,            // the small drone flies a metre ahead; the depth is logarithmic
   600_000
 );
 
@@ -136,10 +138,11 @@ window.addEventListener("resize", () => {
 
 // Lights — let aircraft models shade with volume instead of flat color. The
 // airspace + ground meshes use MeshBasicMaterial and ignore lighting, so this
-// only affects the new aircraft models (which use MeshLambert / MeshPhong).
-const hemi = new THREE.HemisphereLight(0xc6d8f0, 0x394a3a, 1.0);
+// only affects the aircraft (src/aircraft/) and a few game pieces.
+const hemi = new THREE.HemisphereLight(0xc6d8f0, 0x394a3a, 1.5);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff2d8, 1.1);
+const sun = new THREE.DirectionalLight(0xfff2d8, 3.0);
+makeEnvironment(renderer);   // what the aircraft's paint and glass reflect
 sun.position.copy(SUN_DIR);   // shared with sky.js Sky shader + sun sprite
 scene.add(sun);
 
@@ -161,6 +164,11 @@ const daynight = installDayNight({ scene, skyRig, hemi, sun, groundTiles: ground
 // its construction-time DAY defaults. Calling update() once, synchronously,
 // right here makes the comment above literally true instead of aspirational.
 daynight.update();
+
+// The common 3D map of Thailand (repo kuson_bangkok) in place of the drawn
+// tiles, when there is one at the address. See src/commonMap/.
+const commonMap = installCommonMap({ scene, renderer, ground, skyRig, daynight });
+gfx.setUnderlay((dt) => commonMap.renderCity(camera, dt));
 
 // Thai city beacons (Phase 2 P2.T5). Top 18 by prominence × proximity so a
 // satellite-style view doesn't read as a wall of labels.
@@ -490,6 +498,8 @@ async function bootstrap() {
       // B10 fixup: lift province boundary lines + names onto the relief too
       // (async-loaded; null-guarded like airportBeacons).
       provinceLines?.reliftToTerrain();
+      layer.reliftToTerrain();
+      commonMap.start();
     })
     .catch((err) => console.warn("[terrain] load failed:", err));
 
@@ -1173,7 +1183,7 @@ function loop(t) {
   // far from Bangkok) and fade it to space-black above 60 km.
   _safe("sky-follow", () => updateSky(skyRig, camera.position, drone.position.y));
   // B10.T4: day/dusk/night cycle — runs AFTER sky-follow so uniform writes win.
-  _safe("daynight", () => daynight.update(dt));
+  _safe("daynight", () => { daynight.update(dt); setNight(drone.nightFactor = daynight.getNightFactor()); });
   // B10.T5: city lights opacity — reads nightFactor that daynight just wrote.
   _safe("citylights", () => cityLights.update());
   // B11.T12: star field + moon — reads nightFactor + the live sun direction
@@ -1265,7 +1275,8 @@ function loop(t) {
     _safe("hud", () => ui.updateHUD(dt));
     _safe("minimap", () => ui.drawMinimap());
   }
-  _safe("render", () => gfx.render());
+  _safe("common-map", () => commonMap.update(dt, camera));
+  _safe("render", () => gfx.render(dt));
   _safe("debug-overlay", () => debugOverlay.update());
   rafId = requestAnimationFrame(loop);
 }
@@ -1310,5 +1321,5 @@ window.__sim = {
   daynight, cityLights, gLimitWatch,
   uiPrefs,
   appMode,
-  uiProfiles,
+  uiProfiles, commonMap,
 };

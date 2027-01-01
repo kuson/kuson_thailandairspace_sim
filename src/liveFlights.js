@@ -16,13 +16,15 @@ import * as THREE from "three";
 import { geoToWorld } from "./coords.js";
 import { makeTextSprite } from "./airspace.js";
 import { buildLiveAircraftModel } from "./drone.js";
+import { disposeAircraft } from "./aircraft/index.js";
 import { makeSource, bucketForFlight } from "./flightSources.js";
 import { airlineFor, enrichRoute, airlineLogo, chipColor, altColor, isEnrichmentEnabled } from "./flightEnrich.js";
 
 const DEG2RAD = Math.PI / 180;
 const MAX_RENDERED = 150;        // hard cap on visible aircraft
-const PROMOTE_RANK = 20;         // nearest this many get full models …
-const DEMOTE_RANK = 28;          // … demoted back to a billboard past this (hysteresis)
+const PROMOTE_RANK = 10;         // nearest this many get full models …
+const DEMOTE_RANK = 14;          // … demoted back to a billboard past this (hysteresis)
+const MODEL_RANGE_M = 9_000;     // farther than this a true-size airliner is a few pixels
 const TRAIL_MAX_MS = 8 * 60 * 1000;
 const TRAIL_MAX_PTS = 120;
 const DESPAWN_POLLS = 3;         // missed polls before a flight fades out
@@ -30,10 +32,6 @@ const DATA_LINE_K = 25;          // nearest this many labels carry the HDG/ALT/G
 const SMOOTH_TAU = 0.4;          // seconds — position easing time constant
 const FADE_PER_S = 2.5;          // spawn-in / despawn fade rate
 const TRAIL_COLOR = new THREE.Color(0x00e5ff);
-
-// Authored-model length → real-world target length (metres) per bucket. The
-// model is uniformly scaled at spawn so live aircraft are sized realistically.
-const TARGET_LEN_M = { light: 11, bizjet: 17, narrowbody: 38, heavy: 64, unknown: 20 };
 
 // Module-level flight-label texture cache.
 // key   = string describing exactly what is rendered (callsign + variant).
@@ -445,12 +443,8 @@ export class LiveFlightsLayer {
 
   _ensureModel(f) {
     if (f.model) return f.model;
-    const m = buildLiveAircraftModel(f.bucket);
-    // Normalise to a realistic length for the bucket.
-    const box = new THREE.Box3().setFromObject(m);
-    const size = box.getSize(new THREE.Vector3());
-    const len = Math.max(size.x, size.z) || 1;
-    m.scale.setScalar((TARGET_LEN_M[f.bucket] || 20) / len);
+    const m = buildLiveAircraftModel(f.bucket);   // true size, nose toward -z
+    m.rotation.y = Math.PI;
     f.holder.add(m);
     f.model = m;
     return m;
@@ -476,7 +470,7 @@ export class LiveFlightsLayer {
 
   _remove(f) {
     this.aircraftGroup.remove(f.holder);
-    f.holder.traverse((o) => { o.geometry?.dispose?.(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((mm) => mm.dispose()); });
+    disposeAircraft(f.holder);
     this.labelsGroup.remove(f.label);
     // Release via cache; the texture is disposed when its ref count reaches 0.
     _labelTexRelease(f.label.userData.labelKey);
@@ -570,8 +564,8 @@ export class LiveFlightsLayer {
       f.line.visible = visible && f.trail.length > 1;
       if (!visible) { f.label.visible = false; continue; }
       // hysteresis promote/demote
-      if (f.lod === "far" && i < PROMOTE_RANK) f.lod = "near";
-      else if (f.lod === "near" && i > DEMOTE_RANK) f.lod = "far";
+      if (f.lod === "far" && i < PROMOTE_RANK && f.dist < MODEL_RANGE_M) f.lod = "near";
+      else if (f.lod === "near" && (i > DEMOTE_RANK || f.dist > MODEL_RANGE_M * 1.2)) f.lod = "far";
       if (f.lod === "near") {
         this._ensureModel(f);
         f.model.visible = true;

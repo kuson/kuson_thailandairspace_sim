@@ -1,6 +1,7 @@
 // airspace.js — load airspaces.json, build 3D meshes, labels, highlight, queries.
 import * as THREE from "three";
-import { geoToWorld, FT_TO_M, NM_TO_M } from "./coords.js";
+import { geoToWorld, worldToGeo, FT_TO_M, NM_TO_M } from "./coords.js";
+import { elevationAt } from "./terrain.js";
 
 const CIRCLE_SEGMENTS = 64;
 
@@ -60,106 +61,62 @@ export function setVolumeGlow(on) {
   SHARED_GLOW_UNIFORM.value = on ? 1.0 : 0.0;
 }
 
-// B8.T9 — Shared GLSL chunk injections.
-// Vertex: pass view-space normal + view direction to the fragment shader.
-// Inserted after #include <begin_vertex> (after `transformed` is available).
-const GLOW_VERT_DEFS = "varying vec3 vWallNormal; varying vec3 vWallView;";
-const GLOW_VERT_CODE =
-  // `normal` (the raw attribute) rather than `objectNormal`: MeshBasicMaterial
-  // never includes <beginnormal_vertex>, so objectNormal is undeclared there
-  // (browser-verified compile failure). The attribute is always in the prolog.
-  "\tvWallNormal = normalize(normalMatrix * normal);" +
-  "\n\tvWallView   = -(modelViewMatrix * vec4(transformed, 1.0)).xyz;";
-// Fragment: fresnel rim term added after color_fragment, right before
-// dithering_fragment so the glow can still be dithered.
-// uGlowOn multiplies the entire added term: OFF → math identical to pre-B8.
-const GLOW_FRAG_DEFS =
-  "varying vec3 vWallNormal; varying vec3 vWallView; uniform float uGlowOn;";
-const GLOW_FRAG_CODE =
-  "{\n" +
-  "  float fresnel = pow(1.0 - abs(dot(normalize(vWallNormal), normalize(vWallView))), 3.0) * 0.35;\n" +
-  "  gl_FragColor.rgb += gl_FragColor.rgb * fresnel * uGlowOn;\n" +
-  "}";
-
-/**
- * applyWallShader — unified onBeforeCompile helper for all wall materials.
- * opts.pattern (int|0): inject procedural hatch/dots pattern chunk.
- * opts.glow    (bool):  inject fresnel rim chunk.
- * Also wires uGlowOn to the shared module-level uniform.
- * CRITICAL: sets customProgramCacheKey so Three's cache doesn't collapse
- * different variants onto one program. The glow uniform toggle needs NO
- * separate programs — it's a runtime value, not a compile-time branch.
- */
-function applyWallShader(mat, { pattern = 0, glow = true } = {}) {
-  mat.onBeforeCompile = (shader) => {
-    // --- glow uniforms (always injected so uGlowOn is always defined) ---
-    shader.uniforms.uGlowOn = SHARED_GLOW_UNIFORM;
-
-    // --- pattern uniforms ---
-    if (pattern) {
-      shader.uniforms.uPatKind     = { value: pattern };
-      shader.uniforms.uPatPeriod   = { value: WALL_PAT_PERIOD };
-      shader.uniforms.uPatStrength = { value: WALL_PAT_STRENGTH };
-    }
-
-    // ---- vertex shader ----
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>",
-        "#include <common>\n" +
-        (pattern ? "varying vec3 vWallWorld;\n" : "") +
-        GLOW_VERT_DEFS)
-      .replace("#include <begin_vertex>",
-        "#include <begin_vertex>\n" +
-        (pattern ? "\tvWallWorld = (modelMatrix * vec4(position, 1.0)).xyz;\n" : "") +
-        GLOW_VERT_CODE);
-
-    // ---- fragment shader ----
-    // Build the declarations string.
-    const fragDefs =
-      (pattern
-        ? "varying vec3 vWallWorld;\nuniform float uPatKind;\nuniform float uPatPeriod;\nuniform float uPatStrength;\n"
-        : "") +
-      GLOW_FRAG_DEFS;
-
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\n" + fragDefs);
-
-    // Insert fresnel glow BEFORE dithering so it's subject to dithering.
-    const glowInsert = "\n" + GLOW_FRAG_CODE + "\n";
-
-    if (pattern) {
-      // Pattern chunk replaces dithering_fragment; glow goes inside it.
-      shader.fragmentShader = shader.fragmentShader
-        .replace("#include <dithering_fragment>",
-          `#include <dithering_fragment>
-        {
-          float p = uPatPeriod;
-          float vv = vWallWorld.y;
-          float uu = vWallWorld.x + vWallWorld.z;
-          float mark;
-          if (uPatKind > 1.5) {
-            vec2 g = vec2(fract(uu / p), fract(vv / p)) - 0.5;
-            mark = 1.0 - smoothstep(0.16, 0.26, length(g));
-          } else {
-            float d = vv + uu * 0.7;
-            float tri = abs(fract(d / p) - 0.5) * 2.0;
-            mark = 1.0 - smoothstep(0.58, 0.74, tri);
-          }
-          gl_FragColor.rgb *= mix(1.0, 1.0 - uPatStrength, mark);
-          gl_FragColor.a = mix(gl_FragColor.a, min(1.0, gl_FragColor.a * 3.0), mark);
-        }` + glowInsert);
+// How a volume is drawn. A wall is a curtain: nearly clear, with a crisp line
+// and a soft glow along its floor and its ceiling, and a fine line at every
+// 5,000 ft so its height can be read. Lids are almost invisible. Everything
+// gets lighter with distance, and right next to the eye, so that stacked
+// volumes stay readable and the map shows through.
+// material.opacity still means what it did (normal, highlight, interior fade,
+// focus): the picture is scaled by opacity / WALL_OPACITY_NORMAL.
+const VERT_DEFS = "attribute vec2 aEdge; varying vec2 vEdge; varying vec3 vWallWorld; varying float vLid; varying float vFar;\n";
+const VERT_CODE = `
+  vEdge = aEdge; vWallWorld = (modelMatrix * vec4(position, 1.0)).xyz; vLid = abs(normal.y);
+  vFar = length((modelViewMatrix * vec4(position, 1.0)).xyz);`;
+const FRAG_DEFS = "varying vec2 vEdge; varying vec3 vWallWorld; varying float vLid; varying float vFar; uniform float uGlowOn; uniform float uPatKind;\n";
+const FRAG_CODE = `
+  {
+    float far_ = vFar, k = opacity / ${WALL_OPACITY_NORMAL.toFixed(3)}, a;
+    vec3 c = diffuseColor.rgb;
+    if (vLid > 0.5) {
+      a = 0.035;
     } else {
-      // No pattern: insert glow before dithering_fragment.
-      shader.fragmentShader = shader.fragmentShader
-        .replace("#include <dithering_fragment>",
-          glowInsert + "#include <dithering_fragment>");
+      float px = max(fwidth(vWallWorld.y), 0.001), h = vEdge.x + vEdge.y;
+      float top = 1.0 - smoothstep(px * 1.1, px * 2.3, vEdge.y), floor_ = 1.0 - smoothstep(px * 1.1, px * 2.3, vEdge.x);
+      float soft = clamp(h * 0.10, 60.0, 700.0);
+      float glow = exp(-vEdge.y / soft) * 0.26 + exp(-vEdge.x / soft) * 0.34;
+      float rung = 1524.0, r = abs(fract(vWallWorld.y / rung + 0.5) - 0.5) * rung;
+      float line = (1.0 - smoothstep(px * 0.5, px * 1.5, r)) * smoothstep(px * 30.0, px * 90.0, rung) * step(px * 6.0, min(vEdge.x, vEdge.y));
+      a = 0.045 + glow * mix(0.35, 1.0, uGlowOn) + line * 0.20 + max(top, floor_) * 0.80;
+      c = mix(c, vec3(1.0), max(top, floor_) * 0.28);
     }
-  };
+    // not by colour alone: a tape along the floor and ceiling lines, slanted
+    // bars for prohibited or live firing, upright ticks for restricted
+    if (uPatKind > 0.5 && vLid < 0.5) {
+      float band = clamp((vEdge.x + vEdge.y) * 0.07, 90.0, 420.0), e = min(vEdge.x, vEdge.y), p = band * 1.5, x = vWallWorld.x + vWallWorld.z;
+      float fine = max(length(vec2(fwidth(x), fwidth(vWallWorld.y))), 0.01) / p, f = uPatKind > 1.5 ? abs(fract(x / (p * 0.8)) - 0.5) * 2.0 : abs(fract((x + vWallWorld.y) / p) - 0.5) * 2.0;
+      float m = 1.0 - smoothstep(0.42 - fine, 0.42 + fine, f); if (uPatKind > 1.5) m = (1.0 - smoothstep(0.2 - fine, 0.2 + fine, f)) * step(e, band * 0.55);
+      a += m * step(e, band) * 0.34 * (1.0 - smoothstep(0.15, 0.45, fine));
+    }
+    a *= mix(1.0, 0.30, smoothstep(30000.0, 220000.0, far_)) * smoothstep(30.0, 900.0, far_);
+    diffuseColor = vec4(c, clamp(a * k, 0.0, 0.96));
+  }`;
 
-  // CRITICAL: three's default program cache key ignores onBeforeCompile, so
-  // without this the hatch/dots/plain/glow materials would collide on one
-  // program. The glow uniform is a runtime value — no extra program needed.
-  mat.customProgramCacheKey = () => `wallshader-pat${pattern}-glow${glow ? 1 : 0}`;
+/** Puts the curtain into a wall material. pattern: 0 none, 1 stripes, 2 dots. */
+function applyWallShader(mat, { pattern = 0 } = {}) {
+  mat.toneMapped = false;   // the same colours as in the legend
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uGlowOn = SHARED_GLOW_UNIFORM;
+    shader.uniforms.uPatKind = { value: pattern };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\n" + VERT_DEFS)
+      .replace("#include <begin_vertex>", "#include <begin_vertex>" + VERT_CODE);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\n" + FRAG_DEFS)
+      .replace("#include <color_fragment>", "#include <color_fragment>" + FRAG_CODE);
+  };
+  // three's program key ignores onBeforeCompile; uPatKind is set at compile
+  // time per program, so each pattern needs its own.
+  mat.customProgramCacheKey = () => `airspace-wall-${pattern}`;
   return mat;
 }
 
@@ -172,7 +129,7 @@ const WALL_MAT_NORMAL = new THREE.MeshBasicMaterial({
   depthWrite: false,
   depthTest: true,
 });
-applyWallShader(WALL_MAT_NORMAL, { pattern: 0, glow: true });
+applyWallShader(WALL_MAT_NORMAL, { pattern: 0 });
 
 const WALL_MAT_HIGHLIGHT = new THREE.MeshBasicMaterial({
   color: 0xffffff,
@@ -183,7 +140,7 @@ const WALL_MAT_HIGHLIGHT = new THREE.MeshBasicMaterial({
   depthWrite: false,
   depthTest: true,
 });
-applyWallShader(WALL_MAT_HIGHLIGHT, { pattern: 0, glow: true });
+applyWallShader(WALL_MAT_HIGHLIGHT, { pattern: 0 });
 
 // P6.T2 (3-D walls): colorblind-safe patterns on the two "restricted-ish"
 // categories — diagonal hatch on Prohibited, a dot grid on Restricted —
@@ -199,8 +156,6 @@ applyWallShader(WALL_MAT_HIGHLIGHT, { pattern: 0, glow: true });
 // cool branch fill (below) but keep the diagonal hatch so the live-fire /
 // danger cue survives the recolour. Civil danger areas stay plain orange.
 const WALL_PATTERN_KIND = { Prohibited: 1, Restricted: 2, DangerMil: 1 };   // 1 hatch, 2 dots
-const WALL_PAT_PERIOD = 450;        // metres between hatch lines / dot cells
-const WALL_PAT_STRENGTH = 0.5;      // how much darker the marks render
 const WALL_MAT_POOL = new Map();
 
 function wallMatFor(categoryKey, highlight) {
@@ -218,7 +173,7 @@ function wallMatFor(categoryKey, highlight) {
     depthWrite: false,
     depthTest: true,
   });
-  applyWallShader(m, { pattern: kind, glow: true });
+  applyWallShader(m, { pattern: kind });
   WALL_MAT_POOL.set(key, m);
   return m;
 }
@@ -233,10 +188,17 @@ function outlineMatFor(color, baseOpacity, highlight) {
   const m = new THREE.LineBasicMaterial({
     color,
     transparent: true,
-    opacity: highlight ? 0.95 : Math.min(baseOpacity * 3.5, 0.92),
+    opacity: highlight ? 0.95 : Math.min(baseOpacity * 2.6, 0.8),
+    toneMapped: false,
     depthTest: true,
     depthWrite: false,
   });
+  // thinner with distance, so far volumes do not pile up into a wall of lines
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying float vFar;").replace("#include <project_vertex>", "#include <project_vertex>\nvFar = length(mvPosition.xyz);");
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vFar;").replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.a *= mix(1.0, 0.12, smoothstep(40000.0, 260000.0, vFar));");
+  };
+  m.customProgramCacheKey = () => "airspace-line";
   OUTLINE_MAT_POOL.set(key, m);
   return m;
 }
@@ -399,26 +361,30 @@ function ringMaxRadius(ring, cx, cz) {
   return rmax;
 }
 
-export function makeTextSprite(text, { fontSize = 28, maxWidth = 512, depthTest = false } = {}) {
+const LABEL_FONT = "'Anuphan', 'IBM Plex Sans Thai', 'Noto Sans Thai', system-ui, sans-serif";
+
+/** A name plate: first line bold, further lines quiet, a bar in the volume's colour. */
+export function makeTextSprite(text, { fontSize = 28, maxWidth = 512, depthTest = false, color = null } = {}) {
   const c = document.createElement("canvas");
   const ctx = c.getContext("2d");
   const lines = text.split("\n");
-  const lineH = fontSize * 1.25;
-  const w = maxWidth;
-  const h = lineH * lines.length + 8;
+  const lineH = fontSize * 1.3, font = (i) => `${i ? 500 : 700} ${Math.round(fontSize * (i ? 0.82 : 1))}px ${LABEL_FONT}`;
+  const wide = Math.max(...lines.map((l, i) => { ctx.font = font(i); return ctx.measureText(l).width; }));
+  const w = Math.ceil(Math.min(maxWidth, wide + fontSize * 1.7));
+  const h = Math.ceil(lineH * lines.length + fontSize * 0.5);
   c.width = w;
   c.height = h;
-  ctx.font = `bold ${fontSize}px ui-monospace, monospace`;
-  ctx.textAlign = "center";
+  ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "rgba(8, 12, 20, 0.85)";
+  ctx.beginPath(); ctx.roundRect(0, 0, w, h, fontSize * 0.38); ctx.clip();
+  ctx.fillStyle = "rgba(9, 20, 28, 0.82)";
   ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = "rgba(102, 255, 204, 0.55)";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(1, 1, w - 2, h - 2);
-  ctx.fillStyle = "#ffffff";
-  lines.forEach((line, i) => {
-    ctx.fillText(line, w / 2, lineH * 0.5 + i * lineH);
+  ctx.fillStyle = color == null ? "#ffd43b" : "#" + color.toString(16).padStart(6, "0");
+  ctx.fillRect(0, 0, fontSize * 0.28, h);
+  lines.forEach((l, i) => {
+    ctx.font = font(i);
+    ctx.fillStyle = i ? "rgba(255,255,255,0.78)" : "#ffffff";
+    ctx.fillText(l, fontSize * 0.85, fontSize * 0.25 + lineH * (i + 0.5), w - fontSize * 1.2);
   });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -438,8 +404,21 @@ export function makeTextSprite(text, { fontSize = 28, maxWidth = 512, depthTest 
   return sprite;
 }
 
+const WALL_STEP_M = 1500;   // longest piece of wall, so its foot can follow the land
+const GROUND_FT = 1;       // a floor at or below this stands on the ground
+
+/** The ring with long edges cut into short ones (the picture only, never the rules). */
+function fineRing(ring) {
+  const out = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length], n = Math.min(64, Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / WALL_STEP_M)));
+    for (let k = 0; k < n; k++) out.push({ x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n });
+  }
+  return out;
+}
+
 function buildVolumeMesh(ring, lower, upper, color, opacity, categoryKey) {
-  const depth = Math.max(upper - lower, 1);
+  const depth = Math.max(upper - lower, 1), top = lower + depth;
 
   // P2.T7b — outline materials come from the shared pool (one per
   // category × highlight-state). Mutating opacity is no longer safe;
@@ -447,45 +426,33 @@ function buildVolumeMesh(ring, lower, upper, color, opacity, categoryKey) {
   const outlineMatNormal = outlineMatFor(color, opacity, false);
   const outlineMatHi = outlineMatFor(color, opacity, true);
 
-  const closed = [...ring, ring[0]];
-  const topPts = closed.map((p) => new THREE.Vector3(p.x, lower + depth, p.z));
-  const botPts = closed.map((p) => new THREE.Vector3(p.x, lower, p.z));
-  const topLine = new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints(topPts),
-    outlineMatNormal
-  );
-  const botLine = new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints(botPts),
-    outlineMatNormal
-  );
+  const fine = fineRing(ring), closed = [...fine, fine[0]];
+  const line = (y) => new THREE.Line(new THREE.BufferGeometry().setFromPoints(closed.map((p) => new THREE.Vector3(p.x, y, p.z))), outlineMatNormal);
+  const topLine = line(top), botLine = line(lower);
 
-  // P2.T7a — Continuous translucent wall replaces the 16-rib wireframe.
-  // ExtrudeGeometry already projects each ring edge into a side quad; we
-  // bake a vertical colour gradient into the position attribute so the
-  // volume reads as a 3-D body, not a flat tint.
-  const shape = new THREE.Shape(ring.map((p) => new THREE.Vector2(p.x, -p.z)));
-  const wallGeo = new THREE.ExtrudeGeometry(shape, {
-    depth,
-    bevelEnabled: false,
-    curveSegments: 24,
+  // Walls first (two corners per ring point, foot then head), then the two lids.
+  // aEdge = metres to the floor and to the ceiling.
+  const n = closed.length, lid = new THREE.ShapeGeometry(new THREE.Shape(ring.map((p) => new THREE.Vector2(p.x, -p.z))));
+  const lp = lid.attributes.position, li = lid.index.array, count = 2 * n + 2 * lp.count;
+  const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), edge = new Float32Array(count * 2), col = new Float32Array(count * 3), idx = [];
+  closed.forEach((p, i) => {
+    const a = closed[Math.max(0, i - 1)], b = closed[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    for (const [q, y] of [[2 * i, lower], [2 * i + 1, top]]) { pos.set([p.x, y, p.z], 3 * q); nor.set([(b.z - a.z) / l, 0, (a.x - b.x) / l], 3 * q); }
+    edge.set([0, depth, depth, 0], 4 * i);
+    if (i) idx.push(2 * i - 2, 2 * i, 2 * i - 1, 2 * i - 1, 2 * i, 2 * i + 1);
   });
-  wallGeo.rotateX(-Math.PI / 2);
-  wallGeo.translate(0, lower, 0);
-
-  const pos = wallGeo.attributes.position;
+  [top, lower].forEach((y, s) => {
+    const o = 2 * n + s * lp.count;
+    for (let i = 0; i < lp.count; i++) { pos.set([lp.getX(i), y, -lp.getY(i)], 3 * (o + i)); nor[3 * (o + i) + 1] = s ? -1 : 1; }
+    if (s && lower <= GROUND_FT) return;   // no lid on the ground
+    for (const i of li) idx.push(o + i);
+  });
+  lid.dispose();
   const base = new THREE.Color(color);
-  const FLOOR_SCALE = 0.35;
-  const CEIL_SCALE = 1.0;
-  const colors = new Float32Array(pos.count * 3);
-  for (let i = 0; i < pos.count; i++) {
-    const y = pos.getY(i);
-    const t = THREE.MathUtils.clamp((y - lower) / depth, 0, 1);
-    const k = FLOOR_SCALE + (CEIL_SCALE - FLOOR_SCALE) * t;
-    colors[i * 3 + 0] = base.r * k;
-    colors[i * 3 + 1] = base.g * k;
-    colors[i * 3 + 2] = base.b * k;
-  }
-  wallGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  for (let i = 0; i < count; i++) base.toArray(col, 3 * i);
+  const wallGeo = new THREE.BufferGeometry();
+  for (const [name, arr, size] of [["position", pos, 3], ["normal", nor, 3], ["aEdge", edge, 2], ["color", col, 3]]) wallGeo.setAttribute(name, new THREE.BufferAttribute(arr, size));
+  wallGeo.setIndex(idx);
 
   // P6.T2: per-category wall materials (patterned for Prohibited/Restricted,
   // shared singletons otherwise). setHighlighted swaps between the two.
@@ -496,6 +463,8 @@ function buildVolumeMesh(ring, lower, upper, color, opacity, categoryKey) {
   const group = new THREE.Group();
   group.add(wallMesh, topLine, botLine);
   group.userData.wallMesh = wallMesh;
+  group.userData.wallPoints = n;
+  group.userData.onGround = lower <= GROUND_FT;
   group.userData.wallMatNormal = wallMatNormal;
   group.userData.wallMatHi = wallMatHi;
   group.userData.topLine = topLine;
@@ -619,7 +588,7 @@ export class AirspaceLayer {
       // P2.T8 — regular labels are depth-tested so foreground terrain /
       // closer volumes properly occlude them. Identify-mode sprites
       // intentionally stay depthTest:false (see _ensureIdentifyLabel).
-      const label = makeTextSprite(a.shortName, { fontSize: 26, depthTest: true });
+      const label = makeTextSprite(a.shortName, { fontSize: 26, depthTest: true, color });
       label.position.set(cen.x, midY, cen.z);
       label.userData.airspaceId = a.id;
       label.userData.baseLabel = a.shortName;
@@ -643,6 +612,21 @@ export class AirspaceLayer {
     }
     this._applyVisibility();
     return data;
+  }
+
+  /** Stands the surface-based volumes on the land. Call again when the land changes. */
+  reliftToTerrain() {
+    for (const c of this.compiled) {
+      const ud = c.mesh.userData;
+      if (!ud.onGround) continue;
+      const g = ud.wallMesh.geometry, p = g.attributes.position, e = g.attributes.aEdge, l = ud.botLine.geometry.attributes.position;
+      for (let i = 0; i < ud.wallPoints; i++) {
+        const { lat, lon } = worldToGeo(p.getX(2 * i), p.getZ(2 * i)), y = Math.min(c.upper, Math.max(0, elevationAt(lat, lon)));
+        p.setY(2 * i, y); l.setY(i, y + 6);
+        e.setY(2 * i, c.upper - y); e.setX(2 * i + 1, c.upper - y);
+      }
+      p.needsUpdate = e.needsUpdate = l.needsUpdate = true;
+    }
   }
 
   setMilitaryVisible(show) {
@@ -708,6 +692,7 @@ export class AirspaceLayer {
       const next = makeTextSprite(text, {
         fontSize: this.showHeights ? 24 : 26,
         depthTest: true,
+        color: this._compiledById.get(sp.userData.airspaceId)?.color,
       });
       next.position.copy(pos);
       next.userData = ud;
@@ -1106,6 +1091,8 @@ export class AirspaceLayer {
     const ud = c.mesh.userData;
     const src = ud.topLine.material; // topLine + botLine share the same material reference
     mat = src.clone();
+    mat.onBeforeCompile = src.onBeforeCompile;
+    mat.customProgramCacheKey = src.customProgramCacheKey;
     mat.opacity = FOCUS_OUTLINE_OPACITY;
     mat.needsUpdate = true;
     this._focusOutlineMat.set(id, mat);

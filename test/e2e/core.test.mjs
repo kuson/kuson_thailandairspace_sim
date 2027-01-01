@@ -331,11 +331,11 @@ test("core interaction checklist", { timeout: 180_000 }, async (t) => {
         modelVisible: window.__sim.drone._currentModel?.visible ?? null,
       }));
 
-    assert.deepEqual(await state(), { person: "first", modelVisible: false }, "starts first-person, chase model hidden");
+    assert.deepEqual(await state(), { person: "third", modelVisible: true }, "starts behind the aircraft");
     await pressKey(page, "v");
-    assert.deepEqual(await state(), { person: "third", modelVisible: true }, "V → third-person, chase model shown");
+    assert.deepEqual(await state(), { person: "first", modelVisible: false }, "V → out of the cockpit, aircraft hidden");
     await pressKey(page, "v");
-    assert.deepEqual(await state(), { person: "first", modelVisible: false }, "V again → back to first-person");
+    assert.deepEqual(await state(), { person: "third", modelVisible: true }, "V again → back behind the aircraft");
   });
 
   // ── 6. I identify mode: bottom cards, cap 3 + expand pill ────────────────

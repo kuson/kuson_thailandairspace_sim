@@ -171,9 +171,9 @@ export async function installAirportBeacons(scene, { url = "./data/airports.json
       const s = (targetPx * worldPerPx) / ch;
       const clamped = THREE.MathUtils.clamp(s, base * 0.35, base * 1.6);
       e.label.scale.set(cw * clamped, ch * clamped, 1);
-      const r = Math.max(80, targetPx * worldPerPx * 4) * 1.2;
+      const r = worldPerPx * (3.5 + e.ap.prominence);   // a few pixels, never a pyramid
       e.marker.scale.setScalar(r / 120);            // octahedron radius 120
-      e.halo.scale.setScalar(r * 3.5);
+      e.halo.scale.setScalar(r * 6);
       const fadeStart = [0, 250_000, 400_000, Infinity][e.ap.prominence] ?? Infinity;
       const fadeEnd = fadeStart + 80_000;
       const alpha = dist <= fadeStart ? 1

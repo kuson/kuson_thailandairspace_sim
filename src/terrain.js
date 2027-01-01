@@ -16,7 +16,24 @@
 //                                  rest of the sim doesn't choke.
 //   isLoaded()                   — true once the bin is parsed.
 
-import { worldToGeo } from "./coords.js";
+import { geoToWorld, worldToGeo } from "./coords.js";
+
+// The common 3D map's cities stand on level ground. While one is open, the
+// land inside its rectangle (world metres) is level and meets the real relief
+// over `blend` metres around it, for the picture and for collisions alike.
+let _level = null;
+export const LEVEL_BLEND = 2200;
+/** {x0, z0, x1, z1, y} or null. */
+export function setLevelArea(a) { _level = a; }
+export function levelArea() { return _level; }
+function level(lat, lon, h) {
+  if (!_level) return h;
+  const { x, z } = geoToWorld(lat, lon), L = _level;
+  const d = Math.max(L.x0 - x, x - L.x1, L.z0 - z, z - L.z1, 0) / LEVEL_BLEND;
+  if (!(d < 1)) return h;
+  const t = d * d * (3 - 2 * d);
+  return L.y + (h - L.y) * t;
+}
 
 let _grid = null;            // Uint16Array (rows × cols, row-major)
 let _meta = null;            // metadata copy
@@ -78,9 +95,12 @@ export function elevationAt(lat, lon) {
   const e10 = _grid[y0 * cols + x1];
   const e01 = _grid[y1 * cols + x0];
   const e11 = _grid[y1 * cols + x1];
-  return (e00 * (1 - tx) + e10 * tx) * (1 - ty) +
-         (e01 * (1 - tx) + e11 * tx) * ty;
+  return level(lat, lon, (e00 * (1 - tx) + e10 * tx) * (1 - ty) +
+         (e01 * (1 - tx) + e11 * tx) * ty);
 }
+
+/** The raw grid and its layout, for a picture of the same ground. */
+export function terrainGrid() { return _grid && { grid: _grid, meta: _meta }; }
 
 /**
  * Metres above ground for a world-space {x, y, z}. Until loadTerrain

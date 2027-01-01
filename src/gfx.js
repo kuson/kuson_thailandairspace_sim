@@ -81,6 +81,7 @@ export function installGfx({ renderer, scene, camera }) {
   let enabled = !!getGfxSettings().composer;
   let warned = false;
   let curW = 0, curH = 0;    // logical size; captured lazily from the canvas
+  let under = null;          // (dt) => true when it drew a picture to stand on
   let nightSrc = null;       // () => nightFactor 0..1 — wired in bootstrap
 
   function _warnOnce(err) {
@@ -124,9 +125,12 @@ export function installGfx({ renderer, scene, camera }) {
   }
 
   return {
-    render() {
-      // The base frame is ALWAYS the exact legacy call.
-      renderer.render(scene, camera);
+    render(dt = 0) {
+      // The base frame is ALWAYS the exact legacy call; a city of the common
+      // map, when one is open, is drawn first and not cleared away.
+      const below = under?.(dt) === true;
+      renderer.autoClear = !below;
+      try { renderer.render(scene, camera); } finally { renderer.autoClear = true; }
       if (!enabled || broken) return;
       const nf = nightSrc ? nightSrc() : 0;
       if (nf < 0.05) return;   // day/dusk floor: legacy frame IS the output
@@ -141,6 +145,7 @@ export function installGfx({ renderer, scene, camera }) {
         _warnOnce(err);
       }
     },
+    setUnderlay(fn) { under = fn; },
     setNightSource(fn) { nightSrc = fn; },
     setEnabled(on) {
       enabled = !!on;
