@@ -29,3 +29,25 @@ What was asked for, and changed for round 2:
   tapered legs with pads, turning ring and side pivot for the camera, folding knuckles, recessed sensors, gold shoulder lines.
 - **Saucer** (had passed): cloth on the elephant's back, bright dome rim, rounder petals, trunk tip, seat and levers,
   stronger legs, an inlaid petal at the nose and two lights at the tail.
+
+## Round 2 (commit 1a7fc07, 2027-01-01)
+
+| Aircraft | Shape | Detail | Livery | Verdict |
+|---|---:|---:|---:|---|
+| Cessna 172S | 8.5 | 8.0 | 8.5 | PASS |
+| Learjet 35A | 8.0 | 7.5 | 9.0 | FIX |
+| Boeing 777-300ER | 8.5 | 8.0 | 9.0 | PASS |
+| A320-class | 8.5 | 8.0 | 8.5 | PASS |
+| Camera drone | 8.0 | 7.5 | 8.5 | FIX |
+| Lotus saucer | 9.0 | 8.5 | 9.5 | PASS |
+
+Changed for round 3:
+
+- **Learjet**: the fin's root goes down into the tail cone (no daylight under it); tip tanks moved in to 5.81 m with fins
+  reaching outward to 6.02 m; torque links with one knee and three pins, darker axle housing; even divider between
+  windscreen and side pane; bright lip on the exhaust end of the cowl.
+- **Drone**: four recessed fisheye lenses with a metal ring, arms as flat-topped rounded trapeziums 1.5 times wider at the
+  root, a yoke over and beside the camera with a dark gap, flush battery button in a dark bezel, blade roots with pivot pins.
+- **Passed models, polish**: Cessna emblem wholly on the fixed fin and finer hinge gaps; gold stripe of both airliners kept
+  under the aft windows, darker SAWASDEE, recessed wheel centres; saucer belly with two joints and three hatches,
+  smaller trunk tip, rounder ears, sunk tail lights.

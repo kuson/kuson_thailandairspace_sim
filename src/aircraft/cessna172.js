@@ -39,7 +39,7 @@ function livery(g, side) {
 function fin(g, side) {
   g.fillStyle = WHITE; g.fillRect(3, -1, 4, 4); fill(g, NAVY, [[3.6, 0], [6.4, 0], [6.4, 1.0], [4.9, 0.72]]);
   fill(g, RED, [[4.1, 0.34], [6.4, 0.86], [6.4, 1.12], [4.6, 0.68]]); fill(g, GOLD, [[4.5, 0.68], [6.4, 1.12], [6.4, 1.16], [4.55, 0.72]]);
-  kranok(g, 5.38, 0.98, 0.5, GOLD, 1); flower(g, 5.3, 0.62, 0.1, GOLD, RED);
+  kranok(g, 5.26, 0.98, 0.44, GOLD, 1); flower(g, 5.18, 0.62, 0.1, GOLD, RED);
   for (const y of [0.55, 0.85, 1.15]) line(g, "rgba(40,45,55,.25)", 0.007, [[4, y], [7, y + 0.1]]);
 }
 function wing(g, up) {
@@ -79,7 +79,7 @@ export function cessna172() {
     // strut and its cuffs
     m("white").rod([0.53, -0.42, -0.02], [2.45, 0.82, 0.02], 0.075, 0.07, { mx, flat: 0.34, seg: 14 }); m("white").ball([0.54, -0.42, -0.02], [0.07, 0.06, 0.13], { mx }); m("white").ball([2.43, 0.81, 0.02], [0.12, 0.05, 0.12], { mx });
     // tailplane
-    new Wing([{ p: [0, 0.25, 4.3], c: 1.14, t: 0.125 }, { p: [1.72, 0.25, 4.56], c: 0.76, t: 0.11 }], { cam: -0.002 }).build(m("white"), { mx, per: 4, n: 14, gap: 0.024, spar: m("dark"), cuts: [{ a: 0.08, b: 0.97, f: 0.6, mat: "white", part: k.part("elevator-" + L, { role: "elevator", side: mx }) }] });
+    new Wing([{ p: [0, 0.25, 4.3], c: 1.14, t: 0.125 }, { p: [1.72, 0.25, 4.56], c: 0.76, t: 0.11 }], { cam: -0.002 }).build(m("white"), { mx, per: 4, n: 14, gap: 0.015, spar: m("dark"), cuts: [{ a: 0.08, b: 0.97, f: 0.6, mat: "white", part: k.part("elevator-" + L, { role: "elevator", side: mx }) }] });
     // main gear: spring leg, wheel and its spat
     m("white").rod([0.38, -0.5, 0.12], [1.24, -1.0, 0.2], 0.055, 0.04, { mx, flat: 0.45, seg: 12 }); wheel(k, [1.27, -1.04, 0.2], 0.215, 0.085, mx);
     spat(k, [1.27, -1.0, 0.26], mx); m("dark").rod([0.55, -0.56, 0.02], [0.66, -0.62, 0.04], 0.02, 0.02, { mx });
@@ -93,7 +93,7 @@ export function cessna172() {
   leg(m("white"), m("chrome"), [0, -0.42, -1.38], [0, -0.96, -1.44], 0.036, { back: -1 }); wheel(k, [0, -1.06, -1.45], 0.19, 0.075, 1); spat(k, [0, -1.02, -1.4], 1, 0.9);
   // fin with its long fillet, rudder, beacon
   const F = new Wing([{ p: [0, 0.3, 3.55], c: 2.02, t: 0.04 }, { p: [0, 0.44, 4.22], c: 1.4, t: 0.09 }, { p: [0, 1.46, 5.02], c: 0.79, t: 0.1 }], { cam: 0, up: [1, 0, 0] });
-  F.build(k.mesh("fin"), { per: 4, n: 14, gap: 0.024, spar: k.mesh("dark"), cuts: [{ a: 0.6, b: 1.94, f: 0.62, mat: "fin", part: k.part("rudder", { role: "rudder", side: 1 }) }] });
+  F.build(k.mesh("fin"), { per: 4, n: 14, gap: 0.016, spar: k.mesh("dark"), cuts: [{ a: 0.6, b: 1.94, f: 0.62, mat: "fin", part: k.part("rudder", { role: "rudder", side: 1 }) }] });
   lamp(k, "red", [0, 1.52, 5.5], 0.04, 1, "beacon"); lamp(k, "lamp", [0, 0.24, 5.43], 0.022, 1);
   // aerials, fuel vent, steps
   m("white").rod([0, 0.82, 0.55], [0, 1.1, 0.72], 0.012, 0.006); m("white").rod([0.28, 0.85, 0.3], [0.28, 1.12, 0.45], 0.012, 0.006); m("dark").rod([0, 0.45, 2.1], [0, 0.62, 2.2], 0.02, 0.01, { flat: 0.3 });

@@ -20,3 +20,8 @@ A model passes only if every score is at least 8. End with a table of scores and
 You (or a colleague) reviewed round 1; `REVIEWS.md` lists what was asked for and what was changed. Judge the new pictures in
 `round2/` on their own merits, the same way and with the same bar. Say which earlier faults are really gone, and name only faults
 you can see now. Close-ups: cockpit, tail and landing gear (or the parts most changed).
+
+## Round 3
+
+The Learjet 35A and the camera drone were held back in round 2 by their detail score. `REVIEWS.md` lists what was changed. Judge
+`round3/` the same way, with the same bar: these two decide. The other four passed; look at them only for something the polish broke.

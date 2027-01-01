@@ -47,13 +47,13 @@ function skin(S, K) {
     g.fillStyle = WHITE; g.fillRect(z0, y0, z1 - z0, y1 - y0);
     // grey belly, a ribbon that runs under the windows and climbs into the tail
     fill(g, "#c9ced4", [[z0, y0], [z1, y0], [z1, -r * 0.55], [z0, -r * 0.55]]);
-    const wave = (off, t0, t1, col) => { const up = [], lo = [], N = 60; for (let i = 0; i <= N; i++) { const q = i / N, z = Z(len * (0.02 + 0.98 * q)), lift = r * (-0.36 + 2.3 * Math.max(0, q - 0.56) ** 1.7 * 2.1 - 0.16 * Math.sin(q * 5.2)), t = t0 + (t1 - t0) * q ** 2; up.push([z, lift + off * r * (0.35 + 0.65 * q) + t * r]); lo.push([z, lift + off * r * (0.35 + 0.65 * q) - t * r]); } fill(g, col, [...up, ...lo.reverse()]); };
+    const wave = (off, t0, t1, col) => { const up = [], lo = [], N = 60; for (let i = 0; i <= N; i++) { const q = i / N, z = Z(len * (0.02 + 0.98 * q)), lift = r * (-0.36 + 6.2 * Math.max(0, q - 0.62) ** 1.7 - 0.16 * Math.sin(q * 5.2)), t = t0 + (t1 - t0) * q ** 2; up.push([z, lift + off * r * (0.35 + 0.65 * q) + t * r]); lo.push([z, lift + off * r * (0.35 + 0.65 * q) - t * r]); } fill(g, col, [...up, ...lo.reverse()]); };
     const tail = [[Z(len * 0.66), -r * 1.1], [Z(len * 0.74), -r * 0.6], [Z(len * 0.795), r * 0.1], [Z(len * 0.82), r * 1.1], [z1, r * 1.1], [z1, -r * 1.1]];
     g.save(); g.beginPath(); g.moveTo(Z(len * 0.63), -r * 1.1); g.bezierCurveTo(Z(len * 0.74), -r * 0.9, Z(len * 0.74), r * 0.2, Z(len * 0.8), r * 1.1); g.lineTo(z1, r * 1.1); g.lineTo(z1, -r * 1.1); g.closePath(); g.fillStyle = K.main; g.fill(); g.clip(); g.globalAlpha = 0.5; lattice(g, [Z(len * 0.62), -r, z1, r], r * 0.5, K.gold, K.line, 0.045); g.restore(); void tail;
     wave(-0.02, 0.05, 0.2, K.main); wave(0.11, 0.018, 0.05, K.gold); wave(-0.15, 0.02, 0.085, K.line);
     // titles
     const t = S.narrow ? 0.96 : 1.14, tz = Z(len * (S.narrow ? 0.205 : 0.152)), ty = S.window.y + S.window.h * 0.5 + (S.narrow ? 0.27 : 0.38), w = S.narrow ? 3.8 : 6.4;
-    words(g, side, S.title, side > 0 ? tz + w : tz, ty, t, K.main, { weight: 700 }); words(g, side, S.sub, side > 0 ? tz : tz + w + 0.5, ty + 0.03, t * 0.58, K.line, { weight: 600, track: 12, align: "left" }); // the second word sits behind the first on both sides
+    words(g, side, S.title, side > 0 ? tz + w : tz, ty, t, K.main, { weight: 700 }); words(g, side, S.sub, side > 0 ? tz : tz + w + 0.5, ty + 0.03, t * 0.58, S.narrow ? "#b97a00" : K.line, { weight: 600, track: 12, align: "left" }); // the second word sits behind the first on both sides
     words(g, side, S.name, Z(len * 0.615), -r * 0.53, r * 0.2, K.main, { weight: 800, align: "center" });
     flower(g, tz - t * 0.62, ty + t * 0.36, t * 0.5, K.gold, K.line);
     // skin joints and doors

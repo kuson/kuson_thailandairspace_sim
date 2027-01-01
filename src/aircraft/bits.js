@@ -40,15 +40,18 @@ export function lamp(k, mat, c, r, mx = 1, kind = "nav") {
 export function wheel(m, hub, c, r, w, { mx = 1, seg = 24 } = {}) {
   const turn = (q, prof) => q.sheet(prof.map(([R, x]) => Array.from({ length: seg + 1 }, (_, j) => { const a = (j / seg) * 2 * Math.PI; return [c[0] + x, c[1] + Math.cos(a) * R, c[2] + Math.sin(a) * R]; })), { wrap: true, mx });
   const a = [[r * 0.55, -w * 0.46]]; for (let i = 0; i <= 8; i++) { const q = -Math.PI / 2 + (Math.PI * i) / 8; a.push([r - w * 0.3 + w * 0.3 * Math.cos(q), w * 0.5 * Math.sin(q)]); } a.push([r * 0.55, w * 0.46]);
-  turn(m, a); const H = [[0.57, 0.44], [0.53, 0.42], [0.49, 0.2], [0.3, 0.12], [0.24, 0.3], [0.2, 0.38], [0, 0.4]].map(([q, x]) => [r * q, w * x]); turn(hub, H); turn(hub, H.map(([q, x]) => [q, -x]).reverse());
+  turn(m, a); const H = [[0.57, 0.44], [0.53, 0.42], [0.505, 0.17], [0.38, 0.1], [0.35, 0.22], [0.23, 0.26], [0.2, 0.37], [0, 0.39]].map(([q, x]) => [r * q, w * x]); turn(hub, H); turn(hub, H.map(([q, x]) => [q, -x]).reverse());
 }
 
 /** A landing gear leg: painted cylinder, bright sliding tube, scissor links. */
-export function leg(m, shine, a, b, r, { mx = 1, back = 1 } = {}) {
+export function leg(m, shine, a, b, r, { mx = 1, back = 1, house = m } = {}) {
   const at = (t, dz = 0) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t + dz];
   m.rod(a, at(0.62), r, r * 0.96, { mx, seg: 16 }); m.rod(at(0.56), at(0.64), r * 1.22, r * 1.22, { mx, seg: 16 }); shine.rod(at(0.6), b, r * 0.66, r * 0.66, { mx, seg: 14 });
-  m.rod(at(0.9), b, r * 0.95, r * 1.05, { mx, seg: 14 });
-  const k = at(0.77, back * r * 3.4); for (const s of [-1, 1]) { const o = (p) => [p[0] + s * r * 0.55, p[1], p[2]]; m.rod(o(at(0.6, back * r * 0.8)), k, r * 0.3, r * 0.24, { mx, seg: 6 }); m.rod(o(at(0.94, back * r * 0.8)), k, r * 0.3, r * 0.24, { mx, seg: 6 }); }
+  house.rod(at(0.9), b, r * 0.95, r * 1.05, { mx, seg: 14 });
+  const k = at(0.77, back * r * 3.4); // torque links: two flat arms that meet in one knee, with a pin at each of the three pivots
+  const top = at(0.61, back * r * 1.15), low = at(0.94, back * r * 1.15), ax = (q, y) => [q[0] + y * r, q[1], q[2]];
+  m.rod(top, k, r * 0.66, r * 0.4, { mx, seg: 12, flat: 0.45 }); m.rod(low, k, r * 0.66, r * 0.4, { mx, seg: 12, flat: 0.45 });
+  for (const [q, w, R] of [[top, 1.0, 0.42], [low, 1.0, 0.42], [k, 0.72, 0.46]]) { m.rod(ax(q, -w), ax(q, w), r * R, r * R, { mx, seg: 14 }); shine.rod(ax(q, -w - 0.14), ax(q, w + 0.14), r * R * 0.5, r * R * 0.5, { mx, seg: 10 }); }
 }
 
 /**
@@ -63,7 +66,8 @@ export function turbofan(k, { c, R, L, mx = 1, blades = 22, name, core = 0.55, f
   const lip = []; for (let i = 0; i <= 10; i++) { const a = (Math.PI * i) / 10, t = (R * 0.868 - ri) / 2; lip.push([ri + t - Math.cos(a) * t, z + 0.05 * L - Math.sin(a) * 0.05 * L]); } m("lip").turn(lip, C, o);
   m("inner").turn([[ri * 0.968, z + 0.15 * L], [ri * 0.985, z + 0.1 * L], [ri, z + 0.05 * L]], C, o); m("duct").turn([[ri * 0.985, z + 0.3 * L], [ri * 0.972, z + 0.22 * L], [ri * 0.968, z + 0.15 * L]], C, o); m("black").turn([[ri * 0.985, z + 0.245 * L], [ri * 0.945, z + 0.262 * L]].reverse(), C, { ...o, flip: true });
   if (joints) { for (const [q, r] of [[0.43, 1.0], [0.63, 0.9805]]) m("seal").turn([[r * R + 0.006, z + q * L], [r * R + 0.006, z + (q + 0.008) * L]], C, o); for (const a of [-Math.PI / 2, Math.PI / 2]) m("seal").turn([[R * 0.99, z + 0.25 * L], [R + 0.006, z + 0.4 * L], [R * 0.985 + 0.006, z + 0.6 * L], [R * 0.925 + 0.006, z + 0.81 * L]], C, { ...o, from: a - 0.006, to: a + 0.006, seg: 1 }); }
-  m("black").turn([[R * 0.84, z + L], [R * 0.8, z + 0.97 * L], [R * 0.76, z + 0.6 * L]], C, o);          // fan duct, from behind
+  m("lip").turn([[R * 0.84, z + L * 0.992], [R * 0.848, z + L * 1.002], [R * 0.836, z + L * 1.009], [R * 0.812, z + L * 1.006], [R * 0.806, z + L * 0.99]], C, o);
+  m("black").turn([[R * 0.808, z + L * 0.995], [R * 0.8, z + 0.97 * L], [R * 0.76, z + 0.6 * L]], C, o);          // fan duct, from behind
   m("black").turn([[0, z + 0.335 * L], [ri * 0.985, z + 0.335 * L]], C, o);                                // dark behind the blades
   m("black").turn([[R * 0.78, z + 0.7 * L], [R * core * 0.9, z + 0.7 * L]], C, o);
   const rc = R * core; m("chrome2").turn([[rc, z + 0.68 * L], [rc * 1.02, z + 0.86 * L], [rc * 0.9, z + 1.08 * L], [rc * 0.74, z + 1.24 * L]], C, o); m("hot").turn([[rc * 0.74, z + 1.24 * L], [rc * 0.7, z + 1.235 * L]], C, o); m("black").turn([[rc * 0.7, z + 1.235 * L], [rc * 0.68, z + 1.0 * L], [rc * 0.2, z + 0.98 * L]], C, o);
