@@ -50,6 +50,7 @@ test("with the map: it opens, lists its cities, and can be switched off and on",
   try {
     await waitForSim(page); await dismissStartScreen(page);
     await page.waitForFunction(() => __sim.commonMap.state === "on", null, { timeout: 90_000 });
+    assert.ok(await page.evaluate(() => document.getElementById("hud").classList.contains("minimal")), "a first visit gets the small read-out");
     assert.ok(await page.evaluate(() => document.querySelectorAll("#placesList button").length) >= 10);
     const tap = (id) => page.evaluate((i) => document.getElementById(i).click(), id);
     await tap("optCommonMap");

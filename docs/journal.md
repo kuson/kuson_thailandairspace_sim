@@ -2096,4 +2096,5 @@ Executed the full B5 + B6 playbook to completion (10 atomic commits) and first l
 - three.js r186. The common 3D map (`kuson_bangkok/web`) is the ground when it is reachable, with its cities; switch in the menu. Nothing copied here, nothing changed there.
 - Airspace redrawn as light curtains; side view along the nose; start screen in the live scene; aircraft chooser; menu closed on a first visit; third person is the start view.
 - Tests: unit 142/142, e2e 54/54 in headless Chromium.
+- `tools/build-preview.sh` collects the simulator, the map and some cities as a static page for a private preview.
 - Not measured: frame rate on a real graphics card or phone. Open: where the map is hosted for the public site (`common-map.json` is `null` in the repo, so a deployed copy shows its own ground until an address is set).

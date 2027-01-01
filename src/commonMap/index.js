@@ -17,7 +17,8 @@ export function installCommonMap({ scene, renderer, ground, skyRig, daynight }) 
   const set = (s) => { if (api.state === s) return; api.state = s; ground.group.visible = s !== "on"; if (api.country) api.country.group.visible = s === "on"; skyRig.sunSprite.material.depthTest = s === "on"; api.onState?.(s); };
   api.settings = getSettings;
   api.enable = async (on) => {
-    setSettings({ mode: on ? "map" : "drawn" }); if (!on) { api.city?.drop(); set("off"); return true; }
+    const mode = on ? "map" : "drawn"; if (getSettings().mode !== mode) setSettings({ mode });   // a first visit stores nothing: ui.js reads any stored key as an old user
+    if (!on) { api.city?.drop(); set("off"); return true; }
     if (!isLoaded()) { set("waiting"); return false; }
     set("loading");
     opening ??= (async () => { const map = await openMap(); if (!map) return false; const c = new CountryLayer(map, { sunDir: skyRig.sunDir, fog: scene.fog }); await c.load(); scene.add(c.group); api.country = c; api.city = new CityLayer(map, renderer); api.city.onOpen = (q) => api.onCity?.(q); api.cities = api.city.list; return true; })();
